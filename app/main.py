@@ -110,7 +110,7 @@ def _set_cookie(resp: Response, req: Request, token: str) -> None:
         value=token,
         max_age=SESSION_TTL_SEC,
         httponly=True,
-        samesite="lax",
+        samesite="none" if is_https else "lax",
         secure=is_https,
         path="/",
     )
