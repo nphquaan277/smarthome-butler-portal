@@ -34,6 +34,17 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Smart Home Butler Portal", version="2.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def add_cache_control(request: Request, call_next):
+    response = await call_next(request)
+    p = request.url.path
+    if p == "/" or p.startswith("/static/") or p.startswith("/login") or p.startswith("/homes"):
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return response
+
+
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
