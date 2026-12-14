@@ -1,7 +1,6 @@
 /*
- * static/app.js - Full-Stack Smart Home Butler Portal v2 (All-English)
- * Backed completely by FastAPI REST API (/api/*) + WebSocket (/ws/homes/{id}).
- * Zero localStorage dependence for accounts, homes, MAC devices, or telemetry.
+ * static/app.js - Simple, Colorful, Full-Stack Smart Home Butler Portal
+ * Backed by FastAPI REST API (/api/*) + WebSocket (/ws/homes/{id}).
  */
 (function () {
   'use strict';
@@ -18,30 +17,30 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
   const LED_NAMES = ['OFF', 'WHITE', 'UV', '3S RGB', '10-COLOR'];
-  const LED_LABEL = { 'OFF': 'Off', 'WHITE': 'White Light', 'UV': 'UV Purple', '3S RGB': '3s RGB Cycle', '10-COLOR': '10-Color Rainbow' };
-  const CYCLE = ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#FF00FF'];
-  const RAINBOW = ['#FF0000', '#FF5500', '#FFAA00', '#FFFF00', '#66FF00', '#00FF00', '#00FFAA', '#00AAFF', '#0022FF', '#CC00FF'];
+  const LED_LABEL = { 'OFF': 'Off', 'WHITE': 'White Light', 'UV': 'UV Purple', '3S RGB': '3s Color Cycle', '10-COLOR': '10-Color Rainbow' };
+  const CYCLE = ['#EF4444', '#F97316', '#FACC15', '#10B981', '#06B6D4', '#3B82F6', '#EC4899'];
+  const RAINBOW = ['#EF4444', '#F97316', '#F59E0B', '#EAB308', '#84CC16', '#10B981', '#14B8A6', '#06B6D4', '#3B82F6', '#A855F7'];
   const TV_TAGS = ['CH01 NEWS', 'CH02 CARTOON', 'CH03 MUSIC', 'CH04 COOKING', 'CH05 GAME'];
-  const SERIES_COLORS = ['#4E84B2', '#C9706B', '#C99A3E', '#2E7D5B', '#8F5FB9'];
+  const SERIES_COLORS = ['#3B82F6', '#F43F5E', '#F59E0B', '#10B981', '#8B5CF6'];
 
   const CATALOG = [
-    { type: 'bar-chart', name: 'Multi-Metric Bar Chart', icon: 'barChart', span: 2, custom: false, desc: 'Compare normalized real-time numeric values across all declared MAC sensors.' },
-    { type: 'donut-chart', name: 'Status Distribution Donut', icon: 'pieChart', span: 1, custom: false, desc: 'Pie/donut overview of healthy, warning, danger, and offline metrics.' },
-    { type: 'heatmap', name: 'Threshold Activity Heatmap', icon: 'grid', span: 2, custom: false, desc: 'Color-coded time matrix revealing sensor stress spikes from blue to crimson.' },
-    { type: 'raw-json', name: 'Live Raw JSON Monitor', icon: 'terminal', span: 1, custom: 'raw', desc: 'Inspect raw incoming JSON packets per MAC address with pause and copy.' },
-    { type: 'custom-kpi', name: 'Metric KPI & Sparkline', icon: 'activity', span: 1, custom: 'single', desc: 'Pin any JSON field from any MAC with live value, min/max, and sparkline.' },
-    { type: 'custom-gauge', name: 'Custom Radial Gauge', icon: 'gauge', span: 1, custom: 'single', desc: 'Bind any numeric JSON field from any MAC with warning/danger ticks.' },
-    { type: 'custom-line', name: 'Custom Multi-Series Line Chart', icon: 'lineChart', span: 2, custom: 'multi', desc: 'Plot up to 4 selected JSON fields from one or multiple MAC boards together.' },
-    { type: 'custom-control', name: 'Custom MQTT Switch / Trigger', icon: 'sliders', span: 1, custom: 'control', desc: 'Publish custom command payloads directly to any MAC command topic.' },
-    { type: 'living-keypad', name: 'Living Room Keypad & Mode', icon: 'sliders', span: 1, custom: false, desc: 'AUTO/MANUAL switch, 3 virtual wall buttons (LEFT/OK/RIGHT), and quick chimes.' },
-    { type: 'led-studio', name: '10-LED RGB Strip Studio', icon: 'bulb', span: 2, custom: false, desc: 'Live 10-pixel WS2813 visualizer, 5 modes, brightness slider, and color swatches.' },
-    { type: 'living-gauges', name: 'Living Room Sensor Gauges', icon: 'sun', span: 1, custom: false, desc: 'LDR light gauge, MQ-135 air quality gauge, and SW-420 vibration level bars.' },
-    { type: 'living-chart', name: 'Living Room Line Chart', icon: 'lineChart', span: 2, custom: false, desc: 'Real-time Light & MQ-135 chart with 40%/65% thresholds and CSV export.' },
-    { type: 'climate-chart', name: 'Multi-Room Climate Chart', icon: 'thermometer', span: 2, custom: false, desc: 'Bedroom and Kitchen temperature and humidity telemetry over time.' },
-    { type: 'kitchen-node', name: 'Kitchen Monitor (Node 3)', icon: 'flame', span: 1, custom: false, desc: 'Kitchen DHT20, BH1750 Lux, PIR Motion, MQ-2 gas ADC, and alarm controls.' },
-    { type: 'bedroom-door', name: 'Bedroom & Door Radar (2 & 4)', icon: 'radar', span: 1, custom: false, desc: 'Bedroom stats plus animated Ultrasonic proximity radar sweep and welcome light.' },
-    { type: 'scenes-security', name: 'Scenes & Security Shield', icon: 'shield', span: 1, custom: false, desc: 'One-click ambiance scenes plus unified alarm shield and siren mute.' },
-    { type: 'tft-log', name: '3.2" TFT / Smart TV & Event Log', icon: 'tv', span: 2, custom: false, desc: 'Live 320x240 TFT screen mirror (3 pages + 5-channel Smart TV) and event stream.' }
+    { type: 'living-keypad',   name: 'Quick Controls & Buttons',  icon: 'sliders',     tone: 'blue',   group: 'controls', span: 1, custom: false, desc: 'Switch Auto/Manual, press 3 wall buttons, chime doorbell, or mute siren.' },
+    { type: 'led-studio',      name: '10-LED RGB Strip Studio',   icon: 'bulb',        tone: 'amber',  group: 'controls', span: 2, custom: false, desc: 'Live 10-LED strip preview with 5 color modes, brightness slider, and color swatches.' },
+    { type: 'scenes-security', name: 'Home Scenes & Safety',      icon: 'shield',      tone: 'violet', group: 'controls', span: 1, custom: false, desc: 'One-tap Welcome, Away, Night, and Rainbow presets plus safety summary.' },
+    { type: 'custom-control',  name: 'Custom MQTT Switch',        icon: 'power',       tone: 'teal',   group: 'controls', span: 1, custom: 'control', desc: 'Send custom ON/OFF commands to any registered MAC board.' },
+    { type: 'living-gauges',   name: 'Living Room Sensors',       icon: 'leaf',        tone: 'mint',   group: 'rooms',    span: 1, custom: false, desc: 'Easy visual meters for ambient light, MQ-135 air quality, and vibration.' },
+    { type: 'kitchen-node',    name: 'Kitchen Room (Node 3)',     icon: 'kitchen',     tone: 'coral',  group: 'rooms',    span: 1, custom: false, desc: 'Temperature, humidity, brightness, motion detection, and MQ-2 gas safety.' },
+    { type: 'bedroom-door',    name: 'Bedroom & Door Radar',      icon: 'bed',         tone: 'teal',   group: 'rooms',    span: 1, custom: false, desc: 'Bedroom comfort stats and animated Front Door proximity radar.' },
+    { type: 'tft-log',         name: 'Smart TV & Activity Log',   icon: 'tv',          tone: 'violet', group: 'rooms',    span: 2, custom: false, desc: 'Live 3.2" TFT / 5-channel Smart TV screen mirror and timestamped home log.' },
+    { type: 'bar-chart',       name: 'Multi-Room Bar Chart',      icon: 'barChart',    tone: 'blue',   group: 'charts',   span: 2, custom: false, desc: 'Colorful normalized bar comparison across all live sensors in your home.' },
+    { type: 'donut-chart',     name: 'Home Health Donut',         icon: 'pieChart',    tone: 'mint',   group: 'charts',   span: 1, custom: false, desc: 'At-a-glance pie ring of healthy, warning, and alert sensors.' },
+    { type: 'heatmap',         name: 'Sensor Activity Heatmap',   icon: 'grid',        tone: 'amber',  group: 'charts',   span: 2, custom: false, desc: 'Color-coded timeline matrix highlighting spikes from sky blue to coral.' },
+    { type: 'living-chart',    name: 'Light & Air Trend Line',    icon: 'lineChart',   tone: 'blue',   group: 'charts',   span: 2, custom: false, desc: 'Real-time Light & Air Quality graph with thresholds and CSV export.' },
+    { type: 'climate-chart',   name: 'Room Climate Chart',        icon: 'thermometer', tone: 'coral',  group: 'charts',   span: 1, custom: false, desc: 'Bedroom and Kitchen temperature and humidity curves over time.' },
+    { type: 'raw-json',        name: 'Live JSON Monitor',         icon: 'terminal',    tone: 'violet', group: 'charts',   span: 1, custom: 'raw', desc: 'Syntax-colored live JSON stream per MAC device with pause and copy.' },
+    { type: 'custom-kpi',      name: 'Single Sensor KPI Card',    icon: 'activity',    tone: 'mint',   group: 'charts',   span: 1, custom: 'single', desc: 'Pin any JSON sensor from any MAC with large number, min/max, and sparkline.' },
+    { type: 'custom-gauge',    name: 'Custom Radial Meter',       icon: 'gauge',       tone: 'amber',  group: 'charts',   span: 1, custom: 'single', desc: 'Bind any numeric JSON field from any MAC to a colorful arc gauge.' },
+    { type: 'custom-line',     name: 'Custom Multi-Line Chart',   icon: 'lineChart',   tone: 'teal',   group: 'charts',   span: 2, custom: 'multi', desc: 'Plot up to 4 custom JSON fields from any connected MAC boards.' }
   ];
 
   const EMPTY_STATE = {
@@ -57,6 +56,7 @@
     homes: [],
     home: null,
     view: 'auth',
+    filter: 'all',
     conn: 'off',
     brokerUp: false,
     subCount: 0,
@@ -76,7 +76,6 @@
     pixelEls: []
   };
 
-  // ============================ HTTP API ============================
   async function api(method, path, body) {
     const opts = { method, credentials: 'same-origin', headers: {} };
     if (body !== undefined) {
@@ -93,7 +92,7 @@
     return data;
   }
 
-  function toast(msg, type = 'info', ms = 3200) {
+  function toast(msg, type = 'info', ms = 3000) {
     const el = document.createElement('div');
     el.className = 'toast toast-' + type;
     el.textContent = msg;
@@ -101,7 +100,7 @@
     stack.appendChild(el);
     while (stack.children.length > 4) stack.firstChild.remove();
     requestAnimationFrame(() => el.classList.add('show'));
-    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 320); }, ms);
+    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); }, ms);
   }
 
   function renderLogs() {
@@ -112,7 +111,7 @@
     ).join('');
   }
 
-  // ============================ ROUTING & VIEWS ============================
+  // ============================ VIEWS & AUTH ============================
   function setView(v, urlPath) {
     app.view = v;
     $$('.view-panel').forEach((p) => p.classList.toggle('is-active', p.id === 'view-' + v));
@@ -120,14 +119,14 @@
     $('#user-chip').hidden = !logged;
     $('#btn-signout').hidden = !logged;
     if (logged) {
-      $('#user-chip').innerHTML = `${iconHtml('user', 'ico-sm')}<span>${esc(app.user.display_name)} (${esc(app.user.primary_mac)})</span>`;
+      const initial = (app.user.display_name || app.user.username || 'H').slice(0, 1).toUpperCase();
+      $('#user-chip').innerHTML = `<span class="user-avatar">${esc(initial)}</span><span>${esc(app.user.display_name)}</span>`;
     }
     const inWs = v === 'workspace' && !!app.home;
-    $('#conn-pill').hidden = !inWs;
-    $('#btn-top-conn').hidden = !inWs;
+    $('#btn-conn-status').hidden = !inWs;
     $('#top-subtitle').textContent = inWs
-      ? `${app.home.name} · Cloud Telemetry & Remote Control`
-      : logged ? `Signed in as ${app.user.display_name} · Select a residence` : 'Welcome Homeowner · Cloud Telemetry & Remote Control Portal';
+      ? `${app.home.name} · Live Home Dashboard`
+      : logged ? `Welcome, ${app.user.display_name}` : 'Simple Remote Control for Your Home';
     if (urlPath && location.pathname !== urlPath) {
       try { history.pushState({}, '', urlPath); } catch (e) { /* ignore */ }
     }
@@ -147,17 +146,11 @@
     const err = $('#login-err');
     err.hidden = true;
     try {
-      const data = await api('POST', '/api/auth/login', {
-        username: $('#l-user').value.trim(),
-        password: $('#l-pass').value
-      });
+      const data = await api('POST', '/api/auth/login', { username: $('#l-user').value.trim(), password: $('#l-pass').value });
       app.user = data.user;
-      toast(`Welcome back, ${app.user.display_name}.`, 'ok');
+      toast(`Welcome back, ${app.user.display_name}!`, 'ok');
       await openHomeHub('/homes');
-    } catch (ex) {
-      err.textContent = ex.message;
-      err.hidden = false;
-    }
+    } catch (ex) { err.textContent = ex.message; err.hidden = false; }
   }
 
   async function handleRegister(e) {
@@ -172,20 +165,15 @@
         password: $('#r-pass').value
       });
       app.user = data.user;
-      toast(`Account "${app.user.username}" created with MAC ${app.user.primary_mac}.`, 'ok');
+      toast(`Account "${app.user.username}" created!`, 'ok');
       await openHomeHub('/homes');
-    } catch (ex) {
-      err.textContent = ex.message;
-      err.hidden = false;
-    }
+    } catch (ex) { err.textContent = ex.message; err.hidden = false; }
   }
 
   async function signOut() {
     closeWs();
     try { await api('POST', '/api/auth/logout'); } catch (e) { /* ignore */ }
-    app.user = null;
-    app.home = null;
-    app.homes = [];
+    app.user = null; app.home = null; app.homes = [];
     setView('auth', '/login');
     toast('Signed out safely.', 'info');
   }
@@ -199,38 +187,38 @@
       app.homes = data.homes || [];
       renderHomeHub();
       setView('homes', pushUrl || '/homes');
-    } catch (ex) {
-      toast(ex.message, 'danger');
-    }
+    } catch (ex) { toast(ex.message, 'danger'); }
   }
 
   function renderHomeHub() {
     const grid = $('#homes-grid');
-    let html = app.homes.map((h) => {
+    const tones = ['blue', 'mint', 'violet', 'amber'];
+    let html = app.homes.map((h, i) => {
+      const tone = tones[i % tones.length];
       const macTags = h.macs.length
-        ? h.macs.map((m) => `<span class="mac-tag">${iconHtml('cpu', 'ico-sm')}<span>${esc(m.name)}</span><code>${esc(m.mac)}</code></span>`).join('')
-        : '<span class="hint">No MAC boards declared yet. Open to add MAC devices manually.</span>';
+        ? h.macs.map((m) => `<span class="mac-tag">${iconHtml('cpu', 'ico-sm')}<span>${esc(m.name)}</span></span>`).join('')
+        : '<span class="hint">No devices yet — open to add your boards.</span>';
       return `
         <article class="home-card">
           <div>
             <div class="hc-top">
-              <div class="hc-ico">${iconHtml('home', 'ico-lg')}</div>
+              ${iconBadge('home', tone, 'ib-lg')}
               <div>
                 <h3>${esc(h.name)}</h3>
-                <small>${esc(h.location || 'Custom MQTT Residence')}</small>
+                <small>${esc(h.location || 'Custom Smart Home')}</small>
               </div>
-              <span class="hc-badge">${h.isBlank && !h.widgets.length ? 'Blank Canvas' : 'Your Home'}</span>
+              <span class="hc-badge">${h.isBlank && !h.widgets.length ? 'Blank' : 'Saved Home'}</span>
             </div>
             <div class="hc-macs" style="margin-top:14px">${macTags}</div>
           </div>
           <div>
             <div class="hc-meta" style="margin-bottom:10px">
-              <span>${iconHtml('cpu', 'ico-sm')} ${h.macs.length} MAC board(s)</span>
-              <span>${iconHtml('grid', 'ico-sm')} ${h.widgets.length} widget(s)</span>
+              <span>${iconHtml('cpu', 'ico-sm')} ${h.macs.length} Device(s)</span>
+              <span>${iconHtml('grid', 'ico-sm')} ${h.widgets.length} Widget(s)</span>
             </div>
             <div class="hc-actions">
-              <button class="btn btn-primary" data-open-home="${esc(h.id)}" type="button">Open Dashboard ${iconHtml('arrowRight', 'ico-sm')}</button>
-              <button class="btn btn-ghost btn-sm" data-del-home="${esc(h.id)}" type="button" title="Remove home">${iconHtml('trash', 'ico-sm')}</button>
+              <button class="btn btn-primary" data-open-home="${esc(h.id)}" type="button">Open Home ${iconHtml('arrowRight', 'ico-sm')}</button>
+              <button class="btn btn-ghost btn-sm" data-del-home="${esc(h.id)}" type="button" title="Delete home">${iconHtml('trash', 'ico-sm')}</button>
             </div>
           </div>
         </article>`;
@@ -238,17 +226,11 @@
 
     html += `
       <form id="form-new-home" class="new-home-card" autocomplete="off">
-        <h3>${iconHtml('homePlus', 'ico-lg')}New Home (Blank Setup)</h3>
-        <p class="hint">Start with an empty workspace, declare any MAC addresses, MQTT topics, and JSON keys manually, then add your widgets.</p>
-        <label class="field">
-          <span>Home Name</span>
-          <input id="nh-name" type="text" placeholder="e.g. Lakeside Villa" maxlength="40" required />
-        </label>
-        <label class="field">
-          <span>Notes / Location (Optional)</span>
-          <input id="nh-loc" type="text" placeholder="e.g. Second Floor Lab" maxlength="50" />
-        </label>
-        <button class="btn btn-primary btn-block" type="submit">${iconHtml('plus', 'ico-sm')}Create Blank New Home</button>
+        <h3>${iconBadge('homePlus', 'violet', 'ib-sm')}Create New Home</h3>
+        <p class="hint">Start with a clean blank canvas and manually add any MAC boards, sensors, and charts.</p>
+        <label class="field"><span>Home Name</span><input id="nh-name" type="text" placeholder="e.g. Garden Villa" maxlength="40" required /></label>
+        <label class="field"><span>Short Note (Optional)</span><input id="nh-loc" type="text" placeholder="e.g. Upstairs Rooms" maxlength="50" /></label>
+        <button class="btn btn-primary btn-block" type="submit">${iconHtml('plus', 'ico-sm')}Create Blank Home</button>
       </form>`;
     grid.innerHTML = html;
 
@@ -266,11 +248,8 @@
     $('#form-new-home').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        const data = await api('POST', '/api/homes', {
-          name: $('#nh-name').value.trim(),
-          location: $('#nh-loc').value.trim()
-        });
-        toast(`Created blank home "${data.home.name}".`, 'ok');
+        const data = await api('POST', '/api/homes', { name: $('#nh-name').value.trim(), location: $('#nh-loc').value.trim() });
+        toast(`Created "${data.home.name}"!`, 'ok');
         await openWorkspace(data.home.id);
       } catch (ex) { toast(ex.message, 'danger'); }
     });
@@ -282,6 +261,8 @@
     try {
       const data = await api('GET', `/api/homes/${homeId}`);
       app.home = data.home;
+      app.filter = 'all';
+      $$('.ftab').forEach((t) => t.classList.toggle('is-active', t.dataset.filter === 'all'));
       app.history = data.history || [];
       app.eventLogs = data.logs || [];
       applyRuntimeSnapshot(data.runtime, false);
@@ -298,10 +279,7 @@
 
   function closeWs() {
     app.wsHomeId = null;
-    if (app.ws) {
-      try { app.ws.close(); } catch (e) { /* ignore */ }
-      app.ws = null;
-    }
+    if (app.ws) { try { app.ws.close(); } catch (e) { /* ignore */ } app.ws = null; }
   }
 
   function openWs(homeId) {
@@ -351,9 +329,7 @@
         const d = app.telemetryByMac[m.id] && app.telemetryByMac[m.id].data;
         if (!d) return;
         m.fields.forEach((f) => {
-          if (f.type === 'number' && d[f.key] != null && isNum(Number(d[f.key]))) {
-            flat[`${m.id}.${f.key}`] = Number(d[f.key]);
-          }
+          if (f.type === 'number' && d[f.key] != null && isNum(Number(d[f.key]))) flat[`${m.id}.${f.key}`] = Number(d[f.key]);
         });
       });
       app.history.push({ t: app.lastStateAt || Date.now(), base: Object.assign({}, app.state), flat });
@@ -364,19 +340,15 @@
   function renderWorkspaceHeader() {
     const h = app.home;
     $('#ws-title').textContent = h.name;
-    $('#ws-subtitle').textContent = `${h.location} · Broker: ${h.brokerHost}:${h.brokerPort}${h.brokerTls ? ' (TLS)' : ''}`;
-    const strip = $('#ws-mac-strip');
-    const pills = h.macs.map((m) => {
-      const tel = app.telemetryByMac[m.id];
-      const cls = app.conn === 'off' ? '' : (tel && tel.online === false ? 'offline' : (tel && tel.updatedAt ? 'online' : ''));
-      return `<button class="mac-pill ${cls}" data-edit-mac="${esc(m.id)}" type="button" title="${esc(m.stateTopic)}"><i></i><b>${esc(m.name)}</b><code>${esc(m.mac)}</code></button>`;
-    }).join('');
-    strip.innerHTML = `<span class="label">Registered MACs (${h.macs.length}):</span>` +
-      (pills || '<span class="hint">None yet — click "Add / Manage MAC" to register a board.</span>');
-    $$('[data-edit-mac]', strip).forEach((b) => b.addEventListener('click', () => openMacModal(b.dataset.editMac)));
+    $('#ws-subtitle').textContent = `${h.location} · ${h.macs.length} Device(s)`;
+    const onlineCnt = h.macs.filter((m) => app.telemetryByMac[m.id] && app.telemetryByMac[m.id].updatedAt).length;
+    $('#dev-dot').className = 'dot-mini ' + (app.conn === 'off' ? 'off' : '');
+    $('#dev-count-text').textContent = app.conn === 'off'
+      ? `${h.macs.length} Device(s) Registered`
+      : `${onlineCnt}/${h.macs.length} Devices Active`;
   }
 
-  // ============================ WIDGET RENDERING (17 TYPES) ============================
+  // ============================ WIDGET RENDERING ============================
   function destroyCharts() {
     app.chartInstances.forEach((inst) => { if (inst && typeof inst.destroy === 'function') inst.destroy(); });
     app.chartInstances.clear();
@@ -387,26 +359,28 @@
   function renderWidgets() {
     destroyCharts();
     const grid = $('#widget-grid');
-    const widgets = (app.home && app.home.widgets) || [];
-    $('#empty-canvas').hidden = widgets.length > 0;
+    const allWidgets = (app.home && app.home.widgets) || [];
+    $('#empty-canvas').hidden = allWidgets.length > 0;
+    $('#glance-grid').hidden = allWidgets.length === 0;
     grid.innerHTML = '';
 
-    widgets.forEach((w, idx) => {
-      const meta = CATALOG.find((c) => c.type === w.type) || { icon: 'cpu', name: w.type };
+    allWidgets.forEach((w, idx) => {
+      const meta = CATALOG.find((c) => c.type === w.type) || { icon: 'cpu', tone: 'blue', group: 'charts', name: w.type };
+      const match = app.filter === 'all' || meta.group === app.filter;
       const card = document.createElement('article');
-      card.className = `widget-card span-${w.span || 1} reveal`;
+      card.className = `widget-card accent-${meta.tone} span-${w.span || 1} reveal`;
+      card.hidden = !match;
       card.style.setProperty('--i', idx);
       card.dataset.uid = w.uid;
       card.dataset.wtype = w.type;
       card.innerHTML = `
         <header class="widget-head">
-          <span class="widget-drag-handle" tabindex="0" title="Drag to reorder (or Arrow keys)">⋮⋮</span>
-          <span class="w-h-ico">${iconHtml(meta.icon, 'ico')}</span>
+          <span class="widget-drag-handle" tabindex="0" title="Drag to reorder">⋮⋮</span>
+          ${iconBadge(meta.icon, meta.tone, 'ib-sm')}
           <h3 title="${esc(w.title)}">${esc(w.title)}</h3>
-          <span class="widget-meta">${esc(widgetBadgeText(w))}</span>
           <div class="w-ctrl-btns">
-            <button class="w-icon-btn" data-resize="${esc(w.uid)}" type="button" title="Cycle column width">${w.span || 1}c</button>
-            <button class="w-icon-btn del" data-remove-w="${esc(w.uid)}" type="button" title="Remove widget">×</button>
+            <button class="w-icon-btn" data-resize="${esc(w.uid)}" type="button" title="Change card width">${w.span || 1}c</button>
+            <button class="w-icon-btn del" data-remove-w="${esc(w.uid)}" type="button" title="Remove card">×</button>
           </div>
         </header>
         <div class="widget-body" id="wb-${esc(w.uid)}"></div>
@@ -417,30 +391,19 @@
     refreshWidgetValues();
   }
 
-  function widgetBadgeText(w) {
-    if (w.config && w.config.macId && w.config.macId !== 'all') {
-      const m = app.home.macs.find((x) => x.id === w.config.macId);
-      if (m) return m.mac.slice(-5);
-    }
-    if (w.type.startsWith('living') || w.type === 'led-studio') return 'Node 1';
-    if (w.type === 'kitchen-node') return 'Node 3';
-    if (w.type === 'bedroom-door') return 'Nodes 2 & 4';
-    return `${app.home.macs.length} MAC(s)`;
-  }
-
   function mountWidgetBody(w, body) {
     switch (w.type) {
       case 'living-keypad':
         body.innerHTML = `
           <div class="w-section">
-            <div class="w-label">${iconHtml('sliders', 'ico-sm')}Operating Mode</div>
+            <div class="w-label">${iconHtml('sliders', 'ico-sm')}Lighting Mode</div>
             <div class="seg" data-seg-mode>
-              <button class="ctl" data-cmd="mode" data-val="auto" type="button">AUTO<small>Light sensor driven</small></button>
-              <button class="ctl" data-cmd="mode" data-val="manual" type="button">MANUAL<small>Owner controlled</small></button>
+              <button class="ctl" data-cmd="mode" data-val="auto" type="button">AUTO<small>Smart daylight</small></button>
+              <button class="ctl" data-cmd="mode" data-val="manual" type="button">MANUAL<small>Your choice</small></button>
             </div>
           </div>
           <div class="w-section">
-            <div class="w-label">${iconHtml('cpu', 'ico-sm')}3 Physical Wall Buttons (Virtual)</div>
+            <div class="w-label">${iconHtml('cpu', 'ico-sm')}Wall Keypad (Virtual)</div>
             <div class="pad">
               <button class="pad-btn" data-vbtn="0" type="button">◀<small>LEFT</small></button>
               <button class="pad-btn pad-ok" data-vbtn="1" type="button">●<small>OK</small></button>
@@ -449,15 +412,15 @@
             <p class="hint" data-pad-hint></p>
           </div>
           <div class="w-section">
-            <div class="w-label">${iconHtml('sparkles', 'ico-sm')}Quick Actions</div>
+            <div class="w-label">${iconHtml('sparkles', 'ico-sm')}One-Tap Buttons</div>
             <div class="quick-grid">
-              <button class="ctl qbtn" data-cmd="led" data-val="on" type="button">${iconHtml('bulb', 'ico-sm')}Lights On</button>
-              <button class="ctl qbtn" data-cmd="led" data-val="off" type="button">${iconHtml('power', 'ico-sm')}Lights Off</button>
-              <button class="ctl qbtn" data-cmd="led" data-val="toggle" type="button">${iconHtml('palette', 'ico-sm')}Next LED Mode</button>
-              <button class="ctl qbtn" data-cmd="door" data-val="open" type="button">${iconHtml('door', 'ico-sm')}Welcome 30s</button>
+              <button class="ctl qbtn q-amber" data-cmd="led" data-val="on" type="button">${iconHtml('bulb', 'ico-sm')}Lights On</button>
+              <button class="ctl qbtn" data-cmd="led" data-val="off" type="button">${iconHtml('bulbOff', 'ico-sm')}Lights Off</button>
+              <button class="ctl qbtn q-violet" data-cmd="led" data-val="toggle" type="button">${iconHtml('rainbow', 'ico-sm')}Next Mode</button>
+              <button class="ctl qbtn q-mint" data-cmd="door" data-val="open" type="button">${iconHtml('door', 'ico-sm')}Welcome 30s</button>
               <button class="ctl qbtn" data-cmd="speaker" data-val="chime" type="button">${iconHtml('bell', 'ico-sm')}Door Chime</button>
               <button class="ctl qbtn" data-cmd="speaker" data-val="beep" type="button">${iconHtml('speaker', 'ico-sm')}Beep</button>
-              <button class="ctl qbtn warn" data-cmd="speaker" data-val="alarm" type="button">${iconHtml('alert', 'ico-sm')}Test Siren</button>
+              <button class="ctl qbtn q-coral" data-cmd="speaker" data-val="alarm" type="button">${iconHtml('siren', 'ico-sm')}Test Siren</button>
               <button class="ctl qbtn" data-cmd="mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute Siren</button>
             </div>
           </div>`;
@@ -468,25 +431,25 @@
           <div class="led-stage"><div class="led-pcb" data-led-strip>${Array.from({ length: 10 }, () => '<span class="px"><i></i></span>').join('')}</div></div>
           <div class="led-meta">
             <span>Mode: <b data-led-mode-name>—</b></span>
-            <span>Active Pixels: <b data-led-count>0</b>/10</span>
+            <span>Lit: <b data-led-count>0</b>/10</span>
             <span>Brightness: <b data-led-bright-val>—</b></span>
-            <span>State: <b data-led-op-mode>—</b></span>
+            <span>Control: <b data-led-op-mode>—</b></span>
           </div>
           <div class="led-modes">
-            <button class="ctl lm" data-cmd="led_mode" data-val="off" data-name="OFF" type="button"><i class="sw sw-off"></i>1. Off</button>
-            <button class="ctl lm" data-cmd="led_mode" data-val="white" data-name="WHITE" type="button"><i class="sw sw-white"></i>2. White</button>
-            <button class="ctl lm" data-cmd="led_mode" data-val="uv" data-name="UV" type="button"><i class="sw sw-uv"></i>3. UV Purple</button>
-            <button class="ctl lm" data-cmd="led_mode" data-val="cycle" data-name="3S RGB" type="button"><i class="sw sw-cycle"></i>4. 3s Cycle</button>
-            <button class="ctl lm" data-cmd="led_mode" data-val="rainbow" data-name="10-COLOR" type="button"><i class="sw sw-rainbow"></i>5. 10-Color</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="off" data-name="OFF" type="button"><i class="sw sw-off"></i>Off</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="white" data-name="WHITE" type="button"><i class="sw sw-white"></i>White</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="uv" data-name="UV" type="button"><i class="sw sw-uv"></i>UV Purple</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="cycle" data-name="3S RGB" type="button"><i class="sw sw-cycle"></i>3s Cycle</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="rainbow" data-name="10-COLOR" type="button"><i class="sw sw-rainbow"></i>Rainbow</button>
           </div>
           <div class="led-controls">
-            <label class="field"><span>Brightness (0 – 255)</span>
+            <label class="field"><span>Brightness</span>
               <span class="range-row"><input type="range" data-bright-slider class="ctl" min="0" max="255" step="5" value="200" /><output data-bright-out>200</output></span>
             </label>
-            <div class="field"><span>Custom Color Hex</span>
+            <div class="field"><span>Custom Tint</span>
               <div class="color-row">
                 <input type="color" data-color-picker class="ctl" value="#ffffff" />
-                ${['#FFF4E0', '#9CC8F0', '#F5B7B1', '#A9DFBF', '#F9E79F'].map((c) => `<button class="swatch ctl" data-swatch="${c}" style="background:${c}" type="button"></button>`).join('')}
+                ${['#FEF08A', '#93C5FD', '#FBCFE8', '#6EE7B7', '#C4B5FD'].map((c) => `<button class="swatch ctl" data-swatch="${c}" style="background:${c}" type="button"></button>`).join('')}
               </div>
             </div>
           </div>`;
@@ -496,11 +459,11 @@
       case 'living-gauges':
         body.innerHTML = `
           <div class="gauges">
-            <figure class="gauge" data-g-light>${gaugeSvg('Ambient Light (LDR)', '%', [30, 60])}</figure>
-            <figure class="gauge" data-g-air>${gaugeSvg('Air Quality (MQ-135)', '%', [40, 65])}</figure>
+            <figure class="gauge" data-g-light>${gaugeSvg('Room Light', '%', [30, 60])}</figure>
+            <figure class="gauge" data-g-air>${gaugeSvg('Air Quality', '%', [40, 65])}</figure>
           </div>
           <div class="vib-row" data-vib-row data-level="0">
-            <div><span class="w-label">${iconHtml('activity', 'ico-sm')}SW-420 Vibration</span><b data-vib-text>—</b></div>
+            <div><span class="w-label">${iconHtml('activity', 'ico-sm')}Vibration Sensor</span><b data-vib-text>—</b></div>
             <div class="vib-bars"><i></i><i></i><i></i></div>
           </div>`;
         break;
@@ -508,18 +471,18 @@
       case 'living-chart':
         body.innerHTML = `
           <div class="chart-tools">
-            <label class="chk"><input type="checkbox" data-lc-series="light" checked /><i style="--c:#C99A3E"></i>Light (%)</label>
-            <label class="chk"><input type="checkbox" data-lc-series="air" checked /><i style="--c:#4E84B2"></i>MQ-135 Air (%)</label>
+            <label class="chk"><input type="checkbox" data-lc-series="light" checked /><i style="--c:#F59E0B"></i>Light %</label>
+            <label class="chk"><input type="checkbox" data-lc-series="air" checked /><i style="--c:#3B82F6"></i>Air %</label>
             <select data-lc-win><option value="20">Last 20</option><option value="50" selected>Last 50</option><option value="120">Last 120</option></select>
-            <button class="btn btn-ghost btn-sm" data-export-csv type="button">${iconHtml('download', 'ico-sm')}CSV</button>
+            <button class="btn btn-ghost btn-xs" data-export-csv type="button">${iconHtml('download', 'ico-sm')}CSV</button>
           </div>
           <div class="chart-box"><canvas></canvas></div>`;
         app.chartInstances.set(w.uid, new window.SmartCharts.LineChart($('canvas', body), {
-          yMin: 0, yMax: 100, unit: '%', empty: 'Connect board or simulation to stream Living Room data',
-          thresholds: [{ value: 40, label: '40% Warn', color: '#C98A2B' }, { value: 65, label: '65% Danger', color: '#B83B3B' }],
+          yMin: 0, yMax: 100, unit: '%', empty: 'Connect to view live Light & Air curves',
+          thresholds: [{ value: 40, label: '40% Warn', color: '#D97706' }, { value: 65, label: '65% Danger', color: '#E11D48' }],
           series: [
-            { key: 'light', label: 'Light', color: '#C99A3E', unit: '%' },
-            { key: 'air', label: 'MQ-135 Air', color: '#4E84B2', unit: '%', fill: true }
+            { key: 'light', label: 'Light', color: '#F59E0B', unit: '%' },
+            { key: 'air', label: 'Air Quality', color: '#3B82F6', unit: '%', fill: true }
           ]
         }));
         break;
@@ -527,19 +490,19 @@
       case 'climate-chart':
         body.innerHTML = `
           <div class="chart-legend">
-            <span><i style="--c:#C9706B"></i>Bedroom °C</span>
-            <span><i style="--c:#D39B5A"></i>Kitchen °C</span>
-            <span><i style="--c:#5B8FB9"></i>Kitchen Hum %</span>
-            <span><i style="--c:#8AB6D6"></i>Bedroom Hum %</span>
+            <span><i style="--c:#F43F5E"></i>Bedroom °C</span>
+            <span><i style="--c:#F59E0B"></i>Kitchen °C</span>
+            <span><i style="--c:#3B82F6"></i>Kitchen %</span>
+            <span><i style="--c:#06B6D4"></i>Bedroom %</span>
           </div>
           <div class="chart-box"><canvas></canvas></div>`;
         app.chartInstances.set(w.uid, new window.SmartCharts.LineChart($('canvas', body), {
-          auto: true, empty: 'Waiting for Bedroom (Node 2) & Kitchen (Node 3) packets...',
+          auto: true, empty: 'Waiting for Bedroom & Kitchen temperature data...',
           series: [
-            { key: 'n2t', label: 'Bedroom Temp', color: '#C9706B', unit: '°C', dec: 1 },
-            { key: 'n3t', label: 'Kitchen Temp', color: '#D39B5A', unit: '°C', dec: 1 },
-            { key: 'n3h', label: 'Kitchen Hum', color: '#5B8FB9', unit: '%', dec: 1, fill: true },
-            { key: 'n2h', label: 'Bedroom Hum', color: '#8AB6D6', unit: '%', dec: 1 }
+            { key: 'n2t', label: 'Bedroom Temp', color: '#F43F5E', unit: '°C', dec: 1 },
+            { key: 'n3t', label: 'Kitchen Temp', color: '#F59E0B', unit: '°C', dec: 1 },
+            { key: 'n3h', label: 'Kitchen Hum', color: '#3B82F6', unit: '%', dec: 1, fill: true },
+            { key: 'n2h', label: 'Bedroom Hum', color: '#06B6D4', unit: '%', dec: 1 }
           ]
         }));
         break;
@@ -547,10 +510,10 @@
       case 'bar-chart':
         body.innerHTML = `
           <div class="chart-legend">
-            <span><i style="--c:#4E84B2"></i>Normal</span>
-            <span><i style="--c:#C07F1E"></i>Warning</span>
-            <span><i style="--c:#B83B3B"></i>Danger</span>
-            <span style="margin-left:auto" class="hint">Normalized across connected MAC scales</span>
+            <span><i style="--c:#3B82F6"></i>Healthy</span>
+            <span><i style="--c:#F59E0B"></i>Warning</span>
+            <span><i style="--c:#F43F5E"></i>Danger</span>
+            <span style="margin-left:auto" class="hint">Auto-scaled across rooms</span>
           </div>
           <div class="chart-box tall"><canvas></canvas></div>`;
         app.chartInstances.set(w.uid, new window.SmartCharts.BarChart($('canvas', body), { normalized: true }));
@@ -567,15 +530,15 @@
         break;
 
       case 'raw-json': {
-        const macOpts = ['<option value="all">All Registered MACs (Combined)</option>']
-          .concat(app.home.macs.map((m) => `<option value="${esc(m.id)}" ${w.config && w.config.macId === m.id ? 'selected' : ''}>${esc(m.name)} (${esc(m.mac)})</option>`)).join('');
+        const macOpts = ['<option value="all">All Connected Devices</option>']
+          .concat(app.home.macs.map((m) => `<option value="${esc(m.id)}" ${w.config && w.config.macId === m.id ? 'selected' : ''}>${esc(m.name)}</option>`)).join('');
         body.innerHTML = `
           <div class="json-toolbar">
             <select data-json-mac="${esc(w.uid)}">${macOpts}</select>
             <button class="btn btn-ghost btn-xs" data-json-pause type="button">${app.jsonPaused ? iconHtml('play', 'ico-sm') + 'Resume' : iconHtml('pause', 'ico-sm') + 'Pause'}</button>
             <button class="btn btn-ghost btn-xs" data-json-copy="${esc(w.uid)}" type="button">${iconHtml('copy', 'ico-sm')}Copy</button>
           </div>
-          <pre class="json-view" data-json-pre="${esc(w.uid)}">{ "status": "Waiting for telemetry..." }</pre>`;
+          <pre class="json-view" data-json-pre="${esc(w.uid)}">{ "status": "Waiting for live packets..." }</pre>`;
         break;
       }
 
@@ -587,7 +550,7 @@
           </div>
           <div class="kpi-minmax" data-kpi-minmax><span>Min: --</span><span>Max: --</span></div>
           <div class="spark-box"><canvas></canvas></div>`;
-        app.chartInstances.set(w.uid, new window.SmartCharts.Sparkline($('canvas', body), '#4E84B2'));
+        app.chartInstances.set(w.uid, new window.SmartCharts.Sparkline($('canvas', body), '#10B981'));
         break;
 
       case 'custom-gauge': {
@@ -595,7 +558,7 @@
         const ticks = [];
         if (field && isNum(field.warn)) ticks.push(field.warn);
         if (field && isNum(field.danger)) ticks.push(field.danger);
-        body.innerHTML = `<figure class="gauge single" data-cg>${gaugeSvg(field ? field.label : 'Custom Metric', field ? field.unit : '', ticks)}</figure>`;
+        body.innerHTML = `<figure class="gauge single" data-cg>${gaugeSvg(field ? field.label : 'Sensor', field ? field.unit : '', ticks)}</figure>`;
         break;
       }
 
@@ -605,11 +568,9 @@
           const fm = resolveFieldMeta(b.macId, b.key);
           return `<span><i style="--c:${SERIES_COLORS[i % SERIES_COLORS.length]}"></i>${esc(fm ? fm.label : b.key)}</span>`;
         }).join('');
-        body.innerHTML = `
-          <div class="chart-legend">${legend || '<span class="hint">No series bound</span>'}</div>
-          <div class="chart-box"><canvas></canvas></div>`;
+        body.innerHTML = `<div class="chart-legend">${legend || '<span class="hint">No sensors selected</span>'}</div><div class="chart-box"><canvas></canvas></div>`;
         app.chartInstances.set(w.uid, new window.SmartCharts.LineChart($('canvas', body), {
-          auto: true, empty: 'Collecting samples for bound MAC fields...',
+          auto: true, empty: 'Collecting samples...',
           series: bindings.map((b, i) => {
             const fm = resolveFieldMeta(b.macId, b.key);
             return { key: `${b.macId}.${b.key}`, label: fm ? fm.label : b.key, unit: fm ? fm.unit : '', color: SERIES_COLORS[i % SERIES_COLORS.length], dec: 1, fill: i === 0 };
@@ -624,60 +585,60 @@
         const onP = (w.config && w.config.onPayload) || '1';
         const offP = (w.config && w.config.offPayload) || '0';
         body.innerHTML = `
-          <p class="hint">Target topic: <code>${esc(topic)}</code></p>
+          <p class="hint">Topic: <code>${esc(topic)}</code></p>
           <div class="btn-row">
-            <button class="ctl btn btn-primary" data-custom-pub="${esc(topic)}" data-payload="${esc(onP)}" type="button">${iconHtml('power', 'ico-sm')}Send "${esc(onP)}"</button>
-            <button class="ctl btn btn-ghost" data-custom-pub="${esc(topic)}" data-payload="${esc(offP)}" type="button">Send "${esc(offP)}"</button>
+            <button class="ctl btn btn-mint" data-custom-pub="${esc(topic)}" data-payload="${esc(onP)}" type="button">${iconHtml('power', 'ico-sm')}Turn ON (${esc(onP)})</button>
+            <button class="ctl btn btn-ghost" data-custom-pub="${esc(topic)}" data-payload="${esc(offP)}" type="button">Turn OFF (${esc(offP)})</button>
           </div>`;
         break;
       }
 
       case 'kitchen-node':
         body.innerHTML = `
-          <div class="node-head"><h4>${iconHtml('flame', 'ico-sm')}Kitchen Telemetry</h4><span class="badge badge-off" data-n3-badge>—</span></div>
+          <div class="node-head"><h4>${iconHtml('kitchen', 'ico-sm')}Kitchen Status</h4><span class="badge badge-off" data-n3-badge>—</span></div>
           <div class="stat-grid">
-            <div class="stat"><span>${iconHtml('thermometer', 'ico-sm')}Temp</span><b data-n3-temp>--</b><em>°C</em></div>
-            <div class="stat"><span>${iconHtml('droplet', 'ico-sm')}Humidity</span><b data-n3-hum>--</b><em>%</em></div>
-            <div class="stat"><span>${iconHtml('sun', 'ico-sm')}Light Lux</span><b data-n3-lux>--</b><em>lx</em></div>
-            <div class="stat" data-n3-pir-box><span>${iconHtml('eye', 'ico-sm')}PIR Motion</span><b data-n3-pir>--</b></div>
-            <div class="stat" data-n3-gas-box style="grid-column:span 2"><span>${iconHtml('wind', 'ico-sm')}MQ-2 Gas ADC</span><b data-n3-gas>--</b> <em data-n3-gas-state></em></div>
+            <div class="stat st-coral"><span>${iconHtml('thermometer', 'ico-sm')}Temp</span><b data-n3-temp>--</b><em>°C</em></div>
+            <div class="stat st-blue"><span>${iconHtml('droplet', 'ico-sm')}Humidity</span><b data-n3-hum>--</b><em>%</em></div>
+            <div class="stat st-amber"><span>${iconHtml('sun', 'ico-sm')}Brightness</span><b data-n3-lux>--</b><em>lx</em></div>
+            <div class="stat st-mint" data-n3-pir-box><span>${iconHtml('walk', 'ico-sm')}Motion</span><b data-n3-pir>--</b></div>
+            <div class="stat" data-n3-gas-box style="grid-column:span 2"><span>${iconHtml('flame', 'ico-sm')}Gas Sensor (MQ-2)</span><b data-n3-gas>--</b> <em data-n3-gas-state></em></div>
           </div>
           <div class="btn-row">
-            <button class="ctl btn btn-ghost btn-sm" data-cmd="gas" data-val="1" type="button">Test Gas Alarm</button>
-            <button class="ctl btn btn-ghost btn-sm" data-cmd="gas" data-val="0" type="button">Clear Gas Alarm</button>
+            <button class="ctl btn btn-ghost btn-sm" data-cmd="gas" data-val="1" type="button">${iconHtml('siren', 'ico-sm')}Test Gas Alert</button>
+            <button class="ctl btn btn-ghost btn-sm" data-cmd="gas" data-val="0" type="button">${iconHtml('check', 'ico-sm')}Clear Alert</button>
           </div>`;
         break;
 
       case 'bedroom-door':
         body.innerHTML = `
           <div class="sub">
-            <div class="node-head"><h4>${iconHtml('moon', 'ico-sm')}Bedroom (Node 2)</h4><span class="badge badge-off" data-n2-badge>—</span></div>
+            <div class="node-head"><h4>${iconHtml('bed', 'ico-sm')}Bedroom</h4><span class="badge badge-off" data-n2-badge>—</span></div>
             <div class="stat-grid three">
-              <div class="stat"><span>Temp</span><b data-n2-temp>--</b><em>°C</em></div>
-              <div class="stat"><span>Hum</span><b data-n2-hum>--</b><em>%</em></div>
-              <div class="stat"><span>LDR</span><b data-n2-ldr>--</b><em>ADC</em></div>
+              <div class="stat st-coral"><span>Temp</span><b data-n2-temp>--</b><em>°C</em></div>
+              <div class="stat st-blue"><span>Hum</span><b data-n2-hum>--</b><em>%</em></div>
+              <div class="stat st-amber"><span>Light</span><b data-n2-ldr>--</b></div>
             </div>
           </div>
           <div class="sub">
-            <div class="node-head"><h4>${iconHtml('door', 'ico-sm')}Front Door Radar (Node 4)</h4><span class="badge badge-off" data-n4-badge>—</span></div>
+            <div class="node-head"><h4>${iconHtml('door', 'ico-sm')}Front Door Radar</h4><span class="badge badge-off" data-n4-badge>—</span></div>
             <div class="radar-wrap">
               <div class="radar-disk" data-radar-disk><div class="radar-sweep"></div></div>
               <div style="flex:1;min-width:0">
                 <div class="door-dist"><b data-n4-dist>--</b><em>cm</em><span class="badge badge-off" data-n4-near style="margin-left:auto">—</span></div>
-                <div class="prox"><div class="prox-fill" data-n4-bar></div><span class="prox-mark" style="left:15%" title="30 cm Near Threshold"></span></div>
+                <div class="prox"><div class="prox-fill" data-n4-bar></div><span class="prox-mark" style="left:15%" title="30 cm Near"></span></div>
               </div>
             </div>
-            <button class="ctl btn btn-ghost btn-sm" data-cmd="door" data-val="open" type="button">${iconHtml('bulb', 'ico-sm')}Activate Welcome Light (30s)</button>
+            <button class="ctl btn btn-mint btn-sm" data-cmd="door" data-val="open" type="button">${iconHtml('bulb', 'ico-sm')}Turn On Welcome Light (30s)</button>
           </div>`;
         break;
 
       case 'scenes-security':
         body.innerHTML = `
           <div class="scenes-grid">
-            <button class="ctl scene-btn" data-scene="welcome" type="button">${iconHtml('home', 'ico')}<div><b>Welcome Home</b><small>White LED + Door chime</small></div></button>
-            <button class="ctl scene-btn" data-scene="away" type="button">${iconHtml('shield', 'ico')}<div><b>Away Guard</b><small>AUTO light + security active</small></div></button>
-            <button class="ctl scene-btn" data-scene="night" type="button">${iconHtml('moon', 'ico')}<div><b>Night Rest</b><small>Lights OFF + UV standby</small></div></button>
-            <button class="ctl scene-btn" data-scene="party" type="button">${iconHtml('sparkles', 'ico')}<div><b>Rainbow Evening</b><small>10-Color RGB 220 bright</small></div></button>
+            <button class="ctl scene-btn" data-scene="welcome" type="button">${iconBadge('sun', 'amber', 'ib-sm')}<div><b>Welcome</b><small>Bright white + chime</small></div></button>
+            <button class="ctl scene-btn" data-scene="away" type="button">${iconBadge('shield', 'mint', 'ib-sm')}<div><b>Away Guard</b><small>Auto light + alerts</small></div></button>
+            <button class="ctl scene-btn" data-scene="night" type="button">${iconBadge('moon', 'violet', 'ib-sm')}<div><b>Night Rest</b><small>Soft dim UV glow</small></div></button>
+            <button class="ctl scene-btn" data-scene="party" type="button">${iconBadge('rainbow', 'coral', 'ib-sm')}<div><b>Rainbow</b><small>10-Color bright LEDs</small></div></button>
           </div>
           <div class="shield-list" data-shield-list></div>`;
         break;
@@ -687,10 +648,10 @@
           <div class="tft-log">
             <div class="tft-wrap">
               <div class="tft-bezel"><canvas data-tft-canvas width="320" height="240"></canvas></div>
-              <p class="hint">Live preview synced with virtual buttons. Auto-switches to 5-channel Smart TV after 10s idle.</p>
+              <p class="hint">Live preview of the 3.2" Living Room TV screen.</p>
             </div>
             <div class="log-wrap">
-              <div class="log-head"><span class="w-label">${iconHtml('terminal', 'ico-sm')}Server Activity Log</span><button class="btn btn-ghost btn-xs" data-clear-log type="button">Clear</button></div>
+              <div class="log-head"><span class="w-label">${iconHtml('terminal', 'ico-sm')}Recent Events</span><button class="btn btn-ghost btn-xs" data-clear-log type="button">Clear</button></div>
               <ul id="ws-log-list" class="log"></ul>
             </div>
           </div>`;
@@ -733,15 +694,52 @@
     return out;
   }
 
+  function refreshGlanceCards() {
+    const s = app.state, has = app.hasState;
+    $('#gl-light').textContent = has && isNum(s.light) ? `${fmtInt(s.light)}%` : '--';
+    $('#gl-light-sub').textContent = !has ? 'Tap Connect to start' : `${s.light < 30 ? 'Dark' : s.light < 60 ? 'Moderate' : 'Bright'} · ${s.led ? s.ledCount + ' LEDs On' : 'LEDs Off'}`;
+
+    $('#gl-air').textContent = has && isNum(s.air) ? `${fmtInt(s.air)}%` : '--';
+    $('#gl-air-sub').textContent = !has ? 'MQ-135 Air Sensor' : s.warmup ? 'Warming up...' : ['Fresh & Clean', 'Warning (>40%)', 'Danger (>65%)'][s.airLevel];
+    const airCard = $('#gl-air-card');
+    airCard.className = 'glance-card ' + (has && s.airLevel === 2 ? 'g-alert' : has && s.airLevel === 1 ? 'g-amber' : 'g-mint');
+
+    const bT = has && s.n2_on && isNum(s.n2_temp) ? `${s.n2_temp.toFixed(1)}°C` : '--';
+    const kT = has && s.n3_on && isNum(s.n3_temp) ? `${s.n3_temp.toFixed(1)}°C` : '--';
+    $('#gl-climate').textContent = bT !== '--' ? bT : kT;
+    $('#gl-climate-sub').textContent = !has ? 'Bedroom & Kitchen' : `Bedroom ${bT} · Kitchen ${kT}`;
+
+    const secCard = $('#gl-sec-card');
+    if (!has) {
+      $('#gl-sec').textContent = 'Standby';
+      $('#gl-sec-sub').textContent = 'Not connected';
+      secCard.className = 'glance-card g-violet';
+    } else if (s.alarm || s.n3_gasAlarm) {
+      $('#gl-sec').textContent = 'Alert Active!';
+      $('#gl-sec-sub').textContent = alarmCause(s);
+      secCard.className = 'glance-card g-alert';
+    } else if (s.n4_on && s.n4_near) {
+      $('#gl-sec').textContent = 'Visitor at Door';
+      $('#gl-sec-sub').textContent = `Front Door ${fmt(s.n4_dist)} cm`;
+      secCard.className = 'glance-card g-amber';
+    } else {
+      $('#gl-sec').textContent = 'All Safe';
+      $('#gl-sec-sub').textContent = s.n4_on ? `Door Clear (${fmtInt(s.n4_dist)} cm)` : 'Home Secure';
+      secCard.className = 'glance-card g-violet';
+    }
+  }
+
   function refreshWidgetValues() {
     if (!app.home || app.view !== 'workspace') return;
     const s = app.state, has = app.hasState;
 
     renderWorkspaceHeader();
+    refreshGlanceCards();
+
     $('#banner-offline').hidden = app.conn !== 'off';
     $('#offline-text').textContent = app.lastStateAt
-      ? `Controls are paused. Showing last saved telemetry from ${fmtTime(new Date(app.lastStateAt))}.`
-      : 'Remote controls are paused until you connect to your board or open Simulation Mode.';
+      ? `Controls are paused. Last saved reading: ${fmtTime(new Date(app.lastStateAt))}.`
+      : 'Click Connect to control your live board or try Demo Simulation.';
     const showAlarm = app.conn !== 'off' && has && !!s.alarm;
     $('#banner-alarm').hidden = !showAlarm;
     if (showAlarm) {
@@ -763,19 +761,19 @@
     }
 
     $$('[data-g-light]').forEach((g) => applyGauge(g, has ? s.light : null, 100, !has ? 'Waiting' : s.light < 30 ? 'Dark' : s.light < 60 ? 'Moderate' : 'Bright', !has ? 'wait' : s.light < 30 ? 'dim' : 'light'));
-    $$('[data-g-air]').forEach((g) => applyGauge(g, has ? s.air : null, 100, !has ? 'Waiting' : s.warmup ? 'Warming Up' : ['Clean', 'Warning', 'Danger'][s.airLevel], !has || s.warmup ? 'wait' : ['ok', 'warn', 'danger'][s.airLevel]));
+    $$('[data-g-air]').forEach((g) => applyGauge(g, has ? s.air : null, 100, !has ? 'Waiting' : s.warmup ? 'Warming Up' : ['Fresh', 'Warning', 'Danger'][s.airLevel], !has || s.warmup ? 'wait' : ['ok', 'warn', 'danger'][s.airLevel]));
     $$('[data-vib-row]').forEach((r) => { r.dataset.level = has ? s.vibLevel : 0; });
-    $$('[data-vib-text]').forEach((t) => { t.textContent = !has ? '—' : ['Quiet', 'Light Vibration', 'Strong Vibration!'][s.vibLevel]; });
+    $$('[data-vib-text]').forEach((t) => { t.textContent = !has ? '—' : ['Calm & Quiet', 'Light Vibration', 'Strong Vibration!'][s.vibLevel]; });
 
     const on3 = has && !!s.n3_on, on2 = has && !!s.n2_on, on4 = has && !!s.n4_on;
     $$('[data-n3-badge]').forEach((b) => setBadge(b, !has ? '—' : on3 ? 'Online' : 'Offline', on3 ? 'ok' : 'off'));
     $$('[data-n3-temp]').forEach((el) => { el.textContent = on3 ? fmt(s.n3_temp) : '--'; });
     $$('[data-n3-hum]').forEach((el) => { el.textContent = on3 ? fmt(s.n3_hum) : '--'; });
     $$('[data-n3-lux]').forEach((el) => { el.textContent = on3 ? fmt(s.n3_lux, 0) : '--'; });
-    $$('[data-n3-pir]').forEach((el) => { el.textContent = on3 ? (s.n3_pir ? 'Motion' : 'Clear') : '--'; });
+    $$('[data-n3-pir]').forEach((el) => { el.textContent = on3 ? (s.n3_pir ? 'Detected' : 'Clear') : '--'; });
     $$('[data-n3-pir-box]').forEach((el) => el.classList.toggle('active', on3 && !!s.n3_pir));
     $$('[data-n3-gas]').forEach((el) => { el.textContent = on3 ? fmtInt(s.n3_gas) : '--'; });
-    $$('[data-n3-gas-state]').forEach((el) => { el.textContent = on3 ? (s.n3_gasAlarm ? '· GAS ALERT!' : '· Normal') : ''; });
+    $$('[data-n3-gas-state]').forEach((el) => { el.textContent = on3 ? (s.n3_gasAlarm ? '· GAS ALERT!' : '· Safe') : ''; });
     $$('[data-n3-gas-box]').forEach((el) => el.classList.toggle('alert', on3 && !!s.n3_gasAlarm));
 
     $$('[data-n2-badge]').forEach((b) => setBadge(b, !has ? '—' : on2 ? 'Online' : 'Offline', on2 ? 'ok' : 'off'));
@@ -791,10 +789,10 @@
 
     $$('[data-shield-list]').forEach((box) => {
       const items = [
-        ['Living Air (MQ-135)', !has ? 'Idle' : s.airLevel === 2 ? 'Danger' : s.airLevel === 1 ? 'Warning' : 'Clean', !has ? 'off' : ['ok', 'warn', 'danger'][s.airLevel]],
-        ['Vibration (SW-420)', !has ? 'Idle' : s.vibLevel === 2 ? 'Alarm' : s.vibLevel === 1 ? 'Light' : 'Quiet', !has ? 'off' : ['ok', 'warn', 'danger'][s.vibLevel]],
-        ['Kitchen Gas (MQ-2)', !on3 ? 'Offline' : s.n3_gasAlarm ? 'Gas Alert' : 'Safe', !on3 ? 'off' : s.n3_gasAlarm ? 'danger' : 'ok'],
-        ['Front Door Proximity', !on4 ? 'Offline' : s.n4_near ? 'Person Near' : 'Clear', !on4 ? 'off' : s.n4_near ? 'warn' : 'ok']
+        ['Air Quality', !has ? 'Idle' : s.airLevel === 2 ? 'Danger' : s.airLevel === 1 ? 'Warning' : 'Fresh', !has ? 'off' : ['ok', 'warn', 'danger'][s.airLevel]],
+        ['Vibration', !has ? 'Idle' : s.vibLevel === 2 ? 'Alert' : s.vibLevel === 1 ? 'Light' : 'Calm', !has ? 'off' : ['ok', 'warn', 'danger'][s.vibLevel]],
+        ['Kitchen Gas', !on3 ? 'Offline' : s.n3_gasAlarm ? 'Gas Alert' : 'Safe', !on3 ? 'off' : s.n3_gasAlarm ? 'danger' : 'ok'],
+        ['Front Door', !on4 ? 'Offline' : s.n4_near ? 'Person Near' : 'Clear', !on4 ? 'off' : s.n4_near ? 'warn' : 'ok']
       ];
       box.innerHTML = items.map(([k, txt, cls]) => `<div class="shield-item"><span>${k}</span><span class="badge badge-${cls}">${txt}</span></div>`).join('');
     });
@@ -831,15 +829,7 @@
           const u = m.field.unit || '';
           const guessMax = u === '%' ? 100 : u === '°C' ? 50 : u === 'lx' ? 1000 : u === 'px' ? 10 : u === 'lv' ? 2 : u === 'cm' ? 200
             : (isNum(m.field.danger) ? m.field.danger * 1.25 : (m.field.key.includes('ldr') || m.field.key.includes('gas') ? 4095 : 100));
-          return {
-            label: m.field.label,
-            sub: m.mac.name.split('(')[0].trim(),
-            value: m.value,
-            max: guessMax,
-            warn: m.field.warn,
-            danger: m.field.danger,
-            unit: u
-          };
+          return { label: m.field.label, sub: m.mac.name.split('(')[0].trim(), value: m.value, max: guessMax, warn: m.field.warn, danger: m.field.danger, unit: u };
         });
         inst.setBars(bars);
       } else if (w.type === 'donut-chart' && inst) {
@@ -851,19 +841,18 @@
           else ok++;
         });
         inst.setData([
-          { label: 'Healthy', value: ok, color: '#5BAA88' },
-          { label: 'Warning', value: warn, color: '#D99A3C' },
-          { label: 'Danger', value: danger, color: '#D25656' },
-          { label: 'Offline', value: offline, color: '#B8C8D8' }
-        ], String(ok + warn + danger), 'Live Metrics');
+          { label: 'Healthy', value: ok, color: '#10B981' },
+          { label: 'Warning', value: warn, color: '#F59E0B' },
+          { label: 'Alert', value: danger, color: '#F43F5E' },
+          { label: 'Offline', value: offline, color: '#CBD5E1' }
+        ], String(ok + warn + danger), 'Live Sensors');
       } else if (w.type === 'heatmap' && inst) {
         const recent = app.history.slice(-16);
         const rows = metrics.slice(0, 6).map((m) => {
           const fk = `${m.mac.id}.${m.field.key}`;
           const scale = isNum(m.field.danger) ? m.field.danger * 1.15 : (m.field.unit === '%' ? 100 : 100);
           return {
-            label: m.field.label,
-            unit: m.field.unit,
+            label: m.field.label, unit: m.field.unit,
             cells: recent.map((r) => {
               const v = r.flat[fk];
               return { has: isNum(v), raw: isNum(v) ? Math.round(v * 10) / 10 : null, norm: isNum(v) ? clamp(v / scale, 0, 1) : 0, t: r.t };
@@ -881,11 +870,11 @@
         const vals = app.history.slice(-30).map((r) => r.flat[fk]).filter(isNum);
         const mm = vals.length ? [Math.min(...vals), Math.max(...vals)] : [null, null];
         $('[data-kpi-minmax]', card).innerHTML = `<span>Min: ${fmt(mm[0], 1)}</span><span>Max: ${fmt(mm[1], 1)}</span>`;
-        let st = 'Idle', bcls = 'off', col = '#4E84B2';
+        let st = 'Idle', bcls = 'off', col = '#3B82F6';
         if (isNum(val) && fm) {
-          if (isNum(fm.danger) && val >= fm.danger) { st = 'Danger'; bcls = 'danger'; col = '#B83B3B'; }
-          else if (isNum(fm.warn) && val >= fm.warn) { st = 'Warning'; bcls = 'warn'; col = '#C07F1E'; }
-          else { st = 'Normal'; bcls = 'ok'; col = '#2E7D5B'; }
+          if (isNum(fm.danger) && val >= fm.danger) { st = 'Danger'; bcls = 'danger'; col = '#F43F5E'; }
+          else if (isNum(fm.warn) && val >= fm.warn) { st = 'Warning'; bcls = 'warn'; col = '#F59E0B'; }
+          else { st = 'Healthy'; bcls = 'ok'; col = '#10B981'; }
         }
         setBadge($('[data-kpi-badge]', card), st, bcls);
         if (inst) inst.setValues(vals, col);
@@ -920,7 +909,7 @@
         } else {
           const m = app.home.macs.find((x) => x.id === selId);
           const tel = app.telemetryByMac[selId];
-          obj = m ? { device: m.name, mac: m.mac, topic: m.stateTopic, packets: tel ? tel.packets : 0, payload: tel ? tel.data : null } : { info: 'Select a MAC device' };
+          obj = m ? { device: m.name, mac: m.mac, topic: m.stateTopic, packets: tel ? tel.packets : 0, payload: tel ? tel.data : null } : { info: 'Select a device' };
         }
         const pre = $('[data-json-pre]', card);
         if (pre) pre.innerHTML = syntaxHighlightJson(obj);
@@ -951,7 +940,7 @@
         $('#m-cmd-topic').value = m.cmdTopic || '';
         $('#mac-fields-list').innerHTML = '';
         (m.fields || []).forEach((f) => addMacFieldRow(f));
-        $('#btn-save-mac').textContent = 'Update MAC Device';
+        $('#btn-save-mac').textContent = 'Update Device';
         $('#btn-cancel-mac-edit').hidden = false;
       }
     }
@@ -967,7 +956,7 @@
     $('#m-online-topic').value = '';
     $('#m-cmd-topic').value = '';
     $('#mac-err').hidden = true;
-    $('#btn-save-mac').textContent = 'Save MAC Device';
+    $('#btn-save-mac').innerHTML = `${iconHtml('check', 'ico-sm')}Save Device`;
     $('#btn-cancel-mac-edit').hidden = true;
     $('#mac-fields-list').innerHTML = '';
     addMacFieldRow({});
@@ -995,31 +984,19 @@
 
   async function saveMacDevice(e) {
     e.preventDefault();
-    const editId = $('#m-edit-id').value;
-    const err = $('#mac-err');
+    const editId = $('#m-edit-id').value, err = $('#mac-err');
     err.hidden = true;
     const fields = $$('.field-row-def', $('#mac-fields-list')).map((r) => {
       const key = r.querySelector('[data-fk]').value.trim();
       if (!key) return null;
-      const wRaw = r.querySelector('[data-fw]').value.trim();
-      const dRaw = r.querySelector('[data-fd]').value.trim();
-      return {
-        key,
-        label: r.querySelector('[data-fl]').value.trim() || key,
-        unit: r.querySelector('[data-fu]').value.trim(),
-        type: r.querySelector('[data-ft]').value,
-        warn: wRaw === '' ? null : Number(wRaw),
-        danger: dRaw === '' ? null : Number(dRaw)
-      };
+      const wRaw = r.querySelector('[data-fw]').value.trim(), dRaw = r.querySelector('[data-fd]').value.trim();
+      return { key, label: r.querySelector('[data-fl]').value.trim() || key, unit: r.querySelector('[data-fu]').value.trim(), type: r.querySelector('[data-ft]').value, warn: wRaw === '' ? null : Number(wRaw), danger: dRaw === '' ? null : Number(dRaw) };
     }).filter(Boolean);
 
     const payload = {
-      name: $('#m-name').value.trim(),
-      mac: $('#m-mac').value.trim().toUpperCase(),
-      stateTopic: $('#m-topic').value.trim(),
-      onlineTopic: $('#m-online-topic').value.trim(),
-      cmdTopic: $('#m-cmd-topic').value.trim(),
-      fields
+      name: $('#m-name').value.trim(), mac: $('#m-mac').value.trim().toUpperCase(),
+      stateTopic: $('#m-topic').value.trim(), onlineTopic: $('#m-online-topic').value.trim(),
+      cmdTopic: $('#m-cmd-topic').value.trim(), fields
     };
 
     try {
@@ -1031,16 +1008,13 @@
       renderExistingMacList();
       renderWorkspaceHeader();
       refreshWidgetValues();
-      toast(`Saved MAC "${payload.name}".`, 'ok');
-    } catch (ex) {
-      err.textContent = ex.message;
-      err.hidden = false;
-    }
+      toast(`Saved "${payload.name}"!`, 'ok');
+    } catch (ex) { err.textContent = ex.message; err.hidden = false; }
   }
 
   function renderExistingMacList() {
     const box = $('#mac-existing-list');
-    if (!app.home.macs.length) { box.innerHTML = '<p class="hint">No MAC boards declared in this home yet.</p>'; return; }
+    if (!app.home.macs.length) { box.innerHTML = '<p class="hint">No devices added yet.</p>'; return; }
     box.innerHTML = app.home.macs.map((m) => `
       <div class="mac-item">
         <div class="mac-item-top">
@@ -1051,18 +1025,14 @@
           </div>
         </div>
         <div><code>${esc(m.mac)}</code> · <span class="hint">${esc(m.stateTopic)}</span></div>
-        <div class="hint">Fields: ${m.fields.map((f) => `<code>${esc(f.key)}</code>`).join(' ')}</div>
+        <div class="hint">Sensors: ${m.fields.map((f) => `<code>${esc(f.key)}</code>`).join(' ')}</div>
       </div>`).join('');
-
     $$('[data-m-edit]', box).forEach((b) => b.addEventListener('click', () => openMacModal(b.dataset.mEdit)));
     $$('[data-m-del]', box).forEach((b) => b.addEventListener('click', async () => {
       try {
         const data = await api('DELETE', `/api/homes/${app.home.id}/macs/${b.dataset.mDel}`);
-        app.home = data.home;
-        renderExistingMacList();
-        renderWorkspaceHeader();
-        refreshWidgetValues();
-        toast('MAC device removed.', 'info');
+        app.home = data.home; renderExistingMacList(); renderWorkspaceHeader(); refreshWidgetValues();
+        toast('Device removed.', 'info');
       } catch (ex) { toast(ex.message, 'danger'); }
     }));
   }
@@ -1081,46 +1051,45 @@
     const macs = app.home.macs, recs = [];
     const hasLiving = macs.some((m) => m.stateTopic.includes('phongkhach') || m.fields.some((f) => f.key === 'air'));
     if (allNumericMetrics().length) {
-      recs.push({ type: 'bar-chart', reason: 'Compare all numeric fields across your MACs' });
-      recs.push({ type: 'donut-chart', reason: 'Visualize sensor health ratio at a glance' });
-      recs.push({ type: 'heatmap', reason: 'Track threshold activity across recent samples' });
+      recs.push({ type: 'bar-chart', reason: 'Colorful bar view of every sensor' });
+      recs.push({ type: 'donut-chart', reason: 'Quick healthy vs warning overview' });
+      recs.push({ type: 'heatmap', reason: 'Spot spikes across recent history' });
     }
-    if (macs.length) recs.push({ type: 'raw-json', reason: `Inspect live JSON from ${macs[0].name}` });
+    if (macs.length) recs.push({ type: 'raw-json', reason: `Inspect live data from ${macs[0].name}` });
     if (hasLiving) {
-      recs.push({ type: 'led-studio', reason: 'Control 10-LED WS2813 strip modes' });
-      recs.push({ type: 'living-keypad', reason: 'AUTO/MANUAL & virtual wall buttons' });
-      recs.push({ type: 'scenes-security', reason: 'One-click scenes & unified alarm shield' });
+      recs.push({ type: 'led-studio', reason: 'Control 10-LED RGB colors & brightness' });
+      recs.push({ type: 'scenes-security', reason: 'One-tap room scenes & safety shield' });
     }
-    if (!recs.length) { box.innerHTML = '<p class="hint">Declare a MAC device first to unlock tailored widget recommendations.</p>'; return; }
+    if (!recs.length) { box.innerHTML = '<p class="hint">Add a MAC device first to unlock smart recommendations.</p>'; return; }
     box.innerHTML = recs.slice(0, 6).map((r) => {
       const cat = CATALOG.find((c) => c.type === r.type);
-      return `<div class="rec-card"><div class="rec-top"><span class="rec-ico">${iconHtml(cat.icon, 'ico')}</span><div><b>${esc(cat.name)}</b><small>${esc(r.reason)}</small></div></div><button class="btn btn-primary btn-xs" data-add-widget="${esc(cat.type)}" type="button">${iconHtml('plus', 'ico-sm')}Add Recommended</button></div>`;
+      return `<div class="rec-card"><div class="rec-top">${iconBadge(cat.icon, cat.tone, 'ib-sm')}<div><b>${esc(cat.name)}</b><small>${esc(r.reason)}</small></div></div><button class="btn btn-primary btn-xs" data-add-widget="${esc(cat.type)}" type="button">${iconHtml('plus', 'ico-sm')}Add</button></div>`;
     }).join('');
     $$('[data-add-widget]', box).forEach((b) => b.addEventListener('click', () => handleCatalogClick(b.dataset.addWidget)));
   }
 
   function renderMetricsByMac() {
     const box = $('#w-metrics-by-mac');
-    if (!app.home.macs.length) { box.innerHTML = '<p class="hint">No MAC boards declared yet.</p>'; return; }
+    if (!app.home.macs.length) { box.innerHTML = '<p class="hint">No devices declared yet.</p>'; return; }
     box.innerHTML = app.home.macs.map((m) => {
       const tel = app.telemetryByMac[m.id] && app.telemetryByMac[m.id].data;
       const chips = m.fields.map((f) => {
         const v = tel && tel[f.key] != null ? tel[f.key] : '--';
         const valStr = isNum(v) ? `${Math.round(v * 10) / 10}${f.unit || ''}` : String(v);
         const btns = f.type === 'number'
-          ? `<button class="btn btn-ghost btn-xs" data-quick-kpi="${esc(m.id)}|${esc(f.key)}" type="button">+ KPI</button><button class="btn btn-ghost btn-xs" data-quick-gauge="${esc(m.id)}|${esc(f.key)}" type="button">+ Gauge</button>` : '';
-        return `<span class="metric-chip"><b>${esc(f.label)}</b> <code>${esc(f.key)}</code> <span class="val">${esc(valStr)}</span> ${btns}</span>`;
+          ? `<button class="btn btn-ghost btn-xs" data-quick-kpi="${esc(m.id)}|${esc(f.key)}" type="button">+ KPI</button><button class="btn btn-ghost btn-xs" data-quick-gauge="${esc(m.id)}|${esc(f.key)}" type="button">+ Meter</button>` : '';
+        return `<span class="metric-chip"><b>${esc(f.label)}</b> <span class="val">${esc(valStr)}</span> ${btns}</span>`;
       }).join('');
-      return `<div class="metrics-mac-group"><div class="metrics-mac-head"><b>${iconHtml('cpu', 'ico-sm')} ${esc(m.name)} <code>${esc(m.mac)}</code></b><span class="hint">${esc(m.stateTopic)}</span></div><div class="metric-chips">${chips}</div></div>`;
+      return `<div class="metrics-mac-group"><div class="metrics-mac-head"><b>${iconHtml('cpu', 'ico-sm')} ${esc(m.name)}</b><code>${esc(m.mac)}</code></div><div class="metric-chips">${chips}</div></div>`;
     }).join('');
 
     $$('[data-quick-kpi]', box).forEach((b) => b.addEventListener('click', () => {
       const [macId, fieldKey] = b.dataset.quickKpi.split('|'), fm = resolveFieldMeta(macId, fieldKey);
-      addWidgetInstance('custom-kpi', fm ? `${fm.label} KPI` : fieldKey, 1, { macId, fieldKey });
+      addWidgetInstance('custom-kpi', fm ? fm.label : fieldKey, 1, { macId, fieldKey });
     }));
     $$('[data-quick-gauge]', box).forEach((b) => b.addEventListener('click', () => {
       const [macId, fieldKey] = b.dataset.quickGauge.split('|'), fm = resolveFieldMeta(macId, fieldKey);
-      addWidgetInstance('custom-gauge', fm ? `${fm.label} Gauge` : fieldKey, 1, { macId, fieldKey });
+      addWidgetInstance('custom-gauge', fm ? `${fm.label} Meter` : fieldKey, 1, { macId, fieldKey });
     }));
   }
 
@@ -1128,9 +1097,9 @@
     const box = $('#w-catalog-grid');
     box.innerHTML = CATALOG.map((c) => `
       <div class="rec-card">
-        <div class="rec-top"><span class="rec-ico">${iconHtml(c.icon, 'ico')}</span><div><b>${esc(c.name)}</b><small>${c.span} col default</small></div></div>
+        <div class="rec-top">${iconBadge(c.icon, c.tone, 'ib-sm')}<div><b>${esc(c.name)}</b><small>${esc(c.group)}</small></div></div>
         <p class="hint">${esc(c.desc)}</p>
-        <button class="btn btn-ghost btn-xs" data-cat-add="${esc(c.type)}" type="button">${iconHtml('plus', 'ico-sm')}Add to Grid</button>
+        <button class="btn btn-ghost btn-xs" data-cat-add="${esc(c.type)}" type="button">${iconHtml('plus', 'ico-sm')}Add Card</button>
       </div>`).join('');
     $$('[data-cat-add]', box).forEach((b) => b.addEventListener('click', () => handleCatalogClick(b.dataset.catAdd)));
   }
@@ -1139,35 +1108,34 @@
     const cat = CATALOG.find((c) => c.type === type);
     if (!cat) return;
     if (!cat.custom) { addWidgetInstance(cat.type, cat.name, cat.span, {}); return; }
-    if (!app.home.macs.length) { toast('Declare at least one MAC device first to bind metrics.', 'warn'); return; }
+    if (!app.home.macs.length) { toast('Add a MAC device first to bind metrics.', 'warn'); return; }
     const panel = $('#custom-bind-panel'), body = $('#bind-form-body');
-    $('#bind-title').textContent = `Bind ${cat.name} to Your MAC Metrics`;
+    $('#bind-title').textContent = `Configure ${cat.name}`;
     const metrics = allNumericMetrics();
 
     if (cat.custom === 'raw') {
-      const macOpts = ['<option value="all">All Registered MACs</option>']
-        .concat(app.home.macs.map((m) => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.mac)})</option>`)).join('');
-      body.innerHTML = `<label class="field"><span>Widget Title</span><input id="bw-title" type="text" value="Live Raw JSON Monitor" /></label><label class="field"><span>Target MAC</span><select id="bw-mac">${macOpts}</select></label>`;
+      const macOpts = ['<option value="all">All Connected Devices</option>'].concat(app.home.macs.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`)).join('');
+      body.innerHTML = `<label class="field"><span>Title</span><input id="bw-title" type="text" value="Live JSON Monitor" /></label><label class="field"><span>Device</span><select id="bw-mac">${macOpts}</select></label>`;
       $('#btn-confirm-bind').onclick = () => { addWidgetInstance('raw-json', $('#bw-title').value.trim() || cat.name, 1, { macId: $('#bw-mac').value }); panel.hidden = true; };
     } else if (cat.custom === 'single') {
-      if (!metrics.length) { toast('No numeric JSON fields found on your MAC devices.', 'warn'); return; }
-      const opts = metrics.map((m) => `<option value="${esc(m.mac.id)}|${esc(m.field.key)}">${esc(m.mac.name)} → ${esc(m.field.label)} (${esc(m.field.key)})</option>`).join('');
-      body.innerHTML = `<label class="field"><span>Widget Title</span><input id="bw-title" type="text" value="${esc(metrics[0].field.label)}" /></label><label class="field"><span>MAC &amp; JSON Metric</span><select id="bw-metric">${opts}</select></label>`;
+      if (!metrics.length) { toast('No numeric sensors found on your devices.', 'warn'); return; }
+      const opts = metrics.map((m) => `<option value="${esc(m.mac.id)}|${esc(m.field.key)}">${esc(m.mac.name)} → ${esc(m.field.label)}</option>`).join('');
+      body.innerHTML = `<label class="field"><span>Title</span><input id="bw-title" type="text" value="${esc(metrics[0].field.label)}" /></label><label class="field"><span>Sensor</span><select id="bw-metric">${opts}</select></label>`;
       $('#bw-metric').onchange = () => { const [mid, fk] = $('#bw-metric').value.split('|'), fm = resolveFieldMeta(mid, fk); if (fm) $('#bw-title').value = fm.label; };
       $('#btn-confirm-bind').onclick = () => { const [macId, fieldKey] = $('#bw-metric').value.split('|'); addWidgetInstance(cat.type, $('#bw-title').value.trim() || cat.name, 1, { macId, fieldKey }); panel.hidden = true; };
     } else if (cat.custom === 'multi') {
-      if (!metrics.length) { toast('No numeric JSON fields found on your MAC devices.', 'warn'); return; }
-      const cbs = metrics.slice(0, 12).map((m, i) => `<label class="chk"><input type="checkbox" data-bw-m="${esc(m.mac.id)}|${esc(m.field.key)}" ${i < 2 ? 'checked' : ''} /> ${esc(m.mac.name)}: ${esc(m.field.label)}</label>`).join('');
-      body.innerHTML = `<label class="field" style="grid-column:1/-1"><span>Chart Title</span><input id="bw-title" type="text" value="Custom Sensor Trends" /></label><div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px">${cbs}</div>`;
+      if (!metrics.length) { toast('No numeric sensors found.', 'warn'); return; }
+      const cbs = metrics.slice(0, 12).map((m, i) => `<label class="chk"><input type="checkbox" data-bw-m="${esc(m.mac.id)}|${esc(m.field.key)}" ${i < 2 ? 'checked' : ''} /> ${esc(m.field.label)}</label>`).join('');
+      body.innerHTML = `<label class="field" style="grid-column:1/-1"><span>Chart Title</span><input id="bw-title" type="text" value="Custom Sensor Chart" /></label><div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px">${cbs}</div>`;
       $('#btn-confirm-bind').onclick = () => {
         const bindings = $$('[data-bw-m]:checked', body).slice(0, 4).map((el) => { const [macId, key] = el.dataset.bwM.split('|'); return { macId, key }; });
-        if (!bindings.length) { toast('Select at least 1 metric series.', 'warn'); return; }
-        addWidgetInstance('custom-line', $('#bw-title').value.trim() || 'Custom Trends', 2, { bindings });
+        if (!bindings.length) { toast('Select at least one sensor.', 'warn'); return; }
+        addWidgetInstance('custom-line', $('#bw-title').value.trim() || 'Custom Chart', 2, { bindings });
         panel.hidden = true;
       };
     } else if (cat.custom === 'control') {
       const macOpts = app.home.macs.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
-      body.innerHTML = `<label class="field"><span>Switch Title</span><input id="bw-title" type="text" value="Custom Relay Switch" /></label><label class="field"><span>Target MAC</span><select id="bw-mac">${macOpts}</select></label><label class="field"><span>Command Topic</span><input id="bw-topic" type="text" value="${esc(app.home.macs[0].cmdTopic || app.home.macs[0].stateTopic.replace(/\/state$/, '/cmd'))}" /></label><label class="field"><span>ON / OFF Payloads</span><div style="display:flex;gap:6px"><input id="bw-on" type="text" value="1" /><input id="bw-off" type="text" value="0" /></div></label>`;
+      body.innerHTML = `<label class="field"><span>Switch Name</span><input id="bw-title" type="text" value="Custom Switch" /></label><label class="field"><span>Device</span><select id="bw-mac">${macOpts}</select></label><label class="field"><span>Command Topic</span><input id="bw-topic" type="text" value="${esc(app.home.macs[0].cmdTopic || app.home.macs[0].stateTopic.replace(/\/state$/, '/cmd'))}" /></label><label class="field"><span>ON / OFF Payloads</span><div style="display:flex;gap:6px"><input id="bw-on" type="text" value="1" /><input id="bw-off" type="text" value="0" /></div></label>`;
       $('#btn-confirm-bind').onclick = () => { addWidgetInstance('custom-control', $('#bw-title').value.trim() || 'Custom Switch', 1, { macId: $('#bw-mac').value, topic: $('#bw-topic').value.trim(), onPayload: $('#bw-on').value.trim(), offPayload: $('#bw-off').value.trim() }); panel.hidden = true; };
     }
     panel.hidden = false;
@@ -1182,9 +1150,11 @@
   async function addWidgetInstance(type, title, span, config) {
     app.home.widgets.push({ uid: uid('w'), type, title, span: span || 1, config: config || {} });
     await persistWidgets();
+    app.filter = 'all';
+    $$('.ftab').forEach((t) => t.classList.toggle('is-active', t.dataset.filter === 'all'));
     renderWidgets();
     $('#modal-widget').hidden = true;
-    toast(`Added "${title}".`, 'ok');
+    toast(`Added "${title}"!`, 'ok');
   }
 
   // ============================ CONNECTION & COMMANDS ============================
@@ -1215,78 +1185,73 @@
       updateConnUI();
       refreshWidgetValues();
       $('#modal-connect').hidden = true;
-      toast(mode === 'sim' ? 'Connected to Server Hardware Simulation.' : mode === 'live' ? 'Connecting Server MQTT Worker...' : 'Disconnected cleanly.', mode === 'off' ? 'info' : 'ok');
-    } catch (ex) {
-      toast(ex.message, 'danger');
-    }
+      toast(mode === 'sim' ? 'Demo Simulation connected!' : mode === 'live' ? 'Connecting to Live Board...' : 'Disconnected.', mode === 'off' ? 'info' : 'ok');
+    } catch (ex) { toast(ex.message, 'danger'); }
   }
 
   function updateConnUI() {
-    const pill = $('#conn-pill'), txt = $('#conn-text'), btn = $('#btn-top-conn');
-    let cls = 'pill-off', lbl = 'Disconnected';
-    if (app.conn === 'sim') { cls = 'pill-sim'; lbl = 'Connected · Simulation'; }
+    const btn = $('#btn-conn-status'), txt = $('#conn-text');
+    let cls = 'pill-off', lbl = 'Offline';
+    if (app.conn === 'sim') { cls = 'pill-sim'; lbl = 'Demo Mode'; }
     else if (app.conn === 'live') {
-      if (!app.brokerUp) { cls = 'pill-wait'; lbl = 'Connecting MQTT...'; }
-      else if (app.boardOnline) { cls = 'pill-live'; lbl = 'Connected · Live Board'; }
-      else { cls = 'pill-wait'; lbl = 'Awaiting Board...'; }
+      if (!app.brokerUp) { cls = 'pill-wait'; lbl = 'Connecting...'; }
+      else if (app.boardOnline) { cls = 'pill-live'; lbl = 'Live Online'; }
+      else { cls = 'pill-wait'; lbl = 'Waiting Board...'; }
     }
-    pill.className = 'pill ' + cls;
+    btn.className = 'conn-btn ' + cls;
     txt.textContent = lbl;
-    btn.textContent = app.conn === 'off' ? 'Connect' : 'Disconnect';
-    btn.className = 'btn btn-sm ' + (app.conn === 'off' ? 'btn-primary' : 'btn-ghost');
+
+    const wsBtn = $('#btn-open-conn-modal');
+    if (wsBtn) {
+      wsBtn.innerHTML = app.conn === 'off' ? `${iconHtml('plug', 'ico-sm')}Connect` : `${iconHtml('power', 'ico-sm')}Connection`;
+      wsBtn.className = 'btn btn-sm ' + (app.conn === 'off' ? 'btn-mint' : 'btn-ghost');
+    }
 
     $$('.mode-card').forEach((b) => b.classList.toggle('is-active', b.dataset.connect === app.conn));
-    setHealth('h-broker', app.conn === 'off' ? 'off' : app.brokerUp ? 'ok' : 'wait', app.conn === 'off' ? 'Disconnected' : app.conn === 'sim' ? 'Server Emulator' : app.brokerUp ? 'Connected' : 'Connecting...');
-    setHealth('h-sub', app.conn === 'off' ? 'off' : 'ok', app.conn === 'sim' ? `${app.home ? app.home.macs.length : 0} MACs` : `${app.subCount} Topic(s)`);
+    setHealth('h-broker', app.conn === 'off' ? 'off' : app.brokerUp ? 'ok' : 'wait', app.conn === 'off' ? 'Offline' : app.conn === 'sim' ? 'Demo Active' : app.brokerUp ? 'Connected' : 'Connecting...');
+    setHealth('h-sub', app.conn === 'off' ? 'off' : 'ok', app.conn === 'sim' ? `${app.home ? app.home.macs.length : 0} Devices` : `${app.subCount} Topic(s)`);
     setHealth('h-board', app.conn === 'off' ? 'off' : app.boardOnline ? 'ok' : 'wait', app.conn === 'off' ? 'Offline' : app.boardOnline ? 'Online' : 'Waiting');
-    setHealth('h-last', app.lastStateAt ? (app.conn === 'off' ? 'off' : 'ok') : 'off', app.lastStateAt ? fmtTime(new Date(app.lastStateAt)) : '—');
   }
 
   function setHealth(id, st, txt) { const li = $('#' + id); if (li) { li.dataset.state = st; li.querySelector('em').textContent = txt; } }
   function alarmCause(s) {
     const c = [];
-    if (s.vibAlarm) c.push('Strong living room vibration (SW-420)');
-    if (s.airLevel === 2) c.push(`Air quality danger (${fmtInt(s.air)}%)`);
-    if (!c.length) c.push('Kitchen MQ-2 gas alarm');
+    if (s.vibAlarm) c.push('Strong Vibration');
+    if (s.airLevel === 2) c.push(`Air Danger (${fmtInt(s.air)}%)`);
+    if (!c.length) c.push('Kitchen Gas Alert');
     return c.join(' & ');
   }
 
   async function sendCmd(kind, val, customTopic, customPayload) {
-    if (app.conn === 'off') {
-      toast('Not connected to home board. Click "Connect" to send remote commands.', 'warn');
-      return false;
-    }
+    if (app.conn === 'off') { toast('Tap Connect first to control your home.', 'warn'); return false; }
     try {
       const body = customTopic ? { kind: 'custom', value: '', topic: customTopic, payload: String(customPayload) } : { kind, value: String(val) };
       const data = await api('POST', `/api/homes/${app.home.id}/command`, body);
       applyRuntimeSnapshot(data.runtime, false);
       refreshWidgetValues();
-      toast(customTopic ? `Sent "${customPayload}" to ${customTopic}` : `Command: ${kind} = ${val}`, 'ok', 1600);
+      toast(customTopic ? `Sent "${customPayload}"` : `Updated ${kind}: ${val}`, 'ok', 1500);
       return true;
-    } catch (ex) {
-      toast(ex.message, 'warn');
-      return false;
-    }
+    } catch (ex) { toast(ex.message, 'warn'); return false; }
   }
 
   async function applyScene(scene) {
-    if (app.conn === 'off') { toast('Connect first to run a Home Scene.', 'warn'); return; }
+    if (app.conn === 'off') { toast('Tap Connect first to activate a scene.', 'warn'); return; }
     if (scene === 'welcome') { await sendCmd('mode', 'manual'); await sendCmd('led_mode', 'white'); await sendCmd('led_bright', '210'); await sendCmd('speaker', 'chime'); }
     else if (scene === 'away') { await sendCmd('mode', 'auto'); await sendCmd('mute', '0'); }
     else if (scene === 'night') { await sendCmd('mode', 'manual'); await sendCmd('led_mode', 'uv'); await sendCmd('led_bright', '55'); }
     else if (scene === 'party') { await sendCmd('mode', 'manual'); await sendCmd('led_mode', 'rainbow'); await sendCmd('led_bright', '220'); }
   }
 
-  // ============================ LED ANIMATION & TFT ============================
+  // ============================ LED & TFT ANIMATIONS ============================
   function ledPixels(s, now) {
     const out = new Array(10).fill(null);
     if (!app.hasState) return out;
-    if (s.alarm) { if (Math.floor(now / 400) % 2 === 1) out.fill('#FF2020'); return out; }
+    if (s.alarm) { if (Math.floor(now / 400) % 2 === 1) out.fill('#EF4444'); return out; }
     if (!s.led) return out;
     for (let i = 0; i < clamp(s.ledCount, 0, 10); i++) {
       if (s.ledMode === '10-COLOR') out[i] = RAINBOW[i];
       else if (s.ledMode === '3S RGB') out[i] = CYCLE[Math.floor(now / 3000) % CYCLE.length];
-      else if (s.ledMode === 'UV') out[i] = '#8F00FF';
+      else if (s.ledMode === 'UV') out[i] = '#A855F7';
       else out[i] = '#FFFFFF';
     }
     return out;
@@ -1316,14 +1281,14 @@
     if (i === 1) {
       if (vt.page === 1) sendCmd('mode', s.mode === 'auto' ? 'manual' : 'auto');
       else if (vt.page === 2) sendCmd('led', 'toggle');
-      else toast('Overview page: OK takes no action here.', 'info', 1600);
+      else toast('Press ◀ or ▶ to switch wall screen.', 'info', 1500);
     } else vt.page = (vt.page + (i === 2 ? 1 : 2)) % 3;
     renderPadHint();
   }
   function renderPadHint() {
     $$('[data-pad-hint]').forEach((el) => {
       el.textContent = vt.tv ? 'Smart TV active — press any button for Menu.'
-        : ['Page 1/3 · Overview (◀/▶ switch).', 'Page 2/3 · Sensors (OK = AUTO/MANUAL).', 'Page 3/3 · LED Strip (OK = Next Mode).'][vt.page];
+        : ['Page 1: Home Clock', 'Page 2: Sensors (OK = Auto/Manual)', 'Page 3: Lights (OK = Next Mode)'][vt.page];
     });
   }
 
@@ -1336,67 +1301,67 @@
     const rr = window.SmartCharts.roundRect;
     const T = (x, y, sz, col, text, al) => { ctx.font = `${sz}px Consolas, monospace`; ctx.fillStyle = col; ctx.textAlign = al || 'left'; ctx.textBaseline = 'top'; ctx.fillText(text, x, y); };
     const box = (x, y, w, h, r, fill, stroke) => { rr(ctx, x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } };
-    const circ = (x, y, r, fill, stroke) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); } };
+    const circ = (x, y, r, fill, stroke) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } };
 
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 320, 240);
+    ctx.fillStyle = '#0B1120'; ctx.fillRect(0, 0, 320, 240);
     if (!app.hasState) {
-      T(160, 96, 15, '#B9C2CC', 'NOT CONNECTED', 'center');
-      T(160, 122, 11, '#6B7785', 'Connect Live Board or Simulation', 'center');
+      T(160, 96, 15, '#94A3B8', 'NOT CONNECTED', 'center');
+      T(160, 122, 11, '#64748B', 'Tap Connect to start preview', 'center');
       return;
     }
     const d = new Date(), hm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`, full = `${hm}:${pad2(d.getSeconds())}`;
     if (vt.tv) {
-      ctx.strokeStyle = '#525252'; rr(ctx, 2, 2, 316, 236, 8); ctx.stroke();
-      ctx.fillStyle = '#080808'; ctx.fillRect(8, 8, 304, 24);
-      circ(18, 20, 4, '#FF3B3B'); T(28, 15, 10, '#FFF', TV_TAGS[vt.ch]);
-      T(162, 15, 10, '#00E5FF', `NEXT:${Math.max(0, Math.ceil((15000 - (now - vt.chStart)) / 1000))}s`);
+      ctx.strokeStyle = '#334155'; rr(ctx, 2, 2, 316, 236, 8); ctx.stroke();
+      ctx.fillStyle = '#0F172A'; ctx.fillRect(8, 8, 304, 24);
+      circ(18, 20, 4, '#EF4444'); T(28, 15, 10, '#FFF', TV_TAGS[vt.ch]);
+      T(162, 15, 10, '#38BDF8', `NEXT:${Math.max(0, Math.ceil((15000 - (now - vt.chStart)) / 1000))}s`);
       T(308, 15, 10, '#FFF', full, 'right');
       if (s.alarm) {
-        box(16, 46, 288, 134, 8, Math.floor(now / 400) % 2 ? '#FF3B3B' : '#600000');
-        T(160, 62, 18, '#FFE600', 'BREAKING ALERT!', 'center');
+        box(16, 46, 288, 134, 8, Math.floor(now / 400) % 2 ? '#E11D48' : '#7F1D1D');
+        T(160, 62, 18, '#FDE047', 'HOME ALERT!', 'center');
         T(160, 104, 14, '#FFF', alarmCause(s).slice(0, 28), 'center');
       } else {
-        box(14, 42, 292, 142, 6, '#101410', '#383C38');
-        T(24, 50, 11, '#00E5FF', `SMART TV · ${TV_TAGS[vt.ch]}`);
+        box(14, 42, 292, 142, 6, '#1E293B', '#334155');
+        T(24, 50, 11, '#38BDF8', `SMART TV · ${TV_TAGS[vt.ch]}`);
         T(24, 72, 28, '#FFF', hm);
-        T(24, 112, 11, '#FFE600', `Light: ${fmtInt(s.light)}% | Air: ${fmtInt(s.air)}% | Vib: ${s.vibLevel}`);
-        T(24, 134, 11, '#2BE36B', `Mode: ${s.mode.toUpperCase()} | LED: ${s.ledMode} (${s.ledCount}/10)`);
-        T(24, 156, 11, '#B9C2CC', `Nodes: Kitchen ${s.n3_on ? 'ON' : 'OFF'} · Bedroom ${s.n2_on ? 'ON' : 'OFF'} · Door ${s.n4_on ? 'ON' : 'OFF'}`);
+        T(24, 112, 11, '#FBBF24', `Light: ${fmtInt(s.light)}% | Air: ${fmtInt(s.air)}% | Vib: ${s.vibLevel}`);
+        T(24, 134, 11, '#34D399', `Mode: ${s.mode.toUpperCase()} | LED: ${s.ledMode} (${s.ledCount}/10)`);
+        T(24, 156, 11, '#CBD5E1', `Kitchen ${s.n3_on ? 'ON' : 'OFF'} · Bedroom ${s.n2_on ? 'ON' : 'OFF'} · Door ${s.n4_on ? 'ON' : 'OFF'}`);
       }
-      ctx.fillStyle = '#000082'; ctx.fillRect(8, 194, 304, 24);
-      ctx.fillStyle = '#FF3B3B'; ctx.fillRect(10, 196, 42, 20); T(31, 201, 10, '#FFF', 'LIVE', 'center');
-      T(62, 201, 10, '#FFF', `Living: ${fmtInt(s.air)}% Air | Door: ${fmt(s.n4_dist)}cm`);
+      ctx.fillStyle = '#1D4ED8'; ctx.fillRect(8, 194, 304, 24);
+      ctx.fillStyle = '#EF4444'; ctx.fillRect(10, 196, 42, 20); T(31, 201, 10, '#FFF', 'LIVE', 'center');
+      T(62, 201, 10, '#FFF', `Air ${fmtInt(s.air)}% | Door ${fmt(s.n4_dist)}cm`);
       return;
     }
-    ctx.fillStyle = '#002468'; ctx.fillRect(0, 0, 320, 34);
-    T(8, 8, 17, '#FFF', 'LIVING ROOM'); T(168, 8, 17, '#00E5FF', hm);
-    box(10, 44, 300, 166, 6, '#101410', '#383C38');
+    ctx.fillStyle = '#1D4ED8'; ctx.fillRect(0, 0, 320, 34);
+    T(8, 8, 17, '#FFF', 'LIVING ROOM'); T(168, 8, 17, '#93C5FD', hm);
+    box(10, 44, 300, 166, 6, '#1E293B', '#334155');
     if (vt.page === 0) {
       T(160, 58, 30, '#FFF', full, 'center');
-      T(160, 104, 12, '#00E5FF', `Mode: ${s.mode.toUpperCase()} | LEDs: ${s.ledCount}/10`, 'center');
-      T(160, 134, 11, '#2BE36B', `Kitchen: ${fmt(s.n3_temp)}C | Bedroom: ${fmt(s.n2_temp)}C | Door: ${fmt(s.n4_dist)}cm`, 'center');
+      T(160, 104, 12, '#38BDF8', `Mode: ${s.mode.toUpperCase()} | LEDs: ${s.ledCount}/10`, 'center');
+      T(160, 134, 11, '#34D399', `Kitchen ${fmt(s.n3_temp)}C | Bedroom ${fmt(s.n2_temp)}C | Door ${fmt(s.n4_dist)}cm`, 'center');
     } else if (vt.page === 1) {
-      T(24, 58, 12, '#FFE600', `LIGHT (LDR): ${fmtInt(s.light)}%`);
-      T(24, 94, 12, '#00E5FF', `AIR (MQ-135): ${fmtInt(s.air)}%`);
-      T(24, 130, 12, '#2BE36B', `VIBRATION (SW-420): Lv ${s.vibLevel}`);
+      T(24, 58, 12, '#FBBF24', `LIGHT (LDR): ${fmtInt(s.light)}%`);
+      T(24, 94, 12, '#38BDF8', `AIR (MQ-135): ${fmtInt(s.air)}%`);
+      T(24, 130, 12, '#34D399', `VIBRATION: Level ${s.vibLevel}`);
     } else {
-      T(24, 56, 12, '#00E5FF', `LED MODE: ${s.ledMode} (${s.mode.toUpperCase()})`);
+      T(24, 56, 12, '#38BDF8', `LED MODE: ${s.ledMode}`);
       const px = ledPixels(s, now);
-      for (let i = 0; i < 10; i++) circ(28 + i * 29, 130, 9, px[i] || '#202020', '#808080');
+      for (let i = 0; i < 10; i++) circ(28 + i * 29, 130, 9, px[i] || '#334155', '#64748B');
     }
-    T(160, 224, 10, '#B9C2CC', `<  Page ${vt.page + 1}/3 · Smart TV in ${Math.max(0, Math.ceil((10000 - (now - vt.lastBtn)) / 1000))}s  >`, 'center');
+    T(160, 224, 10, '#94A3B8', `<  Page ${vt.page + 1}/3 · Smart TV in ${Math.max(0, Math.ceil((10000 - (now - vt.lastBtn)) / 1000))}s  >`, 'center');
   }
 
-  // ============================ DRAG & DROP (FLIP) ============================
+  // ============================ DRAG & DROP ============================
   function flip(mutate) {
-    const grid = $('#widget-grid'), cards = $$('.widget-card', grid);
+    const grid = $('#widget-grid'), cards = $$('.widget-card', grid).filter((c) => !c.hidden);
     const first = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
     mutate();
     cards.forEach((c) => {
       const a = first.get(c), b = c.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
       if (!dx && !dy) return;
       c.style.transition = 'none'; c.style.transform = `translate(${dx}px, ${dy}px)`;
-      requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = 'transform 280ms cubic-bezier(.22,1,.36,1)'; c.style.transform = ''; }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = 'transform 260ms cubic-bezier(.22,1,.36,1)'; c.style.transform = ''; }));
     });
   }
 
@@ -1417,7 +1382,7 @@
       const el = document.elementFromPoint(e.clientX, e.clientY), target = el && el.closest('.widget-card');
       if (!target || target === drag || target.parentElement !== grid) { lastTarget = null; return; }
       const t = performance.now();
-      if (target === lastTarget && t - lastSwap < 380) return;
+      if (target === lastTarget && t - lastSwap < 360) return;
       const cards = Array.from(grid.children);
       flip(() => { if (cards.indexOf(drag) < cards.indexOf(target)) target.after(drag); else target.before(drag); });
       lastTarget = target; lastSwap = t;
@@ -1436,8 +1401,8 @@
       if (!h) return;
       const card = h.closest('.widget-card');
       let sib = null;
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { sib = card.previousElementSibling; if (sib) { e.preventDefault(); flip(() => sib.before(card)); } }
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { sib = card.nextElementSibling; if (sib) { e.preventDefault(); flip(() => sib.after(card)); } }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { sib = card.previousElementSibling; while (sib && sib.hidden) sib = sib.previousElementSibling; if (sib) { e.preventDefault(); flip(() => sib.before(card)); } }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { sib = card.nextElementSibling; while (sib && sib.hidden) sib = sib.nextElementSibling; if (sib) { e.preventDefault(); flip(() => sib.after(card)); } }
       if (sib) { h.focus(); syncOrderFromDom(); }
     });
   }
@@ -1449,19 +1414,16 @@
     persistWidgets();
   }
 
-  // ============================ EVENT WIRING ============================
+  // ============================ EVENTS ============================
   function bindEvents() {
     document.addEventListener('pointerdown', (e) => {
       const btn = e.target.closest('.btn');
       if (!btn) return;
       const r = btn.getBoundingClientRect(), d = Math.max(r.width, r.height);
       const w = document.createElement('span');
-      w.className = 'ripple-wave';
-      w.style.width = w.style.height = d + 'px';
-      w.style.left = (e.clientX - r.left - d / 2) + 'px';
-      w.style.top = (e.clientY - r.top - d / 2) + 'px';
-      btn.appendChild(w);
-      setTimeout(() => w.remove(), 550);
+      w.className = 'ripple-wave'; w.style.width = w.style.height = d + 'px';
+      w.style.left = (e.clientX - r.left - d / 2) + 'px'; w.style.top = (e.clientY - r.top - d / 2) + 'px';
+      btn.appendChild(w); setTimeout(() => w.remove(), 500);
     });
 
     $$('.auth-tab').forEach((b) => b.addEventListener('click', () => setAuthTab(b.dataset.authTab)));
@@ -1474,19 +1436,20 @@
 
     $('#btn-back-homes').addEventListener('click', () => openHomeHub('/homes'));
     $('#btn-open-mac-modal').addEventListener('click', () => openMacModal(null));
+    $('#btn-devices-pill').addEventListener('click', () => openMacModal(null));
     $('#btn-empty-mac').addEventListener('click', () => openMacModal(null));
     $('#btn-open-widget-modal').addEventListener('click', openWidgetModal);
     $('#btn-empty-widget').addEventListener('click', openWidgetModal);
     $('#btn-open-conn-modal').addEventListener('click', openConnModal);
     $('#btn-banner-conn').addEventListener('click', openConnModal);
-    $('#btn-top-conn').addEventListener('click', () => { if (app.conn === 'off') openConnModal(); else setServerConn('off'); });
-    $('#btn-reset-ws').addEventListener('click', async () => {
-      if (!app.home) return;
-      const r = await api('GET', `/api/homes/${app.home.id}`);
-      app.home = r.home;
+    $('#btn-conn-status').addEventListener('click', openConnModal);
+
+    // Filter tabs
+    $$('.ftab').forEach((tab) => tab.addEventListener('click', () => {
+      app.filter = tab.dataset.filter;
+      $$('.ftab').forEach((t) => t.classList.toggle('is-active', t === tab));
       renderWidgets();
-      toast('Workspace refreshed from server.', 'info');
-    });
+    }));
 
     $$('[data-close-modal]').forEach((b) => b.addEventListener('click', () => { $('#' + b.dataset.closeModal).hidden = true; }));
     $$('.modal').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.hidden = true; }));
@@ -1498,7 +1461,7 @@
 
     $('#btn-copy-access').addEventListener('click', () => {
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText($('#c-access-url').value);
-      toast('Home link copied to clipboard.', 'ok');
+      toast('Home link copied!', 'ok');
     });
     $$('.mode-card').forEach((b) => b.addEventListener('click', () => setServerConn(b.dataset.connect)));
 
@@ -1532,22 +1495,15 @@
       const delW = e.target.closest('[data-remove-w]');
       if (delW && app.home) {
         app.home.widgets = app.home.widgets.filter((x) => x.uid !== delW.dataset.removeW);
-        await persistWidgets();
-        renderWidgets();
-        toast('Widget removed.', 'info');
+        await persistWidgets(); renderWidgets(); toast('Card removed.', 'info');
         return;
       }
       if (e.target.closest('#btn-alarm-mute')) { sendCmd('mute', '1'); return; }
-      if (e.target.closest('[data-clear-log]') && app.home) {
-        await api('DELETE', `/api/homes/${app.home.id}/logs`);
-        app.eventLogs = [];
-        renderLogs();
-        return;
-      }
+      if (e.target.closest('[data-clear-log]') && app.home) { await api('DELETE', `/api/homes/${app.home.id}/logs`); app.eventLogs = []; renderLogs(); return; }
       const jp = e.target.closest('[data-json-pause]');
       if (jp) { app.jsonPaused = !app.jsonPaused; jp.innerHTML = app.jsonPaused ? iconHtml('play', 'ico-sm') + 'Resume' : iconHtml('pause', 'ico-sm') + 'Pause'; return; }
       const jc = e.target.closest('[data-json-copy]');
-      if (jc) { const pre = $(`[data-json-pre="${jc.dataset.jsonCopy}"]`); if (pre && navigator.clipboard) navigator.clipboard.writeText(pre.textContent); toast('Raw JSON copied.', 'ok'); return; }
+      if (jc) { const pre = $(`[data-json-pre="${jc.dataset.jsonCopy}"]`); if (pre && navigator.clipboard) navigator.clipboard.writeText(pre.textContent); toast('JSON copied!', 'ok'); return; }
       if (e.target.closest('[data-export-csv]')) exportCsv();
     });
 
@@ -1576,17 +1532,21 @@
   }
 
   function exportCsv() {
-    if (!app.history.length) { toast('No telemetry samples to export yet.', 'warn'); return; }
+    if (!app.history.length) { toast('No data yet to export.', 'warn'); return; }
     const head = 'time,light_pct,air_pct,bedroom_temp_C,kitchen_temp_C,kitchen_hum_pct';
     const rows = app.history.map((r) => [new Date(r.t).toISOString(), r.base.light ?? '', r.base.air ?? '', r.base.n2_temp ?? '', r.base.n3_temp ?? '', r.base.n3_hum ?? ''].join(','));
     const blob = new Blob([head + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'smart_home_telemetry.csv';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'smart_home_data.csv';
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
   // ============================ BOOT ============================
   function injectStaticIcons() {
-    $$('[data-ico]').forEach((el) => { el.innerHTML = iconHtml(el.dataset.ico, el.classList.contains('empty-ico') ? 'ico-lg' : ''); });
+    $$('[data-ico]').forEach((el) => { el.innerHTML = iconHtml(el.dataset.ico, el.classList.contains('brand-logo') ? 'ico-lg' : ''); });
+    $$('[data-badge]').forEach((el) => {
+      const [name, tone, sz] = el.dataset.badge.split('|');
+      el.outerHTML = iconBadge(name, tone, sz || '');
+    });
   }
 
   async function init() {
@@ -1596,10 +1556,9 @@
 
     try {
       const h = await api('GET', '/api/health');
-      $('#db-text').textContent = h.database === 'postgresql' ? 'Cloud PostgreSQL' : 'Server SQLite';
-    } catch (e) {
-      $('#db-text').textContent = 'Backend Offline';
-    }
+      const dbEl = $('#db-text');
+      if (dbEl) dbEl.textContent = h.database === 'postgresql' ? 'PostgreSQL' : 'SQLite';
+    } catch (e) { /* ignore */ }
 
     try {
       const me = await api('GET', '/api/auth/me');

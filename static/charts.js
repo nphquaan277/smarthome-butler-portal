@@ -1,7 +1,6 @@
 /*
- * charts.js - High-DPI Canvas Analytical Charts for Smart Home Portal v2.
- * Includes: LineChart, BarChart, DonutChart, HeatmapChart, Sparkline.
- * Classic pastel-blue styling, interactive hover tooltips, ResizeObserver responsiveness.
+ * static/charts.js - Vibrant, Friendly High-DPI Canvas Charts for Smart Home Portal.
+ * Includes: LineChart, BarChart (multi-color normalized), DonutChart, HeatmapChart, Sparkline.
  */
 (function (global) {
   'use strict';
@@ -10,6 +9,17 @@
   const isNum = (v) => typeof v === 'number' && isFinite(v);
   const pad2 = (n) => String(n).padStart(2, '0');
   const fmtTime = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+
+  const BAR_PALETTE = [
+    ['#60A5FA', '#2563EB'], // Sky Blue
+    ['#34D399', '#059669'], // Mint Emerald
+    ['#FBBF24', '#D97706'], // Sunny Amber
+    ['#A78BFA', '#7C3AED'], // Soft Violet
+    ['#22D3EE', '#0891B2'], // Fresh Cyan
+    ['#F472B6', '#DB2777'], // Rose Pink
+    ['#818CF8', '#4F46E5'], // Indigo
+    ['#2DD4BF', '#0D9488']  // Teal
+  ];
 
   function roundRect(ctx, x, y, w, h, r) {
     r = Math.min(r, w / 2, h / 2);
@@ -48,21 +58,27 @@
 
   function drawTooltip(ctx, canvasW, bx, by, lines, colors) {
     ctx.font = '12px "Segoe UI", system-ui, sans-serif';
-    const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 20;
-    const bh = lines.length * 18 + 10;
+    const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 22;
+    const bh = lines.length * 18 + 12;
     if (bx + bw > canvasW - 6) bx = Math.max(6, bx - bw - 22);
-    ctx.fillStyle = 'rgba(255,255,255,0.97)';
-    ctx.strokeStyle = '#CEDFEF';
+    ctx.save();
+    ctx.shadowColor = 'rgba(30, 58, 138, 0.12)';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = 'rgba(255,255,255,0.98)';
+    ctx.strokeStyle = '#BFDBFE';
     ctx.lineWidth = 1;
-    roundRect(ctx, bx, by, bw, bh, 8);
+    roundRect(ctx, bx, by, bw, bh, 10);
     ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#BFDBFE';
+    roundRect(ctx, bx, by, bw, bh, 10);
     ctx.stroke();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     lines.forEach((l, i) => {
-      ctx.fillStyle = colors && colors[i] ? colors[i] : (i === 0 ? '#2C5275' : '#4E84B2');
-      ctx.font = (i === 0 ? '600 ' : '') + '12px "Segoe UI", system-ui, sans-serif';
-      ctx.fillText(l, bx + 10, by + 7 + i * 18);
+      ctx.fillStyle = colors && colors[i] ? colors[i] : (i === 0 ? '#1E3A5F' : '#2563EB');
+      ctx.font = (i === 0 ? '700 ' : '600 ') + '12px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(l, bx + 11, by + 8 + i * 18);
     });
   }
 
@@ -125,10 +141,10 @@
       for (let k = 0; k <= 4; k++) {
         const v = yMin + (yMax - yMin) * k / 4;
         const y = Math.round(Y(v)) + 0.5;
-        ctx.strokeStyle = k === 0 ? '#CEDFEF' : '#E7F0F9';
+        ctx.strokeStyle = k === 0 ? '#CBD5E1' : '#EBF2FA';
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(p.l, y); ctx.lineTo(w - p.r, y); ctx.stroke();
-        ctx.fillStyle = '#7A8FA6';
+        ctx.fillStyle = '#64748B';
         ctx.fillText(Math.round(v) + (o.unit || ''), p.l - 7, y);
       }
 
@@ -142,21 +158,22 @@
         ctx.beginPath(); ctx.moveTo(p.l, y); ctx.lineTo(w - p.r, y); ctx.stroke();
         ctx.restore();
         ctx.fillStyle = t.color;
+        ctx.font = '600 10.5px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'right';
         ctx.fillText(t.label, w - p.r - 4, y - 8);
       });
 
       if (!rows.length) {
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#8EA3B8';
-        ctx.font = 'italic 13px Georgia, serif';
-        ctx.fillText(o.empty || 'Waiting for telemetry samples...', (p.l + w - p.r) / 2, (p.t + h - p.b) / 2);
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(o.empty || 'Waiting for live sensor data...', (p.l + w - p.r) / 2, (p.t + h - p.b) / 2);
         return;
       }
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillStyle = '#7A8FA6';
+      ctx.fillStyle = '#64748B';
       ctx.font = '11px "Segoe UI", system-ui, sans-serif';
       const nl = Math.min(4, rows.length);
       for (let k = 0; k < nl; k++) {
@@ -175,8 +192,8 @@
         });
         if (s.fill) {
           const g = ctx.createLinearGradient(0, p.t, 0, h - p.b);
-          g.addColorStop(0, s.color + '33');
-          g.addColorStop(1, s.color + '03');
+          g.addColorStop(0, s.color + '40');
+          g.addColorStop(1, s.color + '04');
           ctx.fillStyle = g;
           segs.forEach((sg) => {
             ctx.beginPath();
@@ -188,32 +205,37 @@
           });
         }
         ctx.strokeStyle = s.color;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.6;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
         segs.forEach((sg) => {
           ctx.beginPath();
           sg.forEach(([x, y], j) => (j ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-          if (sg.length === 1) ctx.arc(sg[0][0], sg[0][1], 2.5, 0, Math.PI * 2);
+          if (sg.length === 1) ctx.arc(sg[0][0], sg[0][1], 3, 0, Math.PI * 2);
           ctx.stroke();
+          // Glowing end dot
+          const last = sg[sg.length - 1];
+          ctx.beginPath(); ctx.arc(last[0], last[1], 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff'; ctx.fill();
+          ctx.strokeStyle = s.color; ctx.lineWidth = 2.2; ctx.stroke();
         });
       });
 
       if (this.hi >= 0 && this.hi < rows.length) {
         const r = rows[this.hi];
         const x = X(this.hi);
-        ctx.strokeStyle = '#93BCE0';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#93C5FD';
+        ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(x + 0.5, p.t); ctx.lineTo(x + 0.5, h - p.b); ctx.stroke();
         const lines = [fmtTime(new Date(r.t))];
-        const colors = ['#5C748C'];
+        const colors = ['#475569'];
         series.forEach((s) => {
           const v = r[s.key];
           if (isNum(v)) {
             ctx.beginPath();
-            ctx.arc(x, Y(clamp(v, yMin, yMax)), 4.2, 0, Math.PI * 2);
+            ctx.arc(x, Y(clamp(v, yMin, yMax)), 4.6, 0, Math.PI * 2);
             ctx.fillStyle = '#fff'; ctx.fill();
-            ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.stroke();
+            ctx.strokeStyle = s.color; ctx.lineWidth = 2.4; ctx.stroke();
           }
           lines.push(`${s.label}: ${isNum(v) ? v.toFixed(s.dec || 0) : '--'}${s.unit || ''}`);
           colors.push(s.color);
@@ -223,21 +245,21 @@
     }
   }
 
-  // ============================ 2. BAR CHART ============================
+  // ============================ 2. BAR CHART (MULTI-COLOR) ============================
   class BarChart {
     constructor(canvas, opts) {
       this.c = canvas;
       this.o = opts || {};
-      this.bars = []; // { label, sub, value, max, warn, danger, unit }
+      this.bars = [];
       this.hoverIdx = -1;
-      this.pad = { l: 42, r: 16, t: 24, b: 44 };
+      this.pad = { l: 42, r: 16, t: 26, b: 44 };
       const hi = setupHiDpiCanvas(canvas, () => this.draw());
       this.ctx = hi.ctx;
       this.st = hi.state;
       this.ro = hi.ro;
       canvas.addEventListener('pointermove', (e) => {
         const r = canvas.getBoundingClientRect();
-        this.onMove(e.clientX - r.left, e.clientY - r.top);
+        this.onMove(e.clientX - r.left);
       });
       canvas.addEventListener('pointerleave', () => { this.hoverIdx = -1; this.draw(); });
     }
@@ -247,8 +269,7 @@
       const n = this.bars.length;
       if (!n || !this.st.w) { this.hoverIdx = -1; return; }
       const W = this.st.w - this.pad.l - this.pad.r;
-      const slot = W / n;
-      const idx = Math.floor((mx - this.pad.l) / slot);
+      const idx = Math.floor((mx - this.pad.l) / (W / n));
       const next = (idx >= 0 && idx < n) ? idx : -1;
       if (next !== this.hoverIdx) { this.hoverIdx = next; this.draw(); }
     }
@@ -258,8 +279,8 @@
       ctx.clearRect(0, 0, w, h);
 
       if (!bars.length) {
-        ctx.textAlign = 'center'; ctx.fillStyle = '#8EA3B8'; ctx.font = 'italic 13px Georgia, serif';
-        ctx.fillText('No numeric sensors selected for bar comparison', w / 2, h / 2);
+        ctx.textAlign = 'center'; ctx.fillStyle = '#94A3B8'; ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('Add sensors or connect to compare metrics', w / 2, h / 2);
         return;
       }
 
@@ -269,21 +290,20 @@
       const plotH = h - p.t - p.b;
       const Y = (v) => p.t + (1 - clamp(v, 0, maxVal) / maxVal) * plotH;
 
-      // Grid lines
       ctx.font = '11px "Segoe UI", system-ui, sans-serif';
       ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
       for (let k = 0; k <= 4; k++) {
         const v = maxVal * k / 4;
         const y = Math.round(Y(v)) + 0.5;
-        ctx.strokeStyle = k === 0 ? '#CEDFEF' : '#E7F0F9';
+        ctx.strokeStyle = k === 0 ? '#CBD5E1' : '#EBF2FA';
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(p.l, y); ctx.lineTo(w - p.r, y); ctx.stroke();
-        ctx.fillStyle = '#7A8FA6';
+        ctx.fillStyle = '#64748B';
         ctx.fillText(Math.round(v) + (normalized ? '%' : ''), p.l - 7, y);
       }
 
       const slotW = plotW / bars.length;
-      const bw = clamp(slotW * 0.52, 18, 52);
+      const bw = clamp(slotW * 0.54, 18, 48);
 
       bars.forEach((b, i) => {
         const cx = p.l + slotW * (i + 0.5);
@@ -291,22 +311,20 @@
         const val = isNum(b.value) ? b.value : 0;
         const plotVal = normalized ? clamp((val / (b.max || 100)) * 100, 0, 100) : val;
         const topY = Y(plotVal);
-        const barH = Math.max(isNum(b.value) ? 3 : 0, (p.t + plotH) - topY);
+        const barH = Math.max(isNum(b.value) ? 4 : 0, (p.t + plotH) - topY);
 
-        let cTop = '#7FAFD4', cBot = '#4E84B2';
-        if (isNum(b.danger) && val >= b.danger) { cTop = '#DF6E6E'; cBot = '#B83B3B'; }
-        else if (isNum(b.warn) && val >= b.warn) { cTop = '#E5B45D'; cBot = '#C07F1E'; }
-        else if (b.color) { cTop = b.color; cBot = b.color; }
+        let [cTop, cBot] = BAR_PALETTE[i % BAR_PALETTE.length];
+        if (isNum(b.danger) && val >= b.danger) { cTop = '#FB7185'; cBot = '#E11D48'; }
+        else if (isNum(b.warn) && val >= b.warn) { cTop = '#FBBF24'; cBot = '#D97706'; }
 
         if (i === this.hoverIdx) {
-          ctx.fillStyle = '#EEF5FC';
-          roundRect(ctx, cx - slotW * 0.44, p.t, slotW * 0.88, plotH, 8);
+          ctx.fillStyle = '#EFF6FF';
+          roundRect(ctx, cx - slotW * 0.44, p.t, slotW * 0.88, plotH, 9);
           ctx.fill();
         }
 
-        // Background bar track
-        ctx.fillStyle = '#EFF5FB';
-        roundRect(ctx, x, p.t, bw, plotH, 7);
+        ctx.fillStyle = '#F1F5F9';
+        roundRect(ctx, x, p.t, bw, plotH, 8);
         ctx.fill();
 
         if (barH > 0) {
@@ -314,26 +332,24 @@
           gr.addColorStop(0, cTop);
           gr.addColorStop(1, cBot);
           ctx.fillStyle = gr;
-          roundRect(ctx, x, topY, bw, barH, 7);
+          roundRect(ctx, x, topY, bw, barH, 8);
           ctx.fill();
         }
 
-        // Value label above bar
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
-        ctx.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
-        ctx.fillStyle = '#2C5275';
+        ctx.font = '700 11.5px "Segoe UI", system-ui, sans-serif';
+        ctx.fillStyle = '#1E3A5F';
         ctx.fillText(isNum(b.value) ? `${Math.round(b.value * 10) / 10}${b.unit || ''}` : '--', cx, Math.max(p.t + 12, topY - 4));
 
-        // Category label below axis
         ctx.textBaseline = 'top';
         ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
-        ctx.fillStyle = '#3B6B95';
+        ctx.fillStyle = '#334155';
         const lbl = b.label.length > 11 ? b.label.slice(0, 10) + '..' : b.label;
         ctx.fillText(lbl, cx, p.t + plotH + 7);
         if (b.sub) {
           ctx.font = '10px "Segoe UI", system-ui, sans-serif';
-          ctx.fillStyle = '#7A8FA6';
+          ctx.fillStyle = '#64748B';
           ctx.fillText(b.sub.length > 12 ? b.sub.slice(0, 11) + '..' : b.sub, cx, p.t + plotH + 22);
         }
       });
@@ -345,9 +361,7 @@
           b.label + (b.sub ? ` (${b.sub})` : ''),
           `Current: ${isNum(b.value) ? b.value.toFixed(1) + (b.unit || '') : 'Offline'}`
         ];
-        if (isNum(b.warn) || isNum(b.danger)) {
-          lines.push(`Thresholds: Warn ${b.warn ?? '--'} / Danger ${b.danger ?? '--'}`);
-        }
+        if (isNum(b.warn) || isNum(b.danger)) lines.push(`Warn ${b.warn ?? '--'} · Danger ${b.danger ?? '--'}`);
         drawTooltip(ctx, w, cx + 10, p.t + 6, lines);
       }
     }
@@ -358,9 +372,9 @@
     constructor(canvas, opts) {
       this.c = canvas;
       this.o = opts || {};
-      this.slices = []; // { label, value, color }
+      this.slices = [];
       this.centerTitle = '0';
-      this.centerSub = 'Devices';
+      this.centerSub = 'Sensors';
       this.hoverIdx = -1;
       const hi = setupHiDpiCanvas(canvas, () => this.draw());
       this.ctx = hi.ctx;
@@ -382,11 +396,9 @@
     onMove(mx, my) {
       const w = this.st.w, h = this.st.h;
       if (!w || !this.slices.length) return;
-      const cx = Math.min(w * 0.34, h * 0.52);
-      const cy = h * 0.5;
+      const cx = Math.min(w * 0.34, h * 0.52), cy = h * 0.5;
       const R = Math.min(cx - 10, cy - 10);
-      const dx = mx - cx, dy = my - cy;
-      const dist = Math.hypot(dx, dy);
+      const dx = mx - cx, dy = my - cy, dist = Math.hypot(dx, dy);
       let next = -1;
       if (dist >= R * 0.52 && dist <= R + 6) {
         let ang = Math.atan2(dy, dx) + Math.PI / 2;
@@ -406,25 +418,24 @@
       if (!w) return;
       ctx.clearRect(0, 0, w, h);
 
-      const cx = Math.min(w * 0.33, h * 0.5 + 8);
-      const cy = h * 0.5;
-      const R = clamp(Math.min(cx - 12, cy - 12), 42, 86);
+      const cx = Math.min(w * 0.33, h * 0.5 + 8), cy = h * 0.5;
+      const R = clamp(Math.min(cx - 12, cy - 12), 42, 84);
       const rIn = R * 0.62;
       const total = this.slices.reduce((a, b) => a + b.value, 0);
 
       if (!total) {
         ctx.beginPath(); ctx.arc(cx, cy, (R + rIn) / 2, 0, Math.PI * 2);
-        ctx.strokeStyle = '#DCEBFA'; ctx.lineWidth = R - rIn; ctx.stroke();
+        ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = R - rIn; ctx.stroke();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#8EA3B8'; ctx.font = 'italic 12.5px Georgia, serif';
-        ctx.fillText('No active telemetry', w / 2, cy);
+        ctx.fillStyle = '#94A3B8'; ctx.font = '600 12.5px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('Waiting for sensors', w / 2, cy);
         return;
       }
 
       let a0 = -Math.PI / 2;
       this.slices.forEach((s, i) => {
         const sweep = (s.value / total) * Math.PI * 2;
-        const gap = this.slices.length > 1 ? 0.03 : 0;
+        const gap = this.slices.length > 1 ? 0.035 : 0;
         const rad = i === this.hoverIdx ? R + 4 : R;
         ctx.beginPath();
         ctx.arc(cx, cy, rad, a0 + gap / 2, a0 + sweep - gap / 2);
@@ -435,37 +446,35 @@
         a0 += sweep;
       });
 
-      // Center readout
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#2C5275'; ctx.font = '600 22px Georgia, serif';
+      ctx.fillStyle = '#1E3A5F'; ctx.font = '700 24px "Segoe UI", system-ui, sans-serif';
       const activeSlice = this.hoverIdx >= 0 ? this.slices[this.hoverIdx] : null;
-      ctx.fillText(activeSlice ? String(activeSlice.value) : this.centerTitle, cx, cy - 7);
-      ctx.fillStyle = '#5C748C'; ctx.font = '11px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(activeSlice ? String(activeSlice.value) : this.centerTitle, cx, cy - 8);
+      ctx.fillStyle = '#64748B'; ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
       ctx.fillText(activeSlice ? activeSlice.label : this.centerSub, cx, cy + 12);
 
-      // Right-hand Legend
-      const lx = cx + R + 24;
+      const lx = cx + R + 22;
       if (lx + 90 < w) {
-        const rowH = 26;
+        const rowH = 27;
         const startY = Math.max(14, cy - (this.slices.length * rowH) / 2);
         this.slices.forEach((s, i) => {
           const ry = startY + i * rowH;
           const pct = Math.round((s.value / total) * 100);
           if (i === this.hoverIdx) {
-            ctx.fillStyle = '#EBF4FC';
-            roundRect(ctx, lx - 6, ry - 4, w - lx - 4, 22, 6);
+            ctx.fillStyle = '#EFF6FF';
+            roundRect(ctx, lx - 6, ry - 4, w - lx - 4, 23, 7);
             ctx.fill();
           }
           ctx.fillStyle = s.color;
-          roundRect(ctx, lx, ry + 2, 10, 10, 3);
+          roundRect(ctx, lx, ry + 2, 11, 11, 3.5);
           ctx.fill();
           ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-          ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
-          ctx.fillStyle = '#243B53';
-          ctx.fillText(s.label, lx + 16, ry);
+          ctx.font = '600 12.5px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = '#1E293B';
+          ctx.fillText(s.label, lx + 17, ry);
           ctx.textAlign = 'right';
-          ctx.fillStyle = '#5C748C';
-          ctx.font = '11.5px "Segoe UI", system-ui, sans-serif';
+          ctx.fillStyle = '#64748B';
+          ctx.font = '600 12px "Segoe UI", system-ui, sans-serif';
           ctx.fillText(`${s.value} (${pct}%)`, w - 12, ry + 1);
         });
       }
@@ -477,9 +486,9 @@
     constructor(canvas, opts) {
       this.c = canvas;
       this.o = opts || {};
-      this.matrix = []; // [{ label, cells: [{ val, level, t }] }]  level: 0..1 normalized stress
+      this.matrix = [];
       this.hoverCell = null;
-      this.pad = { l: 108, r: 12, t: 18, b: 26 };
+      this.pad = { l: 112, r: 12, t: 18, b: 28 };
       const hi = setupHiDpiCanvas(canvas, () => this.draw());
       this.ctx = hi.ctx;
       this.st = hi.state;
@@ -499,19 +508,15 @@
       const cols = Math.max(1, ...m.map((r) => r.cells.length));
       const rIdx = Math.floor((my - p.t) / (plotH / m.length));
       const cIdx = Math.floor((mx - p.l) / (plotW / cols));
-      if (rIdx >= 0 && rIdx < m.length && cIdx >= 0 && cIdx < m[rIdx].cells.length) {
-        this.hoverCell = { r: rIdx, c: cIdx };
-      } else {
-        this.hoverCell = null;
-      }
+      this.hoverCell = (rIdx >= 0 && rIdx < m.length && cIdx >= 0 && cIdx < m[rIdx].cells.length) ? { r: rIdx, c: cIdx } : null;
       this.draw();
     }
     cellColor(norm, hasVal) {
-      if (!hasVal) return '#EDF3F9';
-      if (norm < 0.35) return '#B8D4EE';      // Calm pastel blue
-      if (norm < 0.58) return '#6FA3CE';      // Active blue
-      if (norm < 0.78) return '#E5B45D';      // Elevated amber
-      return '#D25656';                       // High / Alert crimson
+      if (!hasVal) return '#F1F5F9';
+      if (norm < 0.35) return '#93C5FD'; // Calm Sky Blue
+      if (norm < 0.58) return '#34D399'; // Active Mint
+      if (norm < 0.78) return '#FBBF24'; // Warm Amber
+      return '#FB7185';                  // Vivid Coral Alert
     }
     draw() {
       const ctx = this.ctx, w = this.st.w, h = this.st.h, p = this.pad, m = this.matrix;
@@ -519,65 +524,59 @@
       ctx.clearRect(0, 0, w, h);
 
       if (!m.length || m.every((r) => !r.cells.length)) {
-        ctx.textAlign = 'center'; ctx.fillStyle = '#8EA3B8'; ctx.font = 'italic 13px Georgia, serif';
-        ctx.fillText('Collecting recent samples for threshold heatmap...', w / 2, h / 2);
+        ctx.textAlign = 'center'; ctx.fillStyle = '#94A3B8'; ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText('Collecting sensor timeline for heatmap...', w / 2, h / 2);
         return;
       }
 
       const cols = Math.max(1, ...m.map((r) => r.cells.length));
-      const plotW = w - p.l - p.r;
-      const plotH = h - p.t - p.b;
-      const cellW = plotW / cols;
-      const cellH = plotH / m.length;
+      const plotW = w - p.l - p.r, plotH = h - p.t - p.b;
+      const cellW = plotW / cols, cellH = plotH / m.length;
 
       m.forEach((row, ri) => {
         const y = p.t + ri * cellH;
         ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         ctx.font = '600 11.5px "Segoe UI", system-ui, sans-serif';
-        ctx.fillStyle = '#2C5275';
+        ctx.fillStyle = '#334155';
         const name = row.label.length > 14 ? row.label.slice(0, 13) + '..' : row.label;
         ctx.fillText(name, p.l - 10, y + cellH / 2);
 
         for (let ci = 0; ci < cols; ci++) {
           const cell = row.cells[ci];
           const x = p.l + ci * cellW;
-          const cw = Math.max(3, cellW - 3);
-          const ch = Math.max(8, cellH - 4);
-          ctx.fillStyle = cell ? this.cellColor(cell.norm, cell.has) : '#EDF3F9';
-          roundRect(ctx, x + 1.5, y + 2, cw, ch, 4);
+          const cw = Math.max(4, cellW - 4);
+          const ch = Math.max(10, cellH - 5);
+          ctx.fillStyle = cell ? this.cellColor(cell.norm, cell.has) : '#F1F5F9';
+          roundRect(ctx, x + 2, y + 2.5, cw, ch, 5);
           ctx.fill();
           if (this.hoverCell && this.hoverCell.r === ri && this.hoverCell.c === ci) {
-            ctx.strokeStyle = '#2C5275'; ctx.lineWidth = 1.8;
-            roundRect(ctx, x + 1.5, y + 2, cw, ch, 4);
+            ctx.strokeStyle = '#1E3A5F'; ctx.lineWidth = 2;
+            roundRect(ctx, x + 2, y + 2.5, cw, ch, 5);
             ctx.stroke();
           }
         }
       });
 
-      // Legend footer
-      const items = [['Calm', '#B8D4EE'], ['Active', '#6FA3CE'], ['Warning', '#E5B45D'], ['Danger', '#D25656']];
-      let lx = p.l;
-      const ly = h - 14;
-      ctx.font = '10.5px "Segoe UI", system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      const items = [['Calm', '#93C5FD'], ['Normal', '#34D399'], ['Warning', '#FBBF24'], ['Alert', '#FB7185']];
+      let lx = p.l, ly = h - 14;
+      ctx.font = '600 11px "Segoe UI", system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
       items.forEach(([txt, col]) => {
         ctx.fillStyle = col;
-        roundRect(ctx, lx, ly - 5, 10, 10, 2); ctx.fill();
-        ctx.fillStyle = '#5C748C';
-        ctx.fillText(txt, lx + 14, ly);
-        lx += ctx.measureText(txt).width + 26;
+        roundRect(ctx, lx, ly - 5, 11, 11, 3); ctx.fill();
+        ctx.fillStyle = '#64748B';
+        ctx.fillText(txt, lx + 15, ly);
+        lx += ctx.measureText(txt).width + 28;
       });
-      ctx.textAlign = 'right'; ctx.fillStyle = '#8EA3B8';
-      ctx.fillText('Older → Latest', w - p.r, ly);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#94A3B8';
+      ctx.fillText('Older → Now', w - p.r, ly);
 
       if (this.hoverCell) {
-        const row = m[this.hoverCell.r];
-        const cell = row && row.cells[this.hoverCell.c];
+        const row = m[this.hoverCell.r], cell = row && row.cells[this.hoverCell.c];
         if (cell) {
-          const x = p.l + this.hoverCell.c * cellW + cellW / 2;
-          const y = p.t + this.hoverCell.r * cellH;
+          const x = p.l + this.hoverCell.c * cellW + cellW / 2, y = p.t + this.hoverCell.r * cellH;
           const lines = [
             row.label,
-            cell.has ? `Value: ${cell.raw}${row.unit || ''} (${Math.round(cell.norm * 100)}% stress)` : 'No sample',
+            cell.has ? `Value: ${cell.raw}${row.unit || ''} (${Math.round(cell.norm * 100)}% scale)` : 'No sample',
             cell.t ? `Time: ${fmtTime(new Date(cell.t))}` : ''
           ].filter(Boolean);
           drawTooltip(ctx, w, x + 8, Math.max(6, y - 6), lines);
@@ -590,7 +589,7 @@
   class Sparkline {
     constructor(canvas, color) {
       this.c = canvas;
-      this.color = color || '#4E84B2';
+      this.color = color || '#3B82F6';
       this.vals = [];
       const hi = setupHiDpiCanvas(canvas, () => this.draw());
       this.ctx = hi.ctx; this.st = hi.state; this.ro = hi.ro;
@@ -608,12 +607,12 @@
       if (vals.length < 2) return;
       const lo = Math.min(...vals), hi = Math.max(...vals);
       const span = Math.max(1e-3, hi - lo);
-      const X = (i) => 2 + (i * (w - 4)) / (vals.length - 1);
-      const Y = (v) => 4 + (1 - (v - lo) / span) * (h - 8);
+      const X = (i) => 3 + (i * (w - 6)) / (vals.length - 1);
+      const Y = (v) => 5 + (1 - (v - lo) / span) * (h - 10);
 
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, this.color + '38');
-      g.addColorStop(1, this.color + '02');
+      g.addColorStop(0, this.color + '44');
+      g.addColorStop(1, this.color + '04');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.moveTo(X(0), h);
@@ -621,13 +620,13 @@
       ctx.lineTo(X(vals.length - 1), h);
       ctx.closePath(); ctx.fill();
 
-      ctx.strokeStyle = this.color; ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
+      ctx.strokeStyle = this.color; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
       ctx.beginPath();
       vals.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
       ctx.stroke();
 
       const lx = X(vals.length - 1), ly = Y(vals[vals.length - 1]);
-      ctx.beginPath(); ctx.arc(lx, ly, 3, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(lx, ly, 3.6, 0, Math.PI * 2);
       ctx.fillStyle = this.color; ctx.fill();
     }
   }
