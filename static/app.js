@@ -20,7 +20,20 @@
   const LED_LABEL = { 'OFF': 'Off', 'WHITE': 'White Light', 'UV': 'UV Purple', '3S RGB': '3s Color Cycle', '10-COLOR': '10-Color Rainbow' };
   const CYCLE = ['#EF4444', '#F97316', '#FACC15', '#10B981', '#06B6D4', '#3B82F6', '#EC4899'];
   const RAINBOW = ['#EF4444', '#F97316', '#F59E0B', '#EAB308', '#84CC16', '#10B981', '#14B8A6', '#06B6D4', '#3B82F6', '#A855F7'];
-  const TV_TAGS = ['CH01 NEWS', 'CH02 CARTOON', 'CH03 MUSIC', 'CH04 COOKING', 'CH05 GAME'];
+  const TV_CHANNELS = [
+    { tag: 'CH01 NEWS',     title: 'WORLD TV · LIVE HOME BRIEFING',    bg: '#07172E', accent: '#38BDF8', badge: 'LIVE NEWS' },
+    { tag: 'CH02 CARTOON',  title: 'ROBO & FRIENDS',                   bg: '#0E4A73', accent: '#FB923C', badge: 'KIDS TV' },
+    { tag: 'CH03 MUSIC',    title: '2-BUZZER JUKEBOX · ODE TO JOY',    bg: '#24072B', accent: '#E879F9', badge: 'DUET SYNC' },
+    { tag: 'CH04 COOKING',  title: 'COOKING CHANNEL · VIETNAMESE PHO', bg: '#2C180A', accent: '#F59E0B', badge: 'CHEF STOVE' },
+    { tag: 'CH05 GAME',     title: 'ARCADE PONG · CPU1 vs CPU2',       bg: '#090F1F', accent: '#FACC15', badge: 'ARCADE' },
+    { tag: 'CH06 AD',       title: 'SPARK COLA · BUY 1 GET 1 FREE',    bg: '#3B0D0C', accent: '#FDE047', badge: 'PROMO' },
+    { tag: 'CH07 SERIES',   title: 'CITY NIGHTS · EPISODE 42',         bg: '#0D1333', accent: '#60A5FA', badge: 'SERIES' },
+    { tag: 'CH08 DRAMA',    title: 'K-DRAMA · RAINY FAREWELL',         bg: '#230F29', accent: '#F472B6', badge: 'DRAMA' },
+    { tag: 'CH09 CONCERT',  title: 'LIVE CONCERT STAGE · LED SYNC',    bg: '#1D0926', accent: '#22D3EE', badge: 'CONCERT' },
+    { tag: 'CH10 DORAEMON', title: 'DORAEMON TV · 4D POCKET FUN',      bg: '#0C4A6E', accent: '#38BDF8', badge: '4D POCKET' },
+    { tag: 'CH11 PIKACHU',  title: 'PIKACHU SHOW · PIKA-PIKA!',        bg: '#0B1B40', accent: '#FACC15', badge: 'THUNDER' },
+    { tag: 'CH12 SHOPPING', title: 'HOME SHOPPING 24/7 · MEGA SALE',   bg: '#2E0922', accent: '#F472B6', badge: '50% OFF' }
+  ];
   const SERIES_COLORS = ['#3B82F6', '#F43F5E', '#F59E0B', '#10B981', '#8B5CF6'];
 
   const CATALOG = [
@@ -31,7 +44,7 @@
     { type: 'living-gauges',   name: 'Living Room Sensors',       icon: 'leaf',        tone: 'mint',   group: 'rooms',    span: 1, custom: false, desc: 'Easy visual meters for ambient light, MQ-135 air quality, and vibration.' },
     { type: 'kitchen-node',    name: 'Kitchen Room (Node 3)',     icon: 'kitchen',     tone: 'coral',  group: 'rooms',    span: 1, custom: false, desc: 'Temperature, humidity, brightness, motion detection, and MQ-2 gas safety.' },
     { type: 'bedroom-door',    name: 'Bedroom & Door Radar',      icon: 'bed',         tone: 'teal',   group: 'rooms',    span: 1, custom: false, desc: 'Bedroom comfort stats and animated Front Door proximity radar.' },
-    { type: 'tft-log',         name: 'Smart TV & Activity Log',   icon: 'tv',          tone: 'violet', group: 'rooms',    span: 2, custom: false, desc: 'Live 3.2" TFT / 5-channel Smart TV screen mirror and timestamped home log.' },
+    { type: 'tft-log',         name: 'Smart TV & Activity Log',   icon: 'tv',          tone: 'violet', group: 'rooms',    span: 2, custom: false, desc: 'Live 3.2" TFT / 12-channel Random Smart TV screen mirror and timestamped home log.' },
     { type: 'bar-chart',       name: 'Multi-Room Bar Chart',      icon: 'barChart',    tone: 'blue',   group: 'charts',   span: 2, custom: false, desc: 'Colorful normalized bar comparison across all live sensors in your home.' },
     { type: 'donut-chart',     name: 'Home Health Donut',         icon: 'pieChart',    tone: 'mint',   group: 'charts',   span: 1, custom: false, desc: 'At-a-glance pie ring of healthy, warning, and alert sensors.' },
     { type: 'heatmap',         name: 'Sensor Activity Heatmap',   icon: 'grid',        tone: 'amber',  group: 'charts',   span: 2, custom: false, desc: 'Color-coded timeline matrix highlighting spikes from sky blue to coral.' },
@@ -45,7 +58,7 @@
 
   const EMPTY_STATE = {
     light: null, air: null, airLevel: 0, warmup: 0, vibLevel: 0, vibAlarm: 0,
-    led: 0, ledMode: 'OFF', ledCount: 0, bright: 0, mode: 'manual', alarm: 0, muted: 0,
+    led: 0, ledMode: 'OFF', ledCount: 0, bright: 0, mode: 'auto', alarm: 0, muted: 0,
     n2_on: 0, n2_ldr: null, n2_temp: null, n2_hum: null,
     n3_on: 0, n3_pir: 0, n3_lux: null, n3_temp: null, n3_hum: null, n3_gas: null, n3_gasAlarm: 0,
     n4_on: 0, n4_dist: null, n4_near: 0
@@ -398,7 +411,7 @@
           <div class="w-section">
             <div class="w-label">${iconHtml('sliders', 'ico-sm')}Lighting Mode</div>
             <div class="seg" data-seg-mode>
-              <button class="ctl" data-cmd="mode" data-val="auto" type="button">AUTO<small>Smart daylight</small></button>
+              <button class="ctl" data-cmd="mode" data-val="auto" type="button">AUTO<small>LDR + TV Music Sync</small></button>
               <button class="ctl" data-cmd="mode" data-val="manual" type="button">MANUAL<small>Your choice</small></button>
             </div>
           </div>
@@ -443,7 +456,7 @@
             <button class="ctl lm" data-cmd="led_mode" data-val="rainbow" data-name="10-COLOR" type="button"><i class="sw sw-rainbow"></i>Rainbow</button>
           </div>
           <div class="led-controls">
-            <label class="field"><span>Brightness</span>
+            <label class="field"><span>Brightness (HW cap 180)</span>
               <span class="range-row"><input type="range" data-bright-slider class="ctl" min="0" max="255" step="5" value="200" /><output data-bright-out>200</output></span>
             </label>
             <div class="field"><span>Custom Tint</span>
@@ -648,7 +661,13 @@
           <div class="tft-log">
             <div class="tft-wrap">
               <div class="tft-bezel"><canvas data-tft-canvas width="320" height="240"></canvas></div>
-              <p class="hint">Live preview of the 3.2" Living Room TV screen.</p>
+              <div class="btn-row" style="margin-top:8px;justify-content:space-between;align-items:center">
+                <p class="hint" style="margin:0">3.2" ILI9341 · 12-CH Random TV (10s)</p>
+                <div class="btn-row">
+                  <button class="btn btn-ghost btn-xs" data-tv-toggle type="button">${iconHtml('tv', 'ico-sm')}TV / Menu</button>
+                  <button class="btn btn-ghost btn-xs" data-tv-next type="button">${iconHtml('sparkles', 'ico-sm')}Random CH</button>
+                </div>
+              </div>
             </div>
             <div class="log-wrap">
               <div class="log-head"><span class="w-label">${iconHtml('terminal', 'ico-sm')}Recent Events</span><button class="btn btn-ghost btn-xs" data-clear-log type="button">Clear</button></div>
@@ -749,11 +768,12 @@
     $('#banner-gas').hidden = !(app.conn !== 'off' && has && s.n3_on && s.n3_gasAlarm && !s.alarm);
     $('#sim-bar').hidden = app.conn !== 'sim';
 
+    const tvSync = isTvMusicSync(s);
     $$('[data-seg-mode] button').forEach((b) => b.classList.toggle('is-active', has && b.dataset.val === s.mode));
-    $$('[data-led-mode-name]').forEach((el) => { el.textContent = !has ? '—' : s.alarm ? 'Alarm Flash' : (s.led ? LED_LABEL[s.ledMode] : 'Off'); });
+    $$('[data-led-mode-name]').forEach((el) => { el.textContent = !has ? '—' : s.alarm ? 'Alarm Flash' : tvSync ? 'TV Music Sync' : (s.led ? LED_LABEL[s.ledMode] : 'Off'); });
     $$('[data-led-count]').forEach((el) => { el.textContent = has ? (s.alarm ? 10 : s.ledCount) : 0; });
     $$('[data-led-bright-val]').forEach((el) => { el.textContent = has ? `${s.bright}/255` : '—'; });
-    $$('[data-led-op-mode]').forEach((el) => { el.textContent = has ? s.mode.toUpperCase() : '—'; });
+    $$('[data-led-op-mode]').forEach((el) => { el.textContent = !has ? '—' : tvSync ? 'AUTO · MUSIC SYNC' : s.mode.toUpperCase(); });
     $$('.lm').forEach((b) => b.classList.toggle('is-active', has && s.mode === 'manual' && b.dataset.name === s.ledMode));
     if (has && !app.sliderBusy && s.bright > 0) {
       $$('[data-bright-slider]').forEach((inp) => { inp.value = s.bright; });
@@ -825,9 +845,11 @@
       } else if (w.type === 'climate-chart' && inst) {
         inst.setData(app.history.slice(-100).map((r) => ({ t: r.t, n2t: r.base.n2_on ? r.base.n2_temp : null, n3t: r.base.n3_on ? r.base.n3_temp : null, n3h: r.base.n3_on ? r.base.n3_hum : null, n2h: r.base.n2_on ? r.base.n2_hum : null })));
       } else if (w.type === 'bar-chart' && inst) {
-        const bars = metrics.slice(0, 10).map((m) => {
+        const skipSecondary = new Set(['bright', 'ledCount', 'airLevel']);
+        const filtered = metrics.length > 10 ? metrics.filter((m) => !skipSecondary.has(m.field.key)) : metrics;
+        const bars = (filtered.length ? filtered : metrics).slice(0, 10).map((m) => {
           const u = m.field.unit || '';
-          const guessMax = u === '%' ? 100 : u === '°C' ? 50 : u === 'lx' ? 1000 : u === 'px' ? 10 : u === 'lv' ? 2 : u === 'cm' ? 200
+          const guessMax = m.field.key === 'bright' ? 255 : u === '%' ? 100 : u === '°C' ? 50 : u === 'lx' ? 1000 : u === 'px' ? 10 : u === 'lv' ? 2 : u === 'cm' ? 200
             : (isNum(m.field.danger) ? m.field.danger * 1.25 : (m.field.key.includes('ldr') || m.field.key.includes('gas') ? 4095 : 100));
           return { label: m.field.label, sub: m.mac.name.split('(')[0].trim(), value: m.value, max: guessMax, warn: m.field.warn, danger: m.field.danger, unit: u };
         });
@@ -1243,10 +1265,36 @@
   }
 
   // ============================ LED & TFT ANIMATIONS ============================
+  function pickRandomTvChannel(cur) {
+    let nxt = Math.floor(Math.random() * TV_CHANNELS.length);
+    if (nxt === cur) nxt = (nxt + 1 + Math.floor(Math.random() * (TV_CHANNELS.length - 1))) % TV_CHANNELS.length;
+    return nxt;
+  }
+
+  function isTvMusicSync(s) {
+    return !!(app.hasState && s && !s.alarm && !s.muted && s.mode === 'auto' && vt.tv);
+  }
+
   function ledPixels(s, now) {
     const out = new Array(10).fill(null);
     if (!app.hasState) return out;
     if (s.alarm) { if (Math.floor(now / 400) % 2 === 1) out.fill('#EF4444'); return out; }
+    if (isTvMusicSync(s)) {
+      const seq = Math.floor(now / 200);
+      const beat = Math.floor(now / 130);
+      const lit = clamp(3 + ((Math.sin(now * 0.011) + 1) * 3.5 | 0) + (beat % 2), 2, 10);
+      if (vt.ch === 8) {
+        const half = Math.ceil(lit / 2);
+        for (let i = 0; i < half; i++) {
+          const c = CYCLE[(seq + i) % CYCLE.length];
+          if (4 - i >= 0) out[4 - i] = c;
+          if (5 + i < 10) out[5 + i] = c;
+        }
+      } else {
+        for (let i = 0; i < lit; i++) out[i] = RAINBOW[(i + seq) % RAINBOW.length];
+      }
+      return out;
+    }
     if (!s.led) return out;
     for (let i = 0; i < clamp(s.ledCount, 0, 10); i++) {
       if (s.ledMode === '10-COLOR') out[i] = RAINBOW[i];
@@ -1259,10 +1307,11 @@
 
   let lastLed = 0;
   function ledLoop(ts) {
-    if (ts - lastLed > 90 && app.pixelEls.length) {
+    if (ts - lastLed > 85 && app.pixelEls.length) {
       lastLed = ts;
       const px = ledPixels(app.state, Date.now());
-      const a = app.state.alarm ? 1 : 0.35 + 0.65 * clamp(app.state.bright, 0, 255) / 255;
+      const sync = isTvMusicSync(app.state);
+      const a = app.state.alarm ? 1 : sync ? 0.92 : 0.35 + 0.65 * clamp(app.state.bright, 0, 255) / 255;
       app.pixelEls.forEach((el, i) => {
         const c = px[i];
         if (c) { el.classList.add('on'); el.style.setProperty('--c', c); el.style.setProperty('--a', a.toFixed(2)); }
@@ -1272,12 +1321,12 @@
     requestAnimationFrame(ledLoop);
   }
 
-  const vt = { page: 0, tv: false, ch: 0, chStart: Date.now(), lastBtn: Date.now() };
+  const vt = { page: 0, tv: false, ch: Math.floor(Math.random() * TV_CHANNELS.length), chStart: Date.now(), lastBtn: Date.now(), tickX: 252 };
   function vPress(i) {
     const s = app.state;
     vt.lastBtn = Date.now();
-    if (app.conn !== 'off' && app.hasState && s.alarm && !s.muted) { vt.tv = false; sendCmd('mute', '1'); renderPadHint(); return; }
-    if (vt.tv) { vt.tv = false; renderPadHint(); return; }
+    if (app.conn !== 'off' && app.hasState && s.alarm && !s.muted) { vt.tv = false; sendCmd('mute', '1'); renderPadHint(); refreshWidgetValues(); return; }
+    if (vt.tv) { vt.tv = false; renderPadHint(); refreshWidgetValues(); return; }
     if (i === 1) {
       if (vt.page === 1) sendCmd('mode', s.mode === 'auto' ? 'manual' : 'auto');
       else if (vt.page === 2) sendCmd('led', 'toggle');
@@ -1287,8 +1336,10 @@
   }
   function renderPadHint() {
     $$('[data-pad-hint]').forEach((el) => {
-      el.textContent = vt.tv ? 'Smart TV active — press any button for Menu.'
-        : ['Page 1: Home Clock', 'Page 2: Sensors (OK = Auto/Manual)', 'Page 3: Lights (OK = Next Mode)'][vt.page];
+      const chInfo = TV_CHANNELS[vt.ch] || TV_CHANNELS[0];
+      el.textContent = vt.tv
+        ? `Smart TV (${chInfo.tag}${isTvMusicSync(app.state) ? ' · LED Music Sync' : ''}) — press any button for Menu.`
+        : ['Page 1: Clock & 3 ESP-NOW Nodes', 'Page 2: Sensors (OK = AUTO LDR+MUSIC / MANUAL)', 'Page 3: Lights (OK = Next Mode)'][vt.page];
     });
   }
 
@@ -1296,8 +1347,18 @@
     const ctx = app.tftCtx;
     if (!ctx || app.view !== 'workspace') return;
     const now = Date.now(), s = app.state;
-    if (!vt.tv && now - vt.lastBtn >= 10000) { vt.tv = true; vt.chStart = now; renderPadHint(); }
-    if (vt.tv && !s.alarm && now - vt.chStart >= 15000) { vt.ch = (vt.ch + 1) % 5; vt.chStart = now; }
+    if (!vt.tv && now - vt.lastBtn >= 10000) {
+      vt.tv = true;
+      vt.ch = pickRandomTvChannel(vt.ch);
+      vt.chStart = now;
+      renderPadHint();
+      refreshWidgetValues();
+    }
+    if (vt.tv && !s.alarm && now - vt.chStart >= 10000) {
+      vt.ch = pickRandomTvChannel(vt.ch);
+      vt.chStart = now;
+      renderPadHint();
+    }
     const rr = window.SmartCharts.roundRect;
     const T = (x, y, sz, col, text, al) => { ctx.font = `${sz}px Consolas, monospace`; ctx.fillStyle = col; ctx.textAlign = al || 'left'; ctx.textBaseline = 'top'; ctx.fillText(text, x, y); };
     const box = (x, y, w, h, r, fill, stroke) => { rr(ctx, x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } };
@@ -1305,34 +1366,72 @@
 
     ctx.fillStyle = '#0B1120'; ctx.fillRect(0, 0, 320, 240);
     if (!app.hasState) {
-      T(160, 96, 15, '#94A3B8', 'NOT CONNECTED', 'center');
-      T(160, 122, 11, '#64748B', 'Tap Connect to start preview', 'center');
+      T(160, 92, 15, '#94A3B8', 'ESP32-S3 v8.3 STANDBY', 'center');
+      T(160, 118, 11, '#64748B', 'Tap Connect to start 12-CH Smart TV', 'center');
       return;
     }
     const d = new Date(), hm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`, full = `${hm}:${pad2(d.getSeconds())}`;
+    const ch = TV_CHANNELS[vt.ch] || TV_CHANNELS[0];
+    const musicSync = isTvMusicSync(s);
+
     if (vt.tv) {
       ctx.strokeStyle = '#334155'; rr(ctx, 2, 2, 316, 236, 8); ctx.stroke();
       ctx.fillStyle = '#0F172A'; ctx.fillRect(8, 8, 304, 24);
-      circ(18, 20, 4, '#EF4444'); T(28, 15, 10, '#FFF', TV_TAGS[vt.ch]);
-      T(162, 15, 10, '#38BDF8', `NEXT:${Math.max(0, Math.ceil((15000 - (now - vt.chStart)) / 1000))}s`);
+      circ(18, 20, 4, '#EF4444'); T(28, 15, 10, '#FFF', ch.tag);
+      T(154, 15, 10, '#38BDF8', `NEXT:${Math.max(0, Math.ceil((10000 - (now - vt.chStart)) / 1000))}s`);
       T(308, 15, 10, '#FFF', full, 'right');
+
       if (s.alarm) {
         box(16, 46, 288, 134, 8, Math.floor(now / 400) % 2 ? '#E11D48' : '#7F1D1D');
-        T(160, 62, 18, '#FDE047', 'HOME ALERT!', 'center');
+        T(160, 62, 18, '#FDE047', 'BREAKING ALERT!', 'center');
         T(160, 104, 14, '#FFF', alarmCause(s).slice(0, 28), 'center');
+        T(160, 144, 10, '#FECDD3', 'Press any button to mute alarm', 'center');
       } else {
-        box(14, 42, 292, 142, 6, '#1E293B', '#334155');
-        T(24, 50, 11, '#38BDF8', `SMART TV · ${TV_TAGS[vt.ch]}`);
-        T(24, 72, 28, '#FFF', hm);
-        T(24, 112, 11, '#FBBF24', `Light: ${fmtInt(s.light)}% | Air: ${fmtInt(s.air)}% | Vib: ${s.vibLevel}`);
-        T(24, 134, 11, '#34D399', `Mode: ${s.mode.toUpperCase()} | LED: ${s.ledMode} (${s.ledCount}/10)`);
-        T(24, 156, 11, '#CBD5E1', `Kitchen ${s.n3_on ? 'ON' : 'OFF'} · Bedroom ${s.n2_on ? 'ON' : 'OFF'} · Door ${s.n4_on ? 'ON' : 'OFF'}`);
+        box(10, 36, 300, 154, 6, ch.bg, '#334155');
+        box(18, 44, 86, 18, 4, ch.accent);
+        T(61, 48, 10, '#0B1120', ch.badge, 'center');
+        if (musicSync) {
+          box(204, 44, 98, 18, 4, '#1E293B', '#38BDF8');
+          T(253, 48, 9, '#38BDF8', 'LED-MUSIC SYNC', 'center');
+        }
+        T(20, 70, 11, '#FFF', ch.title);
+
+        if (vt.ch === 2 || vt.ch === 8) {
+          for (let i = 0; i < 14; i++) {
+            const h = 14 + Math.round((Math.sin(now * 0.009 + i * 0.8) + 1) * 28);
+            ctx.fillStyle = i < 7 ? '#38BDF8' : '#E879F9';
+            ctx.fillRect(22 + i * 20, 158 - h, 14, h);
+          }
+          T(20, 166, 10, '#CBD5E1', vt.ch === 8 ? 'Live Concert Beat Stage · Dual Buzzer' : 'Buzzer 1 (Melody) + Buzzer 2 (Bass)');
+        } else if (vt.ch === 4) {
+          const bx = 40 + Math.abs(((now / 8) % 480) - 240);
+          const by = 100 + Math.round(Math.sin(now * 0.006) * 28);
+          ctx.fillStyle = '#38BDF8'; ctx.fillRect(24, by - 14, 5, 28);
+          ctx.fillStyle = '#E879F9'; ctx.fillRect(291, by - 14, 5, 28);
+          ctx.fillStyle = '#FACC15'; ctx.fillRect(bx, by, 7, 7);
+          T(160, 166, 10, '#94A3B8', 'CPU1 vs CPU2 · Retro Arcade Pong', 'center');
+        } else {
+          T(20, 92, 26, '#FFF', hm);
+          T(116, 100, 11, ch.accent, `Light ${fmtInt(s.light)}% · Air ${fmtInt(s.air)}%`);
+          T(20, 130, 11, '#34D399', `Mode: ${s.mode.toUpperCase()} | LED: ${s.ledMode} (${s.ledCount}/10)`);
+          T(20, 152, 10, '#CBD5E1', `Kitchen ${s.n3_on ? fmt(s.n3_temp) + 'C' : 'OFF'} · Bedroom ${s.n2_on ? fmt(s.n2_temp) + 'C' : 'OFF'} · Door ${s.n4_on ? fmtInt(s.n4_dist) + 'cm' : 'OFF'}`);
+          T(20, 170, 9, '#94A3B8', `Random TV (12 CH) · Vib: ${['QUIET', 'LIGHT', 'STRONG!'][s.vibLevel]}`);
+        }
       }
+
       ctx.fillStyle = '#1D4ED8'; ctx.fillRect(8, 194, 304, 24);
+      const ticker = `LIVING ROOM: Light ${fmtInt(s.light)}% | Air ${fmtInt(s.air)}% | Mode: ${s.mode.toUpperCase()}${musicSync ? ' [LED-MUSIC SYNC]' : ''}  ***  Random TV (12 CH)  ***  Door: ${s.n4_on ? fmtInt(s.n4_dist) + 'cm' : 'OFF'}`;
+      vt.tickX -= 3;
+      if (vt.tickX < -ticker.length * 6) vt.tickX = 252;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(56, 194, 252, 24); ctx.clip();
+      T(56 + vt.tickX, 201, 10, '#FFF', ticker);
+      ctx.restore();
       ctx.fillStyle = '#EF4444'; ctx.fillRect(10, 196, 42, 20); T(31, 201, 10, '#FFF', 'LIVE', 'center');
-      T(62, 201, 10, '#FFF', `Air ${fmtInt(s.air)}% | Door ${fmt(s.n4_dist)}cm`);
+      T(160, 226, 9, '#64748B', 'SMART TV v8.3', 'center');
       return;
     }
+
     ctx.fillStyle = '#1D4ED8'; ctx.fillRect(0, 0, 320, 34);
     T(8, 8, 17, '#FFF', 'LIVING ROOM'); T(168, 8, 17, '#93C5FD', hm);
     box(10, 44, 300, 166, 6, '#1E293B', '#334155');
@@ -1341,9 +1440,10 @@
       T(160, 104, 12, '#38BDF8', `Mode: ${s.mode.toUpperCase()} | LEDs: ${s.ledCount}/10`, 'center');
       T(160, 134, 11, '#34D399', `Kitchen ${fmt(s.n3_temp)}C | Bedroom ${fmt(s.n2_temp)}C | Door ${fmt(s.n4_dist)}cm`, 'center');
     } else if (vt.page === 1) {
-      T(24, 58, 12, '#FBBF24', `LIGHT (LDR): ${fmtInt(s.light)}%`);
-      T(24, 94, 12, '#38BDF8', `AIR (MQ-135): ${fmtInt(s.air)}%`);
-      T(24, 130, 12, '#34D399', `VIBRATION: Level ${s.vibLevel}`);
+      T(24, 54, 11, s.mode === 'auto' ? '#34D399' : '#E879F9', s.mode === 'auto' ? 'MODE: AUTO (LDR+MUSIC)' : 'MODE: MANUAL');
+      T(24, 80, 12, '#FBBF24', `LIGHT (LDR): ${fmtInt(s.light)}%`);
+      T(24, 114, 12, '#38BDF8', `AIR (MQ-135): ${fmtInt(s.air)}%${s.warmup ? ' (WARMUP)' : ''}`);
+      T(24, 148, 12, '#34D399', `VIBRATION: ${['QUIET', 'LIGHT VIB!', 'STRONG VIB!'][s.vibLevel]}`);
     } else {
       T(24, 56, 12, '#38BDF8', `LED MODE: ${s.ledMode}`);
       const px = ledPixels(s, now);
@@ -1484,6 +1584,24 @@
       if (scBtn) { applyScene(scBtn.dataset.scene); return; }
       const vb = e.target.closest('[data-vbtn]');
       if (vb) { vPress(Number(vb.dataset.vbtn)); return; }
+      if (e.target.closest('[data-tv-toggle]')) {
+        vt.tv = !vt.tv;
+        vt.lastBtn = Date.now();
+        if (vt.tv) vt.chStart = Date.now();
+        renderPadHint();
+        refreshWidgetValues();
+        return;
+      }
+      if (e.target.closest('[data-tv-next]')) {
+        vt.tv = true;
+        vt.ch = pickRandomTvChannel(vt.ch);
+        vt.chStart = Date.now();
+        vt.lastBtn = Date.now();
+        renderPadHint();
+        refreshWidgetValues();
+        toast(`Switched Smart TV to ${TV_CHANNELS[vt.ch].tag}`, 'info', 1400);
+        return;
+      }
       const sw = e.target.closest('[data-swatch]');
       if (sw) { sendCmd('led_color', sw.dataset.swatch); return; }
       const rsz = e.target.closest('[data-resize]');

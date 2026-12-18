@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .auth import hash_password
-from .defaults import DEFAULT_MACS, DEFAULT_PRESET_WIDGETS
+from .defaults import DEFAULT_MACS, DEFAULT_PRESET_WIDGETS, DEMO_HOME_LOCATION, DEMO_PRIMARY_MAC
 
 try:
     import psycopg2
@@ -155,11 +155,23 @@ class Database:
                 INSERT INTO users (id, username, username_lower, display_name, primary_mac, password_hash, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                ("acc_owner", "owner", "owner", "Homeowner", "28:84:85:50:B3:48", hash_password("smarthome123"), now),
+                ("acc_owner", "owner", "owner", "Homeowner", DEMO_PRIMARY_MAC, hash_password("smarthome123"), now),
             )
-        existing_home = self.execute("SELECT id FROM homes WHERE owner_id = ?", ("acc_owner",), fetch="one")
+            owner_id = "acc_owner"
+        else:
+            owner_id = owner["id"]
+            if owner.get("primary_mac") != DEMO_PRIMARY_MAC:
+                self.execute("UPDATE users SET primary_mac = ? WHERE id = ?", (DEMO_PRIMARY_MAC, owner_id))
+
+        home_id = "home_owner_main"
+        existing_home = self.execute("SELECT * FROM homes WHERE id = ?", (home_id,), fetch="one")
         if not existing_home:
-            home_id = "home_owner_main"
+            existing_home = self.execute(
+                "SELECT * FROM homes WHERE owner_id = ? ORDER BY created_at ASC LIMIT 1",
+                (owner_id,),
+                fetch="one",
+            )
+        if not existing_home:
             self.execute(
                 """
                 INSERT INTO homes (id, owner_id, name, location, broker_host, broker_port, broker_tls, mqtt_user, mqtt_pass, is_blank, conn_mode, widgets_json, created_at)
@@ -167,9 +179,9 @@ class Database:
                 """,
                 (
                     home_id,
-                    "acc_owner",
+                    owner_id,
                     "Main Residence (Living Room)",
-                    "ESP32-S3 Gateway · 4 ESP-NOW Nodes",
+                    DEMO_HOME_LOCATION,
                     "broker.hivemq.com",
                     1883,
                     0,
@@ -181,7 +193,50 @@ class Database:
                     now,
                 ),
             )
-            for idx, m in enumerate(DEFAULT_MACS):
+        else:
+            home_id = existing_home["id"]
+            widgets = json.loads(existing_home.get("widgets_json") or "[]")
+            updated_widgets = False
+            for w in widgets:
+                if w.get("uid") == "w13" and w.get("type") == "tft-log" and "12-CH" not in str(w.get("title", "")):
+                    w["title"] = '3.2" TFT / 12-CH Smart TV & Log'
+                    updated_widgets = True
+            self.execute(
+                "UPDATE homes SET location = ?, broker_host = ?, broker_port = ?, widgets_json = ? WHERE id = ?",
+                (
+                    DEMO_HOME_LOCATION,
+                    "broker.hivemq.com",
+                    1883,
+                    json.dumps(widgets) if updated_widgets else (existing_home.get("widgets_json") or json.dumps(DEFAULT_PRESET_WIDGETS)),
+                    home_id,
+                ),
+            )
+
+        for idx, m in enumerate(DEFAULT_MACS):
+            existing_mac = self.execute(
+                "SELECT id FROM mac_devices WHERE home_id = ? AND (id = ? OR mac = ?)",
+                (home_id, m["id"], m["mac"]),
+                fetch="one",
+            )
+            if existing_mac:
+                self.execute(
+                    """
+                    UPDATE mac_devices
+                       SET name = ?, mac = ?, state_topic = ?, online_topic = ?, cmd_topic = ?, fields_json = ?
+                     WHERE id = ? AND home_id = ?
+                    """,
+                    (
+                        m["name"],
+                        m["mac"],
+                        m["stateTopic"],
+                        m.get("onlineTopic", ""),
+                        m.get("cmdTopic", ""),
+                        json.dumps(m["fields"]),
+                        existing_mac["id"],
+                        home_id,
+                    ),
+                )
+            else:
                 self.execute(
                     """
                     INSERT INTO mac_devices (id, home_id, name, mac, state_topic, online_topic, cmd_topic, fields_json, created_at)

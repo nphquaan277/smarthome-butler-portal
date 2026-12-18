@@ -1,4 +1,4 @@
-"""Per-home Live MQTT bridge (paho-mqtt), hybrid sketch2.ino simulator, and WebSocket broadcaster."""
+"""Per-home Live MQTT bridge (paho-mqtt), hybrid sketch2.ino v8.3 simulator, and WebSocket broadcaster."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ EMPTY_BASE_STATE = {
     "ledMode": "OFF",
     "ledCount": 0,
     "bright": 0,
-    "mode": "manual",
+    "mode": "auto",
     "alarm": 0,
     "muted": 0,
     "n2_on": 0,
@@ -134,7 +134,7 @@ class HomeRuntime:
             self.board_online = True
             self._init_sim_state()
             self._sim_task = asyncio.create_task(self._sim_loop())
-            await self.log_async("ok", "Server-side Hardware Simulation started (sketch2.ino v8.1 + custom MACs).")
+            await self.log_async("ok", "Server-side Hardware Simulation started (sketch2.ino v8.3 · AUTO + 12-CH Smart TV + custom MACs).")
         elif mode == "live":
             home = self.db.get_home(self.home_id)
             raw_home = self.db.get_home_raw(self.home_id)
@@ -294,7 +294,12 @@ class HomeRuntime:
         if topic and payload is not None:
             pub_topic, pub_val = topic, str(payload)
         else:
+            home = self.db.get_home(self.home_id)
             base = "nhom01/smarthome/phongkhach"
+            if home and home.get("macs"):
+                st0 = str(home["macs"][0].get("stateTopic") or "")
+                if st0.endswith("/state") and len(st0) > 6:
+                    base = st0[:-6]
             if kind == "door":
                 pub_topic = "nhom01/smarthome/cuara/event"
             elif kind == "gas":
@@ -351,9 +356,10 @@ class HomeRuntime:
         now = time.monotonic()
         self._sim_v = {
             "start": now,
-            "autoMode": False,
+            "autoMode": True,
             "manualLedMode": 1,
             "manualBright": 200,
+            "ledColor": "#FFFFFF",
             "muted": False,
             "remoteAlarm": False,
             "remoteAlarmAt": 0.0,
@@ -414,6 +420,12 @@ class HomeRuntime:
                 v["manualBright"] = int(_clamp(int(s), 0, 255))
             except ValueError:
                 pass
+        elif topic.endswith("/cmd/led_color"):
+            hx = s.lstrip("#")
+            if len(hx) == 6 and all(c in "0123456789abcdef" for c in hx):
+                v["ledColor"] = "#" + hx.upper()
+        elif topic.endswith("/cmd/speaker"):
+            pass
         elif topic.endswith("/cmd/mute"):
             v["muted"] = s in ("1", "on")
         self._apply_sim_logic(now)
@@ -426,7 +438,7 @@ class HomeRuntime:
             v["remoteAlarm"] = False
         if v["forceLedActive"] and now >= v["forceLedUntil"]:
             v["forceLedActive"] = False
-        if not v["mqReady"] and now - v["start"] >= 6.0:
+        if not v["mqReady"] and now - v["start"] >= 10.0:
             v["mqReady"] = True
 
         lp = int(_clamp(round(v["lightF"]), 0, 100))
