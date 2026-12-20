@@ -300,50 +300,60 @@ class Database:
         now = int(time.time() * 1000)
         uid = gen_id("acc")
         mac_u = primary_mac.strip().upper()
+        has_mac = bool(mac_u)
+        stored_mac = mac_u if has_mac else f"UNBOUND:{secrets.token_hex(6).upper()}"
         self.execute(
             """
             INSERT INTO users (id, username, username_lower, display_name, primary_mac, password_hash, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (uid, username.strip(), username.strip().lower(), display_name.strip() or username.strip(), mac_u, password_hash, now),
+            (uid, username.strip(), username.strip().lower(), display_name.strip() or username.strip(), stored_mac, password_hash, now),
         )
-        # Create starter Your Home paired with the registered primary MAC
         slug = "".join(ch for ch in username.lower() if ch.isalnum()) or "home"
         hid = gen_id("home")
-        starter_widgets = [
-            {"uid": gen_id("w"), "type": "bar-chart", "title": "Primary Board Metrics", "span": 2, "config": {}},
-            {"uid": gen_id("w"), "type": "donut-chart", "title": "Home Health Donut", "span": 1, "config": {}},
-            {"uid": gen_id("w"), "type": "raw-json", "title": "Live Raw JSON Monitor", "span": 2, "config": {"macId": "all"}},
-        ]
-        self.execute(
-            """
-            INSERT INTO homes (id, owner_id, name, location, broker_host, broker_port, broker_tls, is_blank, conn_mode, widgets_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (hid, uid, f"{display_name.strip() or username}'s Home", f"Primary MAC {mac_u}", "broker.hivemq.com", 1883, 0, 0, "off", json.dumps(starter_widgets), now),
-        )
-        starter_fields = [
-            {"key": "temp", "label": "Room Temperature", "unit": "°C", "type": "number", "warn": 34, "danger": 40},
-            {"key": "humidity", "label": "Humidity", "unit": "%", "type": "number", "warn": 80, "danger": 90},
-            {"key": "air_pct", "label": "Air Index", "unit": "%", "type": "number", "warn": 40, "danger": 65},
-        ]
-        self.execute(
-            """
-            INSERT INTO mac_devices (id, home_id, name, mac, state_topic, online_topic, cmd_topic, fields_json, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                gen_id("mac"),
-                hid,
-                "Primary Controller Board",
-                mac_u,
-                f"nhom01/smarthome/{slug}/state",
-                f"nhom01/smarthome/{slug}/online",
-                f"nhom01/smarthome/{slug}/cmd",
-                json.dumps(starter_fields),
-                now,
-            ),
-        )
+        if has_mac:
+            starter_widgets = [
+                {"uid": gen_id("w"), "type": "bar-chart", "title": "Primary Board Metrics", "span": 2, "config": {}},
+                {"uid": gen_id("w"), "type": "donut-chart", "title": "Home Health Donut", "span": 1, "config": {}},
+                {"uid": gen_id("w"), "type": "raw-json", "title": "Live Raw JSON Monitor", "span": 2, "config": {"macId": "all"}},
+            ]
+            self.execute(
+                """
+                INSERT INTO homes (id, owner_id, name, location, broker_host, broker_port, broker_tls, is_blank, conn_mode, widgets_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (hid, uid, f"{display_name.strip() or username}'s Home", f"Primary MAC {mac_u}", "broker.hivemq.com", 1883, 0, 0, "off", json.dumps(starter_widgets), now),
+            )
+            starter_fields = [
+                {"key": "temp", "label": "Room Temperature", "unit": "°C", "type": "number", "warn": 34, "danger": 40},
+                {"key": "humidity", "label": "Humidity", "unit": "%", "type": "number", "warn": 80, "danger": 90},
+                {"key": "air_pct", "label": "Air Index", "unit": "%", "type": "number", "warn": 40, "danger": 65},
+            ]
+            self.execute(
+                """
+                INSERT INTO mac_devices (id, home_id, name, mac, state_topic, online_topic, cmd_topic, fields_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    gen_id("mac"),
+                    hid,
+                    "Primary Controller Board",
+                    mac_u,
+                    f"nhom01/smarthome/{slug}/state",
+                    f"nhom01/smarthome/{slug}/online",
+                    f"nhom01/smarthome/{slug}/cmd",
+                    json.dumps(starter_fields),
+                    now,
+                ),
+            )
+        else:
+            self.execute(
+                """
+                INSERT INTO homes (id, owner_id, name, location, broker_host, broker_port, broker_tls, is_blank, conn_mode, widgets_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (hid, uid, f"{display_name.strip() or username}'s Home", "Ready to add your ESP32 boards", "broker.hivemq.com", 1883, 0, 1, "off", "[]", now),
+            )
         return self.get_user_by_id(uid)  # type: ignore
 
     # ---------------- Homes & MACs ----------------

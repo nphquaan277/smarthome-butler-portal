@@ -174,12 +174,19 @@
     e.preventDefault();
     const err = $('#reg-err');
     err.hidden = true;
+    const pass = $('#r-pass').value;
+    const pass2 = $('#r-pass2').value;
+    if (pass !== pass2) {
+      err.textContent = 'Passwords do not match. Please re-enter your password.';
+      err.hidden = false;
+      return;
+    }
     try {
       const data = await api('POST', '/api/auth/register', {
         displayName: $('#r-name').value.trim(),
         username: $('#r-user').value.trim(),
-        primaryMac: $('#r-mac').value.trim().toUpperCase(),
-        password: $('#r-pass').value
+        password: pass,
+        confirmPassword: pass2
       });
       app.user = data.user;
       toast(`Account "${app.user.username}" created!`, 'ok');

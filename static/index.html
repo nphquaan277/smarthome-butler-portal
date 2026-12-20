@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Smart Home Butler — Simple Remote Home Control</title>
   <meta name="description" content="Simple, colorful, intuitive Smart Home dashboard powered by FastAPI, WebSockets, and MQTT" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261221" />
-  <script defer src="/static/icons.js?v=20261221"></script>
-  <script defer src="/static/charts.js?v=20261221"></script>
-  <script defer src="/static/app.js?v=20261221"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=20261221b" />
+  <script defer src="/static/icons.js?v=20261221b"></script>
+  <script defer src="/static/charts.js?v=20261221b"></script>
+  <script defer src="/static/app.js?v=20261221b"></script>
 </head>
 <body class="conn-off">
 
@@ -57,7 +57,7 @@
           <div class="hero-cards">
             <div class="hero-item">
               <span data-badge="shield|mint"></span>
-              <div><b>Personal Account &amp; Unique MAC</b><small>Every account pairs securely with your own ESP32 board MAC address.</small></div>
+              <div><b>Personal Account &amp; Easy Setup</b><small>Create an account in seconds, then add your ESP32 board MAC addresses anytime inside your home.</small></div>
             </div>
             <div class="hero-item">
               <span data-badge="bulb|amber"></span>
@@ -119,12 +119,12 @@
               <input id="r-user" type="text" placeholder="e.g. alex_home" spellcheck="false" maxlength="24" required />
             </label>
             <label class="field">
-              <span><i data-ico="cpu"></i>Primary Board MAC Address</span>
-              <input id="r-mac" type="text" placeholder="XX:XX:XX:XX:XX:XX" spellcheck="false" maxlength="17" required />
-            </label>
-            <label class="field">
               <span><i data-ico="lock"></i>Password</span>
               <input id="r-pass" type="password" placeholder="At least 4 characters" minlength="4" required />
+            </label>
+            <label class="field">
+              <span><i data-ico="shield"></i>Confirm Password</span>
+              <input id="r-pass2" type="password" placeholder="Re-enter your password" minlength="4" required />
             </label>
             <div id="reg-err" class="form-msg" hidden></div>
             <button class="btn btn-primary btn-block" type="submit"><span data-ico="check"></span>Create Account</button>

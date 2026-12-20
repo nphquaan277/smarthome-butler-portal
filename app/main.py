@@ -52,8 +52,9 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 class RegisterReq(BaseModel):
     displayName: str = Field(default="", max_length=40)
     username: str
-    primaryMac: str
+    primaryMac: str = Field(default="")
     password: str = Field(min_length=4, max_length=128)
+    confirmPassword: str | None = None
 
 
 class LoginReq(BaseModel):
@@ -158,12 +159,15 @@ def register(body: RegisterReq, req: Request, resp: Response):
     mac = body.primaryMac.strip().upper()
     if not USER_RE.match(u):
         raise HTTPException(status_code=400, detail="Username must be 3-24 characters using letters, numbers, dots, or underscores.")
-    if not MAC_RE.match(mac):
-        raise HTTPException(status_code=400, detail="Primary MAC address must follow XX:XX:XX:XX:XX:XX hex format.")
+    if body.confirmPassword is not None and body.password != body.confirmPassword:
+        raise HTTPException(status_code=400, detail="Passwords do not match.")
+    if mac:
+        if not MAC_RE.match(mac):
+            raise HTTPException(status_code=400, detail="Primary MAC address must follow XX:XX:XX:XX:XX:XX hex format.")
+        if db.mac_account_exists(mac):
+            raise HTTPException(status_code=409, detail=f"MAC address {mac} is already bound to another account. One account requires one unique MAC.")
     if db.username_exists(u):
         raise HTTPException(status_code=409, detail=f'Username "{u}" is already registered. Each account requires a unique username.')
-    if db.mac_account_exists(mac):
-        raise HTTPException(status_code=409, detail=f"MAC address {mac} is already bound to another account. One account requires one unique MAC.")
 
     user = db.create_user(u, body.displayName, mac, hash_password(body.password))
     _set_cookie(resp, req, create_session_token(user["id"]))
