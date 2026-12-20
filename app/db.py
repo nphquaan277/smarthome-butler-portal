@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .auth import hash_password
-from .defaults import DEFAULT_MACS, DEFAULT_PRESET_WIDGETS, DEMO_HOME_LOCATION, DEMO_PRIMARY_MAC
+from .defaults import DEFAULT_MACS, SEED_ACCOUNTS
 
 try:
     import psycopg2
@@ -148,112 +148,140 @@ class Database:
 
     def seed_defaults(self) -> None:
         now = int(time.time() * 1000)
-        owner = self.execute("SELECT * FROM users WHERE username_lower = ?", ("owner",), fetch="one")
-        if not owner:
-            self.execute(
-                """
-                INSERT INTO users (id, username, username_lower, display_name, primary_mac, password_hash, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
-                ("acc_owner", "owner", "owner", "Homeowner", DEMO_PRIMARY_MAC, hash_password("smarthome123"), now),
-            )
-            owner_id = "acc_owner"
-        else:
-            owner_id = owner["id"]
-            if owner.get("primary_mac") != DEMO_PRIMARY_MAC:
-                self.execute("UPDATE users SET primary_mac = ? WHERE id = ?", (DEMO_PRIMARY_MAC, owner_id))
+        pw_hash = hash_password("smarthome123")
 
-        home_id = "home_owner_main"
-        existing_home = self.execute("SELECT * FROM homes WHERE id = ?", (home_id,), fetch="one")
-        if not existing_home:
-            existing_home = self.execute(
-                "SELECT * FROM homes WHERE owner_id = ? ORDER BY created_at ASC LIMIT 1",
-                (owner_id,),
-                fetch="one",
-            )
-        if not existing_home:
+        # Step 1: Migrate legacy acc_owner primary_mac FIRST so acc_livingroom can claim 28:84:85:50:B3:48
+        owner_row = self.execute("SELECT * FROM users WHERE username_lower = ?", ("owner",), fetch="one")
+        if owner_row and owner_row.get("primary_mac") != "02:01:02:03:04:FF":
             self.execute(
-                """
-                INSERT INTO homes (id, owner_id, name, location, broker_host, broker_port, broker_tls, mqtt_user, mqtt_pass, is_blank, conn_mode, widgets_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    home_id,
-                    owner_id,
-                    "Main Residence (Living Room)",
-                    DEMO_HOME_LOCATION,
-                    "broker.hivemq.com",
-                    1883,
-                    0,
-                    "",
-                    "",
-                    0,
-                    "off",
-                    json.dumps(DEFAULT_PRESET_WIDGETS),
-                    now,
-                ),
-            )
-        else:
-            home_id = existing_home["id"]
-            widgets = json.loads(existing_home.get("widgets_json") or "[]")
-            updated_widgets = False
-            for w in widgets:
-                if w.get("uid") == "w13" and w.get("type") == "tft-log" and "12-CH" not in str(w.get("title", "")):
-                    w["title"] = '3.2" TFT / 12-CH Smart TV & Log'
-                    updated_widgets = True
-            self.execute(
-                "UPDATE homes SET location = ?, broker_host = ?, broker_port = ?, widgets_json = ? WHERE id = ?",
-                (
-                    DEMO_HOME_LOCATION,
-                    "broker.hivemq.com",
-                    1883,
-                    json.dumps(widgets) if updated_widgets else (existing_home.get("widgets_json") or json.dumps(DEFAULT_PRESET_WIDGETS)),
-                    home_id,
-                ),
+                "UPDATE users SET primary_mac = ? WHERE id = ?",
+                ("02:01:02:03:04:FF", owner_row["id"]),
             )
 
-        for idx, m in enumerate(DEFAULT_MACS):
-            existing_mac = self.execute(
-                "SELECT id FROM mac_devices WHERE home_id = ? AND (id = ? OR mac = ?)",
-                (home_id, m["id"], m["mac"]),
-                fetch="one",
-            )
-            if existing_mac:
+        # Step 2: Upsert all 5 v9.2 accounts (owner + kitchen + livingroom + bedroom + frontdoor)
+        for a_idx, acc in enumerate(SEED_ACCOUNTS):
+            user = self.execute("SELECT * FROM users WHERE username_lower = ?", (acc["username"].lower(),), fetch="one")
+            if not user:
                 self.execute(
                     """
-                    UPDATE mac_devices
-                       SET name = ?, mac = ?, state_topic = ?, online_topic = ?, cmd_topic = ?, fields_json = ?
-                     WHERE id = ? AND home_id = ?
+                    INSERT INTO users (id, username, username_lower, display_name, primary_mac, password_hash, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        m["name"],
-                        m["mac"],
-                        m["stateTopic"],
-                        m.get("onlineTopic", ""),
-                        m.get("cmdTopic", ""),
-                        json.dumps(m["fields"]),
-                        existing_mac["id"],
+                        acc["id"],
+                        acc["username"],
+                        acc["username"].lower(),
+                        acc["display_name"],
+                        acc["primary_mac"],
+                        pw_hash,
+                        now + a_idx,
+                    ),
+                )
+                user_id = acc["id"]
+            else:
+                user_id = user["id"]
+                if user.get("primary_mac") != acc["primary_mac"] or user.get("display_name") != acc["display_name"]:
+                    self.execute(
+                        "UPDATE users SET display_name = ?, primary_mac = ? WHERE id = ?",
+                        (acc["display_name"], acc["primary_mac"], user_id),
+                    )
+
+            home_id = acc["home_id"]
+            existing_home = self.execute("SELECT * FROM homes WHERE id = ?", (home_id,), fetch="one")
+            if not existing_home and acc["username"] == "owner":
+                existing_home = self.execute(
+                    "SELECT * FROM homes WHERE owner_id = ? ORDER BY created_at ASC LIMIT 1",
+                    (user_id,),
+                    fetch="one",
+                )
+
+            if not existing_home:
+                self.execute(
+                    """
+                    INSERT INTO homes (id, owner_id, name, location, broker_host, broker_port, broker_tls, mqtt_user, mqtt_pass, is_blank, conn_mode, widgets_json, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
                         home_id,
+                        user_id,
+                        acc["home_name"],
+                        acc["home_location"],
+                        "broker.hivemq.com",
+                        1883,
+                        0,
+                        "",
+                        "",
+                        0,
+                        "off",
+                        json.dumps(acc["widgets"]),
+                        now + a_idx,
                     ),
                 )
             else:
+                home_id = existing_home["id"]
+                cur_widgets = json.loads(existing_home.get("widgets_json") or "[]")
+                cur_types = {w.get("type") for w in cur_widgets}
+                needs_preset_upgrade = (
+                    not cur_widgets
+                    or "espnow-peers" not in cur_types
+                    or "bedroom-door" in cur_types
+                )
                 self.execute(
-                    """
-                    INSERT INTO mac_devices (id, home_id, name, mac, state_topic, online_topic, cmd_topic, fields_json, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
+                    "UPDATE homes SET name = ?, location = ?, broker_host = ?, broker_port = ?, widgets_json = ? WHERE id = ?",
                     (
-                        m["id"],
+                        acc["home_name"],
+                        acc["home_location"],
+                        "broker.hivemq.com",
+                        1883,
+                        json.dumps(acc["widgets"]) if needs_preset_upgrade else existing_home["widgets_json"],
                         home_id,
-                        m["name"],
-                        m["mac"],
-                        m["stateTopic"],
-                        m.get("onlineTopic", ""),
-                        m.get("cmdTopic", ""),
-                        json.dumps(m["fields"]),
-                        now + idx,
                     ),
                 )
+
+            # Upsert all 4 ESP-NOW MAC devices inside each seeded home (scoped IDs avoid PK collisions)
+            for idx, m in enumerate(DEFAULT_MACS):
+                scoped_id = m["id"] if acc["username"] == "owner" else f"{acc['username']}_{m['id']}"
+                existing_mac = self.execute(
+                    "SELECT id FROM mac_devices WHERE home_id = ? AND (id = ? OR mac = ?)",
+                    (home_id, scoped_id, m["mac"]),
+                    fetch="one",
+                )
+                if existing_mac:
+                    self.execute(
+                        """
+                        UPDATE mac_devices
+                           SET name = ?, mac = ?, state_topic = ?, online_topic = ?, cmd_topic = ?, fields_json = ?
+                         WHERE id = ? AND home_id = ?
+                        """,
+                        (
+                            m["name"],
+                            m["mac"],
+                            m["stateTopic"],
+                            m.get("onlineTopic", ""),
+                            m.get("cmdTopic", ""),
+                            json.dumps(m["fields"]),
+                            existing_mac["id"],
+                            home_id,
+                        ),
+                    )
+                else:
+                    self.execute(
+                        """
+                        INSERT INTO mac_devices (id, home_id, name, mac, state_topic, online_topic, cmd_topic, fields_json, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            scoped_id,
+                            home_id,
+                            m["name"],
+                            m["mac"],
+                            m["stateTopic"],
+                            m.get("onlineTopic", ""),
+                            m.get("cmdTopic", ""),
+                            json.dumps(m["fields"]),
+                            now + idx,
+                        ),
+                    )
 
     # ---------------- Users ----------------
     def get_user_by_id(self, user_id: str) -> dict | None:

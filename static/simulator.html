@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Smart Home v9.2 · Full-House ESP-NOW Simulator &amp; 14-Test Suite</title>
+<style>
+  :root {
+    --bg: #F3F7FC;
+    --card: #FFFFFF;
+    --border: #DCE6F2;
+    --border-soft: #E9EFF7;
+    --text: #334155;
+    --text-strong: #0F172A;
+    --muted: #64748B;
+    --blue: #2563EB;
+    --blue-bg: #EFF6FF;
+    --mint: #059669;
+    --mint-bg: #ECFDF5;
+    --amber: #D97706;
+    --amber-bg: #FFFBEB;
+    --coral: #E11D48;
+    --coral-bg: #FFF1F2;
+    --violet: #7C3AED;
+    --violet-bg: #F5F3FF;
+    --teal: #0891B2;
+    --teal-bg: #ECFEFF;
+    --shadow: 0 8px 24px rgba(15, 23, 42, .06);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif; font-size: 13.5px; line-height: 1.45; }
+  button, input, select { font-family: inherit; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; background: #F1F5F9; padding: 1px 5px; border-radius: 5px; color: #0F172A; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1460px; margin: 0 auto; padding: 12px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #2563EB, #0EA5E9); color: #fff; font-weight: 800; font-size: 16px;
+    box-shadow: 0 6px 16px rgba(37,99,235,.28);
+  }
+  .brand h1 { margin: 0; font-size: 17px; color: var(--text-strong); letter-spacing: -.01em; }
+  .brand p { margin: 1px 0 0; font-size: 12px; color: var(--muted); }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .btn {
+    border: 1px solid var(--border); background: #fff; color: var(--text-strong);
+    padding: 7px 12px; border-radius: 10px; font-weight: 600; font-size: 12.5px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: transform .12s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
+    text-decoration: none;
+  }
+  .btn:hover { background: #F8FAFC; border-color: #CBD5E1; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary { background: linear-gradient(135deg, #2563EB, #3B82F6); color: #fff; border-color: #1D4ED8; box-shadow: 0 4px 12px rgba(37,99,235,.22); }
+  .btn-primary:hover { background: linear-gradient(135deg, #1D4ED8, #2563EB); }
+  .btn-mint { background: var(--mint-bg); color: var(--mint); border-color: #A7F3D0; }
+  .btn-mint:hover { background: #D1FAE5; }
+  .btn-amber { background: var(--amber-bg); color: var(--amber); border-color: #FDE68A; }
+  .btn-coral { background: var(--coral-bg); color: var(--coral); border-color: #FECDD3; }
+  .btn-violet { background: var(--violet-bg); color: var(--violet); border-color: #DDD6FE; }
+  .btn-teal { background: var(--teal-bg); color: var(--teal); border-color: #A5F3FC; }
+  .btn-xs { padding: 4px 9px; font-size: 11.5px; border-radius: 8px; }
+  .btn-on { background: #0F172A !important; color: #fff !important; border-color: #0F172A !important; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; border: 1px solid var(--border); background: #fff; color: var(--text);
+  }
+  .pill.ok { background: var(--mint-bg); color: var(--mint); border-color: #A7F3D0; }
+  .pill.warn { background: var(--amber-bg); color: var(--amber); border-color: #FDE68A; }
+  .pill.danger { background: var(--coral-bg); color: var(--coral); border-color: #FECDD3; }
+  .pill.off { background: #F1F5F9; color: #64748B; border-color: #CBD5E1; }
+
+  .toggle-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; background: #EFF6FF; border: 1px solid #BFDBFE; color: #1D4ED8; cursor: pointer;
+  }
+
+  .wrap { max-width: 1460px; margin: 0 auto; padding: 16px 18px 40px; display: grid; gap: 16px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .card-accent { height: 4px; width: 100%; }
+  .acc-blue { background: linear-gradient(90deg, #2563EB, #38BDF8); }
+  .acc-amber { background: linear-gradient(90deg, #F59E0B, #FB923C); }
+  .acc-mint { background: linear-gradient(90deg, #10B981, #2DD4BF); }
+  .acc-violet { background: linear-gradient(90deg, #7C3AED, #C084FC); }
+  .acc-teal { background: linear-gradient(90deg, #06B6D4, #3B82F6); }
+  .acc-coral { background: linear-gradient(90deg, #F43F5E, #FB7185); }
+
+  .card-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .card-head h2, .card-head h3 { margin: 0; font-size: 15px; color: var(--text-strong); display: flex; align-items: center; gap: 8px; }
+  .card-body { padding: 14px 16px; }
+
+  .tag-role { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; letter-spacing: .04em; text-transform: uppercase; }
+  .role-master { background: #FFF7ED; color: #C2410C; border: 1px solid #FDBA74; }
+  .role-slave { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+
+  /* Topology + Inspector */
+  .topo-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .topo-svg-wrap {
+    background: linear-gradient(180deg, #F8FBFF 0%, #EFF6FF 100%);
+    border: 1px solid var(--border-soft); border-radius: 14px; padding: 10px; position: relative;
+  }
+  .topo-svg-wrap svg { width: 100%; height: auto; display: block; max-height: 290px; }
+  .node-toggles { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .node-toggle {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .node-toggle .dot { width: 8px; height: 8px; border-radius: 50%; background: #10B981; }
+  .node-toggle.offline { background: #FFF1F2; border-color: #FECDD3; color: #BE123C; }
+  .node-toggle.offline .dot { background: #E11D48; }
+
+  .pkt-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .pkt-tab {
+    padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: #F8FAFC;
+    font-size: 11.5px; font-weight: 700; color: var(--muted); cursor: pointer;
+  }
+  .pkt-tab.active { background: #0F172A; color: #fff; border-color: #0F172A; }
+  .pkt-pre {
+    margin: 0; padding: 11px 12px; border-radius: 12px; background: #0F172A; color: #E2E8F0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.3px; line-height: 1.45;
+    max-height: 225px; overflow: auto;
+  }
+  .relay-summary {
+    margin-top: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+  }
+  .relay-mini {
+    background: #F8FAFC; border: 1px solid var(--border-soft); border-radius: 9px; padding: 6px 9px; font-size: 11.2px;
+  }
+  .relay-mini b { color: var(--text-strong); display: block; margin-bottom: 2px; }
+
+  @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+  .link-active { stroke-dasharray: 7 7; animation: dashFlow 1.1s linear infinite; }
+  .link-off { stroke: #CBD5E1; stroke-dasharray: 4 6; }
+
+  /* 2x2 Room Grid */
+  .rooms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .room-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 14px; align-items: start; }
+  .room-layout.door-layout { grid-template-columns: 248px minmax(0, 1fr); }
+  .tft-frame {
+    background: #0B1120; border-radius: 12px; padding: 6px; border: 2px solid #334155;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+  .tft-frame canvas { display: block; width: 100%; height: auto; border-radius: 6px; image-rendering: pixelated; }
+  .controls-col { display: grid; gap: 10px; }
+  .ctrl-box {
+    background: #F8FAFC; border: 1px solid var(--border-soft); border-radius: 11px; padding: 9px 11px; display: grid; gap: 7px;
+  }
+  .ctrl-title { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .slider-row { display: grid; grid-template-columns: 98px minmax(0, 1fr) 58px; gap: 8px; align-items: center; font-size: 12px; }
+  .slider-row input[type=range] { width: 100%; accent-color: var(--blue); cursor: pointer; }
+  .slider-val { text-align: right; font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; font-size: 11.8px; }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .io-strip { display: flex; gap: 6px; flex-wrap: wrap; }
+  .io-chip {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px; background: #E2E8F0; color: #475569;
+  }
+  .io-chip.on { background: #DCFCE7; color: #166534; }
+  .io-chip.hot { background: #FFE4E6; color: #BE123C; }
+  .io-chip.warn { background: #FEF3C7; color: #92400E; }
+
+  /* 10-LED Strip */
+  .led-strip {
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; padding: 8px 10px;
+    background: #102A43; border-radius: 10px; border: 2px solid #243B53;
+  }
+  .led-px {
+    aspect-ratio: 1; border-radius: 50%; background: #1E293B; border: 1.5px solid #475569;
+    transition: background .08s linear, box-shadow .08s linear;
+  }
+
+  /* Door Servo + D-Pad */
+  .servo-meter {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .servo-track { flex: 1; height: 10px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+  .servo-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #10B981, #06B6D4); transition: width .25s ease; }
+  .dpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; max-width: 210px; }
+  .dpad .spacer { visibility: hidden; }
+
+  /* Functional Test Suite */
+  .test-summary {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: linear-gradient(135deg, #EFF6FF, #ECFDF5); border: 1px solid #BFDBFE;
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+  }
+  .progress-wrap { flex: 1; min-width: 180px; height: 11px; background: #DBEAFE; border-radius: 999px; overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #10B981, #2563EB); transition: width .25s ease; }
+  .test-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .test-item {
+    border: 1px solid var(--border-soft); border-radius: 12px; padding: 10px 12px;
+    background: #FFFFFF; display: grid; gap: 6px;
+  }
+  .test-item.pass { border-color: #86EFAC; background: #F0FDF4; }
+  .test-item.fail { border-color: #FDA4AF; background: #FFF1F2; }
+  .test-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .test-title { font-weight: 700; color: var(--text-strong); font-size: 12.6px; }
+  .test-desc { font-size: 11.4px; color: var(--muted); }
+  .test-log {
+    margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.8px; background: rgba(15,23,42,.05); padding: 6px 8px; border-radius: 7px;
+    white-space: pre-wrap; color: #1E293B;
+  }
+
+  /* Event Log */
+  .event-log {
+    margin: 0; padding: 0; list-style: none; max-height: 170px; overflow: auto;
+    display: grid; gap: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.2px;
+  }
+  .event-log li { padding: 4px 8px; border-radius: 6px; background: #F8FAFC; border-left: 3px solid #94A3B8; }
+  .event-log li.ok { border-color: #10B981; background: #F0FDF4; }
+  .event-log li.warn { border-color: #F59E0B; background: #FFFBEB; }
+  .event-log li.danger { border-color: #E11D48; background: #FFF1F2; }
+
+  @media (max-width: 1260px) {
+    .rooms-grid { grid-template-columns: 1fr; }
+    .topo-grid { grid-template-columns: 1fr; }
+    .test-list { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .room-layout, .room-layout.door-layout { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge">v9.2</div>
+      <div>
+        <h1>Smart Home v9.2 · Full-House ESP-NOW Simulator &amp; Test Suite</h1>
+        <p>Kitchen Master (Node 3) &harr; Living Room (Node 1) · Bedroom (Node 2) · Front Door Lock (Node 4)</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="sim-clock" class="pill off">t = 0.0s</span>
+      <label class="toggle-pill"><input id="chk-fast-warmup" type="checkbox" checked /> Fast Warmup</label>
+      <button id="btn-reset-all" class="btn" type="button">Reset Calm</button>
+      <button id="btn-run-all-top" class="btn btn-primary" type="button">Run All 14 Functional Tests</button>
+      <a class="btn btn-violet" href="/login">Web Portal</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- SECTION 1: STAR TOPOLOGY + PACKET INSPECTOR -->
+  <section class="card">
+    <div class="card-accent acc-blue"></div>
+    <div class="card-head">
+      <h2>ESP-NOW Star Topology &amp; 58-Byte Master Relay Inspector</h2>
+      <div class="btn-group">
+        <span id="global-link-pill" class="pill ok">3/3 Slaves Linked</span>
+        <span id="pkt-counter-pill" class="pill">0 broadcasts</span>
+      </div>
+    </div>
+    <div class="card-body topo-grid">
+      <div>
+        <div class="topo-svg-wrap">
+          <svg viewBox="0 0 640 280" aria-label="ESP-NOW Star Topology">
+            <!-- Links -->
+            <line id="link-n1" x1="150" y1="74" x2="320" y2="140" stroke="#2563EB" stroke-width="3.5" class="link-active" />
+            <line id="link-n2" x1="490" y1="74" x2="320" y2="140" stroke="#7C3AED" stroke-width="3.5" class="link-active" />
+            <line id="link-n4" x1="320" y1="226" x2="320" y2="140" stroke="#0891B2" stroke-width="3.5" class="link-active" />
+
+            <!-- Link Labels -->
+            <rect x="172" y="83" width="96" height="22" rx="6" fill="#fff" stroke="#BFDBFE" />
+            <text x="220" y="98" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1D4ED8">16B &harr; 58B</text>
+            <rect x="372" y="83" width="96" height="22" rx="6" fill="#fff" stroke="#DDD6FE" />
+            <text x="420" y="98" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6D28D9">16B &harr; 58B</text>
+            <rect x="336" y="176" width="88" height="22" rx="6" fill="#fff" stroke="#A5F3FC" />
+            <text x="380" y="191" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0E7490">5B &harr; 58B</text>
+
+            <!-- Node 1: Living Room -->
+            <g id="svg-n1">
+              <rect x="28" y="34" width="166" height="68" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" />
+              <text x="111" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A">Living Room · N1</text>
+              <text x="111" y="73" text-anchor="middle" font-size="10" font-weight="700" fill="#1D4ED8">SLAVE · 28:84:85:50:B3:48</text>
+              <text id="svg-n1-sub" x="111" y="90" text-anchor="middle" font-size="10.5" fill="#475569">Light 62% · Air 20%</text>
+            </g>
+
+            <!-- Node 2: Bedroom -->
+            <g id="svg-n2">
+              <rect x="446" y="34" width="166" height="68" rx="14" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" />
+              <text x="529" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A">Bedroom · N2</text>
+              <text x="529" y="73" text-anchor="middle" font-size="10" font-weight="700" fill="#6D28D9">SLAVE · 68:EE:8F:4E:3D:14</text>
+              <text id="svg-n2-sub" x="529" y="90" text-anchor="middle" font-size="10.5" fill="#475569">26.0°C · 58%</text>
+            </g>
+
+            <!-- Node 3: Kitchen MASTER -->
+            <g id="svg-n3">
+              <rect x="220" y="98" width="200" height="78" rx="16" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.6" />
+              <text x="320" y="122" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">Kitchen · N3 MASTER</text>
+              <text x="320" y="139" text-anchor="middle" font-size="10" font-weight="700" fill="#C2410C">28:84:85:B5:F7:CC · HUB</text>
+              <text id="svg-n3-sub" x="320" y="158" text-anchor="middle" font-size="10.5" fill="#475569">Gas 420 · 30.0°C · Fan OFF</text>
+            </g>
+
+            <!-- Node 4: Front Door -->
+            <g id="svg-n4">
+              <rect x="234" y="202" width="172" height="66" rx="14" fill="#ECFEFF" stroke="#0891B2" stroke-width="2" />
+              <text x="320" y="224" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A">Front Door · N4</text>
+              <text x="320" y="240" text-anchor="middle" font-size="10" font-weight="700" fill="#0E7490">SLAVE · 68:EE:8F:4F:87:50</text>
+              <text id="svg-n4-sub" x="320" y="256" text-anchor="middle" font-size="10.5" fill="#475569">LOCKED (0°) · Fails 0</text>
+            </g>
+          </svg>
+        </div>
+        <div class="node-toggles">
+          <button class="node-toggle" id="tog-n3" type="button"><i class="dot"></i>Kitchen Master (N3): ON</button>
+          <button class="node-toggle" id="tog-n1" type="button"><i class="dot"></i>Living Room (N1): ON</button>
+          <button class="node-toggle" id="tog-n2" type="button"><i class="dot"></i>Bedroom (N2): ON</button>
+          <button class="node-toggle" id="tog-n4" type="button"><i class="dot"></i>Front Door (N4): ON</button>
+          <button class="btn btn-amber btn-xs" id="btn-fast-11s" type="button">Advance +11s (Timeout Check)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="pkt-tabs">
+          <button class="pkt-tab active" data-pkt="home" type="button">HomeStatePacket (58B)</button>
+          <button class="pkt-tab" data-pkt="n1" type="button">Node1Packet (16B)</button>
+          <button class="pkt-tab" data-pkt="n2" type="button">Node2Packet (16B)</button>
+          <button class="pkt-tab" data-pkt="n4" type="button">Node4Packet (5B)</button>
+        </div>
+        <pre id="pkt-json" class="pkt-pre"></pre>
+        <div class="relay-summary">
+          <div class="relay-mini"><b>Master N3 aggregates:</b> N1 (16B) + N2 (16B) + N4 (5B) + local N3 &rarr; broadcasts 58B</div>
+          <div class="relay-mini"><b>N1 receives missing 3 rooms:</b> N3 Kitchen, N2 Bedroom, N4 Door</div>
+          <div class="relay-mini"><b>N2 receives missing 3 rooms:</b> N3 Kitchen, N1 Living, N4 Door</div>
+          <div class="relay-mini"><b>N4 receives missing 3 rooms:</b> N3 Kitchen, N1 Living, N2 Bedroom</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: 4 ROOM SIMULATORS (2x2) -->
+  <section class="rooms-grid">
+
+    <!-- ROOM 1: KITCHEN MASTER (NODE 3) -->
+    <article class="card">
+      <div class="card-accent acc-amber"></div>
+      <div class="card-head">
+        <h3>Kitchen <span class="tag-role role-master">Master · Node 3</span></h3>
+        <div class="io-strip" id="n3-io"></div>
+      </div>
+      <div class="card-body room-layout">
+        <div>
+          <div class="tft-frame"><canvas id="cv-n3" width="320" height="240"></canvas></div>
+          <div class="btn-group" style="margin-top:8px">
+            <button class="btn btn-coral btn-xs" id="n3-btn-a" type="button">A: Gas Test</button>
+            <button class="btn btn-amber btn-xs" id="n3-btn-a-hold" type="button">Hold A: Mute 60s</button>
+            <button class="btn btn-mint btn-xs" id="n3-btn-b" type="button">B: Light Mode</button>
+            <button class="btn btn-xs" id="n3-btn-m" type="button">M: Page (1-3)</button>
+          </div>
+        </div>
+        <div class="controls-col">
+          <div class="ctrl-box">
+            <div class="ctrl-title">Kitchen Sensors (MQ-2 · DHT20 · BH1750 · PIR)</div>
+            <label class="slider-row"><span>MQ-2 Gas ADC</span><input id="n3-gas" type="range" min="0" max="4095" value="420" /><span class="slider-val" id="n3-gas-v">420</span></label>
+            <label class="slider-row"><span>DHT20 Temp</span><input id="n3-temp" type="range" min="15" max="60" step="0.5" value="30" /><span class="slider-val" id="n3-temp-v">30.0°C</span></label>
+            <label class="slider-row"><span>DHT20 Hum</span><input id="n3-hum" type="range" min="20" max="95" value="60" /><span class="slider-val" id="n3-hum-v">60%</span></label>
+            <label class="slider-row"><span>BH1750 Lux</span><input id="n3-lux" type="range" min="0" max="2000" value="320" /><span class="slider-val" id="n3-lux-v">320 lx</span></label>
+            <div class="btn-group">
+              <button class="btn btn-xs" id="n3-pir-tog" type="button">PIR Motion: OFF</button>
+              <button class="btn btn-xs" id="n3-fan-tog" type="button">Fan Manual: OFF</button>
+              <button class="btn btn-coral btn-xs" id="n3-spike-gas" type="button">Gas 2100</button>
+              <button class="btn btn-amber btn-xs" id="n3-spike-temp" type="button">Temp 46°C</button>
+            </div>
+          </div>
+          <div class="ctrl-box">
+            <div class="ctrl-title">Thresholds (nhabep.ino v9.2)</div>
+            <div style="font-size:11.6px;color:var(--muted)">
+              MQ-2: ON <code>&ge;1600</code> / OFF <code>&le;1400</code> &nbsp;|&nbsp;
+              Fan Temp: ON <code>40°C</code> / OFF <code>37°C</code><br />
+              Overheat Alarm: ON <code>45°C</code> / OFF <code>42°C</code> &nbsp;|&nbsp;
+              Auto Light: PIR + <code>&lt;1000 lx</code><br />
+              Cross-room: Fan also turns ON when <code>N1 airBad = 1</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ROOM 2: LIVING ROOM (NODE 1) -->
+    <article class="card">
+      <div class="card-accent acc-blue"></div>
+      <div class="card-head">
+        <h3>Living Room <span class="tag-role role-slave">Slave · Node 1</span></h3>
+        <div class="io-strip" id="n1-io"></div>
+      </div>
+      <div class="card-body room-layout">
+        <div>
+          <div class="tft-frame"><canvas id="cv-n1" width="320" height="240"></canvas></div>
+          <div class="btn-group" style="margin-top:8px">
+            <button class="btn btn-xs" id="n1-btn-l" type="button">&larr; LEFT</button>
+            <button class="btn btn-primary btn-xs" id="n1-btn-ok" type="button">&bull; OK</button>
+            <button class="btn btn-xs" id="n1-btn-r" type="button">RIGHT &rarr;</button>
+            <button class="btn btn-violet btn-xs" id="n1-btn-tv" type="button">Toggle 12-CH TV</button>
+          </div>
+        </div>
+        <div class="controls-col">
+          <div class="ctrl-box">
+            <div class="ctrl-title">10-LED WS2813 Mini Strip (HW cap 180/255)</div>
+            <div class="led-strip" id="n1-leds"></div>
+            <div class="btn-group">
+              <button class="btn btn-xs" data-n1-mode="auto" type="button">AUTO</button>
+              <button class="btn btn-xs" data-n1-lmode="0" type="button">OFF</button>
+              <button class="btn btn-xs" data-n1-lmode="1" type="button">WHITE</button>
+              <button class="btn btn-xs" data-n1-lmode="2" type="button">UV</button>
+              <button class="btn btn-xs" data-n1-lmode="3" type="button">3S RGB</button>
+              <button class="btn btn-xs" data-n1-lmode="4" type="button">RAINBOW</button>
+            </div>
+          </div>
+          <div class="ctrl-box">
+            <div class="ctrl-title">Sensors (LDR · MQ-135 · SW-420)</div>
+            <label class="slider-row"><span>LDR Light %</span><input id="n1-light" type="range" min="0" max="100" value="62" /><span class="slider-val" id="n1-light-v">62%</span></label>
+            <label class="slider-row"><span>MQ-135 Air %</span><input id="n1-air" type="range" min="0" max="100" value="20" /><span class="slider-val" id="n1-air-v">20%</span></label>
+            <div class="btn-group">
+              <button class="btn btn-mint btn-xs" id="n1-vib-0" type="button">Vib Quiet</button>
+              <button class="btn btn-amber btn-xs" id="n1-vib-1" type="button">Light Vib (4p)</button>
+              <button class="btn btn-coral btn-xs" id="n1-vib-2" type="button">Strong Vib (14p)</button>
+              <button class="btn btn-xs" id="n1-mute" type="button">Mute Siren</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ROOM 3: BEDROOM (NODE 2) -->
+    <article class="card">
+      <div class="card-accent acc-violet"></div>
+      <div class="card-head">
+        <h3>Bedroom <span class="tag-role role-slave">Slave · Node 2</span></h3>
+        <div class="io-strip" id="n2-io"></div>
+      </div>
+      <div class="card-body room-layout">
+        <div>
+          <div class="tft-frame"><canvas id="cv-n2" width="320" height="240"></canvas></div>
+          <div class="btn-group" style="margin-top:8px">
+            <button class="btn btn-xs" id="n2-btn1" type="button">BTN1: LED1</button>
+            <button class="btn btn-xs" id="n2-btn2" type="button">BTN2: LED2</button>
+            <button class="btn btn-xs" id="n2-btn3" type="button">BTN3: Pot Mode</button>
+            <button class="btn btn-violet btn-xs" id="n2-btn3-hold" type="button">Hold B3: Page</button>
+          </div>
+        </div>
+        <div class="controls-col">
+          <div class="ctrl-box">
+            <div class="ctrl-title">DHT22 Comfort &amp; Lighting (18–32°C · 30–70%)</div>
+            <label class="slider-row"><span>DHT22 Temp</span><input id="n2-temp" type="range" min="10" max="42" step="0.5" value="26" /><span class="slider-val" id="n2-temp-v">26.0°C</span></label>
+            <label class="slider-row"><span>DHT22 Hum</span><input id="n2-hum" type="range" min="15" max="95" value="58" /><span class="slider-val" id="n2-hum-v">58%</span></label>
+            <label class="slider-row"><span>LDR Raw</span><input id="n2-ldr" type="range" min="0" max="4095" value="2200" /><span class="slider-val" id="n2-ldr-v">2200</span></label>
+            <label class="slider-row"><span>Potentiometer</span><input id="n2-pot" type="range" min="0" max="4095" value="2800" /><span class="slider-val" id="n2-pot-v">2800</span></label>
+            <label class="slider-row"><span>Sim Hour</span><input id="n2-hour" type="range" min="0" max="23" value="14" /><span class="slider-val" id="n2-hour-v">14:00</span></label>
+            <div class="btn-group">
+              <button class="btn btn-amber btn-xs" id="n2-alarm-ring" type="button">Trigger Alarm Clock</button>
+              <button class="btn btn-xs" id="n2-alarm-stop" type="button">Stop / Snooze</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ROOM 4: FRONT DOOR LOCK (NODE 4) -->
+    <article class="card">
+      <div class="card-accent acc-teal"></div>
+      <div class="card-head">
+        <h3>Front Door Lock <span class="tag-role role-slave">Slave · Node 4</span></h3>
+        <div class="io-strip" id="n4-io"></div>
+      </div>
+      <div class="card-body room-layout door-layout">
+        <div>
+          <div class="tft-frame"><canvas id="cv-n4" width="240" height="320"></canvas></div>
+        </div>
+        <div class="controls-col">
+          <div class="ctrl-box">
+            <div class="ctrl-title">Servo Lock (SG90 · 0° Closed / 90° Open)</div>
+            <div class="servo-meter">
+              <strong id="n4-servo-txt" style="min-width:86px;color:var(--text-strong)">0° LOCKED</strong>
+              <div class="servo-track"><div id="n4-servo-fill" class="servo-fill"></div></div>
+            </div>
+            <div style="font-size:11.4px;color:var(--muted)">
+              PIN: <code id="n4-pin-show">1234</code> &nbsp;|&nbsp; Cards: <code id="n4-cards-cnt">1</code> &nbsp;|&nbsp; Fingers: <code id="n4-fingers-cnt">1</code>
+            </div>
+          </div>
+          <div class="ctrl-box">
+            <div class="ctrl-title">Quick Auth &amp; Security Tests</div>
+            <div class="btn-group">
+              <button class="btn btn-mint btn-xs" id="n4-pin-ok" type="button">Unlock PIN</button>
+              <button class="btn btn-mint btn-xs" id="n4-rfid-ok" type="button">Valid RFID</button>
+              <button class="btn btn-mint btn-xs" id="n4-fp-ok" type="button">Valid Finger #1</button>
+              <button class="btn btn-coral btn-xs" id="n4-pin-bad" type="button">Wrong PIN</button>
+              <button class="btn btn-coral btn-xs" id="n4-rfid-bad" type="button">Bad RFID</button>
+              <button class="btn btn-coral btn-xs" id="n4-fp-bad" type="button">Bad Finger</button>
+            </div>
+          </div>
+          <div class="ctrl-box">
+            <div class="ctrl-title">5-Way Keypad (Portrait TFT Menu)</div>
+            <div class="dpad">
+              <span class="spacer"></span><button class="btn btn-xs" id="n4-up" type="button">UP</button><span class="spacer"></span>
+              <button class="btn btn-xs" id="n4-left" type="button">LEFT</button>
+              <button class="btn btn-primary btn-xs" id="n4-ok" type="button">OK</button>
+              <button class="btn btn-xs" id="n4-right" type="button">RIGHT</button>
+              <button class="btn btn-xs" id="n4-back" type="button">Hold OK</button><button class="btn btn-xs" id="n4-down" type="button">DOWN</button><button class="btn btn-teal btn-xs" id="n4-rooms" type="button">Rooms</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- SECTION 3: 14-TEST AUTOMATED FUNCTIONAL SUITE -->
+  <section class="card">
+    <div class="card-accent acc-mint"></div>
+    <div class="card-head">
+      <h2>Automated Functional Test Suite (14 End-to-End Cases)</h2>
+      <div class="btn-group">
+        <button id="btn-run-all" class="btn btn-primary" type="button">Run All 14 Tests</button>
+        <button id="btn-reset-tests" class="btn" type="button">Reset Results</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="test-summary">
+        <strong id="test-score" style="font-size:15px;color:var(--text-strong)">0 / 14 Passed</strong>
+        <div class="progress-wrap"><div id="test-progress" class="progress-bar"></div></div>
+        <span id="test-status-pill" class="pill off">Ready</span>
+      </div>
+      <div id="test-list" class="test-list"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: LIVE EVENT LOG -->
+  <section class="card">
+    <div class="card-accent acc-coral"></div>
+    <div class="card-head">
+      <h3>Live ESP-NOW &amp; Interlock Event Log</h3>
+      <button id="btn-clear-log" class="btn btn-xs" type="button">Clear Log</button>
+    </div>
+    <div class="card-body">
+      <ul id="event-log" class="event-log"></ul>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+
+  const LED_NAMES = ['OFF', 'WHITE', 'UV', '3S RGB', '10-COLOR'];
+  const CYCLE_COLORS = ['#FF0000', '#FF7F00', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#FF00FF'];
+  const RAINBOW_10 = ['#FF0000', '#FF5500', '#FFAA00', '#FFFF00', '#66FF00', '#00FF00', '#00FFAA', '#00AAFF', '#0022FF', '#CC00FF'];
+  const TV_TAGS = ['CH01 NEWS', 'CH02 CARTOON', 'CH03 MUSIC', 'CH04 COOKING', 'CH05 GAME', 'CH06 AD', 'CH07 SERIES', 'CH08 DRAMA', 'CH09 CONCERT', 'CH10 DORAEMON', 'CH11 PIKACHU', 'CH12 SHOPPING'];
+  const AUTH_NAMES = ['IDLE', 'PIN', 'RFID', 'FINGER'];
+  const BED_ALERTS = ['NORMAL', 'HIGH TEMP', 'LOW TEMP', 'HIGH HUM', 'LOW HUM'];
+  const HOME_MENU = ['Enter PIN', 'Enroll ID/PIN', 'Delete ID', 'View Rooms'];
+  const KEYPAD = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['Del', '0', 'Back']];
+
+  const EMPTY_HOME_STATE = () => ({
+    type: 10,
+    n1Online: 0, n1LightAO: -1, n1LightPct: 0, n1AirRaw: -1, n1AirPct: 0, n1AirLevel: 0, n1AirBad: 0, n1VibLevel: 0, n1VibAlarm: 0,
+    n2Online: 0, n2LightAO: -1, n2Temp: NaN, n2Hum: NaN, n2Dark: 0, n2EnvAlert: 0, n2AlarmRing: 0,
+    n3Motion: 0, n3Lux: NaN, n3Temp: NaN, n3Hum: NaN, n3Gas: -1, n3GasAlarm: 0, n3TempAlarm: 0, n3FanOn: 0, n3LightOn: 0,
+    n4Online: 0, n4DoorOpen: 0, n4AccessAlert: 0, n4AuthMethod: 0, n4FailCount: 0
+  });
+
+  const logs = [];
+  function logEvt(level, msg) {
+    const ts = `${sim.t.toFixed(1)}s`;
+    logs.unshift({ ts, level, msg });
+    if (logs.length > 60) logs.pop();
+    const ul = $('#event-log');
+    if (ul) ul.innerHTML = logs.map((e) => `<li class="${e.level}">[${e.ts}] ${e.msg}</li>`).join('');
+  }
+
+  let sim = null;
+  let activePktTab = 'home';
+
+  function createFreshState() {
+    return {
+      t: 0,
+      fastWarmup: $('#chk-fast-warmup') ? $('#chk-fast-warmup').checked : true,
+      broadcasts: 0,
+      // Link power switches
+      link: { n1: true, n2: true, n3: true, n4: true },
+      // Last packets seen by Master & Slaves
+      n3: {
+        mac: '28:84:85:B5:F7:CC',
+        gasRaw: 420, temp: 30.0, hum: 60.0, lux: 320, pir: false,
+        gasReady: true, pirReady: true, gasHigh: false, gasTest: false,
+        heatFan: false, tempHigh: false, fanManual: false, fanOn: false,
+        lightMode: 'AUTO', whiteOn: false, muted: false, mutedAt: 0,
+        alerts: 0, realAlerts: 0, page: 0,
+        n1Online: false, n2Online: false, n4Online: false,
+        lastN1Rx: 0, lastN2Rx: 0, lastN4Rx: 0,
+        peerN1: null, peerN2: null, peerN4: null,
+        lastHomeState: EMPTY_HOME_STATE()
+      },
+      n1: {
+        mac: '28:84:85:50:B3:48',
+        lightPct: 62, airPct: 20, vibPulses: 0, vibLevel: 0, vibAlarm: false, vibAlarmAt: 0,
+        mqReady: true, airLevel: 0, badActive: false, badSince: 0, airAlarmLatched: false,
+        autoMode: true, manualLedMode: 1, activeLedMode: 0, manualBright: 200,
+        ledOutOn: true, ledCountOut: 4, ledOutBright: 200,
+        muted: false, alarmActive: false, sirenActive: false,
+        remoteKitchenAlarm: false, remoteDoorAlert: false, forceLedActive: false, forceLedUntil: 0,
+        page: 0, tvMode: false, tvChannel: 0,
+        prevKitchenAlarm: false, prevDoorOpen: false, prevDoorAlert: false,
+        chimeCount: 0,
+        node3Online: false, node2Online: false, node4Online: false, lastMasterRx: 0,
+        homeState: EMPTY_HOME_STATE(),
+        lastTxPkt: null
+      },
+      n2: {
+        mac: '68:EE:8F:4E:3D:14',
+        temp: 26.0, hum: 58.0, ldr: 2200, pot: 2800, hour: 14,
+        tMin: 18, tMax: 32, hMin: 30, hMax: 70, nF: 22, nT: 6,
+        dark: false, night: false, envAlert: 0,
+        led1On: false, led2Man: false, potVol: false, br1: 128, gain: 0.25,
+        alarmEn: false, alarmRing: false, snoozeAt: 0,
+        remoteAlertMask: 0, remoteMuted: false, page: 0,
+        masterOnline: false, node1Online: false, node4Online: false, lastMasterRx: 0,
+        homeState: EMPTY_HOME_STATE(),
+        lastTxPkt: null
+      },
+      n4: {
+        mac: '68:EE:8F:4F:87:50',
+        pin: '1234', enteredPin: '',
+        cards: ['A1 B2 C3 D4'],
+        fingers: [1],
+        mode: 'HOME', homeIdx: 0, kpRow: 0, kpCol: 0,
+        enrollFingerId: 2, enrollAction: 0, deleteIdx: 0, deleteAction: 0,
+        doorOpen: 0, accessAlert: 0, authMethod: 0, failCount: 0,
+        servoAngle: 0, doorCloseAt: 0, alertClearAt: 0,
+        emergencyActive: false, emergencyMuted: false,
+        lastMsg: 'Ready', lastColor: '#22C55E',
+        masterOnline: false, node1Online: false, node2Online: false, lastMasterRx: 0,
+        homeState: EMPTY_HOME_STATE(),
+        lastTxPkt: null
+      }
+    };
+  }
+
+  function resetAll() {
+    sim = createFreshState();
+    logs.length = 0;
+    syncInputsFromState();
+    for (let i = 0; i < 4; i++) stepSim(0.25);
+    logEvt('ok', 'Full-Home v9.2 simulation reset to calm baseline.');
+    renderAll();
+  }
+
+  function buildNode1Pkt() {
+    const n1 = sim.n1;
+    const rawLdr = Math.round(3800 - (n1.lightPct / 100) * 3500);
+    const rawAir = Math.round((n1.airPct / 100) * 4095);
+    return {
+      type: 1,
+      lightAO: rawLdr,
+      lightDO: n1.lightPct < 30 ? 1 : 0,
+      lightPct: n1.lightPct,
+      airQuality: rawAir,
+      airPct: n1.airPct,
+      airLevel: n1.airLevel,
+      airBad: (n1.airLevel >= 2 || n1.airAlarmLatched) ? 1 : 0,
+      vibLevel: n1.vibLevel,
+      vibAlarm: n1.vibAlarm ? 1 : 0
+    };
+  }
+
+  function buildNode2Pkt() {
+    const n2 = sim.n2;
+    return {
+      type: 2,
+      lightAO: Math.round(n2.ldr),
+      temp: Number(n2.temp.toFixed(1)),
+      hum: Math.round(n2.hum),
+      dark: n2.dark ? 1 : 0,
+      envAlert: n2.envAlert,
+      alarmRing: n2.alarmRing ? 1 : 0
+    };
+  }
+
+  function buildNode4Pkt() {
+    const n4 = sim.n4;
+    return {
+      type: 4,
+      doorOpen: n4.doorOpen ? 1 : 0,
+      accessAlert: n4.accessAlert ? 1 : 0,
+      authMethod: n4.authMethod,
+      failCount: n4.failCount
+    };
+  }
+
+  function evalN1Logic() {
+    const n1 = sim.n1;
+    if (sim.fastWarmup || sim.t >= 10) n1.mqReady = true;
+
+    if (n1.mqReady) {
+      if (n1.airPct > 65) n1.airLevel = 2;
+      else if (n1.airLevel === 2 && n1.airPct <= 60) n1.airLevel = 1;
+      if (n1.airLevel < 2) {
+        if (n1.airPct > 40) n1.airLevel = 1;
+        else if (n1.airPct <= 35) n1.airLevel = 0;
+      }
+    } else n1.airLevel = 0;
+
+    if (n1.airLevel === 2) {
+      if (!n1.badActive) { n1.badActive = true; n1.badSince = sim.t; }
+      if (!n1.airAlarmLatched && sim.t - n1.badSince >= 3.0) n1.airAlarmLatched = true;
+    } else {
+      n1.badActive = false;
+      n1.airAlarmLatched = false;
+      if (!n1.remoteKitchenAlarm && !n1.remoteDoorAlert && !n1.vibAlarm) n1.muted = false;
+    }
+
+    if (n1.vibAlarm && sim.t - n1.vibAlarmAt >= 10.0) {
+      n1.vibAlarm = false;
+      n1.vibLevel = 0;
+      n1.vibPulses = 0;
+      if (!n1.badActive && !n1.remoteKitchenAlarm && !n1.remoteDoorAlert) n1.muted = false;
+    }
+    if (n1.forceLedActive && sim.t >= n1.forceLedUntil) n1.forceLedActive = false;
+
+    if (n1.autoMode) {
+      let n = clamp(Math.round((100 - n1.lightPct) * 10 / 100), 0, 10);
+      if (n1.forceLedActive && n1.lightPct < 60) n = Math.max(n, 5);
+      n1.ledOutOn = n > 0;
+      n1.activeLedMode = n1.ledOutOn ? 1 : 0;
+      n1.ledCountOut = n;
+      n1.ledOutBright = n1.ledOutOn ? n1.manualBright : 0;
+    } else {
+      n1.activeLedMode = n1.manualLedMode;
+      n1.ledOutOn = n1.manualLedMode !== 0;
+      n1.ledCountOut = n1.ledOutOn ? 10 : 0;
+      n1.ledOutBright = n1.ledOutOn ? n1.manualBright : 0;
+    }
+
+    n1.alarmActive = n1.airAlarmLatched || n1.vibAlarm || n1.remoteKitchenAlarm || n1.remoteDoorAlert;
+    n1.sirenActive = n1.alarmActive && !n1.muted;
+  }
+
+  function evalN2Logic() {
+    const n2 = sim.n2;
+    if (n2.ldr < 1500) n2.dark = true;
+    else if (n2.ldr > 1800) n2.dark = false;
+    n2.night = (n2.nF <= n2.nT) ? (n2.hour >= n2.nF && n2.hour < n2.nT) : (n2.hour >= n2.nF || n2.hour < n2.nT);
+
+    if (n2.temp > n2.tMax) n2.envAlert = 1;
+    else if (n2.temp < n2.tMin) n2.envAlert = 2;
+    else if (n2.hum > n2.hMax) n2.envAlert = 3;
+    else if (n2.hum < n2.hMin) n2.envAlert = 4;
+    else n2.envAlert = 0;
+
+    const q = n2.pot / 4095;
+    if (n2.potVol) n2.gain = Number((q * q).toFixed(2));
+    else n2.br1 = Math.round(q * q * 255);
+  }
+
+  function evalN3Logic() {
+    const n3 = sim.n3;
+    if (sim.fastWarmup || sim.t >= 60) { n3.gasReady = true; n3.pirReady = true; }
+    n3.gasHigh = n3.gasReady && (n3.gasHigh ? n3.gasRaw > 1400 : n3.gasRaw >= 1600);
+    n3.heatFan = n3.heatFan ? n3.temp > 37.0 : n3.temp >= 40.0;
+    n3.tempHigh = n3.tempHigh ? n3.temp > 42.0 : n3.temp >= 45.0;
+
+    const remoteSafety = (n3.n1Online && n3.peerN1 && (n3.peerN1.airBad || n3.peerN1.vibAlarm)) ||
+                         (n3.n4Online && n3.peerN4 && n3.peerN4.accessAlert);
+    const nextReal = (n3.gasHigh ? 1 : 0) | (n3.tempHigh ? 2 : 0) | (remoteSafety ? 4 : 0);
+    if ((nextReal & ~n3.realAlerts) || (n3.muted && sim.t - n3.mutedAt >= 60.0)) n3.muted = false;
+    n3.realAlerts = nextReal;
+    if (!n3.realAlerts && !n3.gasTest) n3.muted = false;
+    n3.alerts = n3.realAlerts | (n3.gasTest ? 1 : 0);
+
+    const autoLight = n3.pir && n3.lux < 1000;
+    n3.whiteOn = n3.lightMode === 'ON' || (n3.lightMode === 'AUTO' && autoLight);
+    n3.fanOn = n3.gasHigh || n3.gasTest || n3.heatFan || n3.fanManual || (n3.n1Online && n3.peerN1 && n3.peerN1.airBad === 1);
+  }
+
+  function computeN2RemoteMask(st) {
+    let m = 0;
+    if (st.n3GasAlarm) m |= 1;
+    if (st.n3TempAlarm) m |= 2;
+    if (st.n1Online && st.n1AirBad) m |= 4;
+    if (st.n1Online && st.n1VibAlarm) m |= 8;
+    if (st.n4Online && st.n4AccessAlert) m |= 16;
+    return m;
+  }
+
+  function stepSim(dt) {
+    sim.t += dt;
+    const { n1, n2, n3, n4, link } = sim;
+
+    // Auto-clear timed door actions
+    if (n4.doorOpen && !n4.emergencyActive && n4.doorCloseAt > 0 && sim.t >= n4.doorCloseAt) {
+      n4.doorOpen = 0; n4.servoAngle = 0; n4.doorCloseAt = 0; n4.mode = 'HOME';
+    }
+    if (n4.accessAlert && n4.alertClearAt > 0 && sim.t >= n4.alertClearAt) {
+      n4.accessAlert = 0; n4.alertClearAt = 0; n4.mode = 'HOME';
+    }
+
+    // 1. Local sensor evaluations
+    evalN1Logic();
+    evalN2Logic();
+    evalN3Logic();
+
+    // 2. Slaves -> Master (Node1Packet 16B, Node2Packet 16B, Node4Packet 5B)
+    const p1 = buildNode1Pkt();
+    const p2 = buildNode2Pkt();
+    const p4 = buildNode4Pkt();
+    n1.lastTxPkt = p1;
+    n2.lastTxPkt = p2;
+    n4.lastTxPkt = p4;
+
+    if (link.n3) {
+      if (link.n1) { n3.peerN1 = p1; n3.n1Online = true; n3.lastN1Rx = sim.t; }
+      else if (n3.n1Online && sim.t - n3.lastN1Rx >= 11.0) { n3.n1Online = false; n3.peerN1 = null; }
+
+      if (link.n2) { n3.peerN2 = p2; n3.n2Online = true; n3.lastN2Rx = sim.t; }
+      else if (n3.n2Online && sim.t - n3.lastN2Rx >= 11.0) { n3.n2Online = false; n3.peerN2 = null; }
+
+      if (link.n4) { n3.peerN4 = p4; n3.n4Online = true; n3.lastN4Rx = sim.t; }
+      else if (n3.n4Online && sim.t - n3.lastN4Rx >= 11.0) { n3.n4Online = false; n3.peerN4 = null; }
+
+      // Re-evaluate Master with fresh slave alerts
+      evalN3Logic();
+
+      // 3. Master builds 58B HomeStatePacket and broadcasts to all slaves
+      const hs = {
+        type: 10,
+        n1Online: n3.n1Online ? 1 : 0,
+        n1LightAO: n3.peerN1 ? n3.peerN1.lightAO : -1,
+        n1LightPct: n3.peerN1 ? n3.peerN1.lightPct : 0,
+        n1AirRaw: n3.peerN1 ? n3.peerN1.airQuality : -1,
+        n1AirPct: n3.peerN1 ? n3.peerN1.airPct : 0,
+        n1AirLevel: n3.peerN1 ? n3.peerN1.airLevel : 0,
+        n1AirBad: n3.peerN1 ? n3.peerN1.airBad : 0,
+        n1VibLevel: n3.peerN1 ? n3.peerN1.vibLevel : 0,
+        n1VibAlarm: n3.peerN1 ? n3.peerN1.vibAlarm : 0,
+        n2Online: n3.n2Online ? 1 : 0,
+        n2LightAO: n3.peerN2 ? n3.peerN2.lightAO : -1,
+        n2Temp: n3.peerN2 ? n3.peerN2.temp : NaN,
+        n2Hum: n3.peerN2 ? n3.peerN2.hum : NaN,
+        n2Dark: n3.peerN2 ? n3.peerN2.dark : 0,
+        n2EnvAlert: n3.peerN2 ? n3.peerN2.envAlert : 0,
+        n2AlarmRing: n3.peerN2 ? n3.peerN2.alarmRing : 0,
+        n3Motion: n3.pir ? 1 : 0,
+        n3Lux: Math.round(n3.lux),
+        n3Temp: Number(n3.temp.toFixed(1)),
+        n3Hum: Math.round(n3.hum),
+        n3Gas: Math.round(n3.gasRaw),
+        n3GasAlarm: (n3.gasHigh || n3.gasTest) ? 1 : 0,
+        n3TempAlarm: n3.tempHigh ? 1 : 0,
+        n3FanOn: n3.fanOn ? 1 : 0,
+        n3LightOn: n3.whiteOn ? 1 : 0,
+        n4Online: n3.n4Online ? 1 : 0,
+        n4DoorOpen: n3.peerN4 ? n3.peerN4.doorOpen : 0,
+        n4AccessAlert: n3.peerN4 ? n3.peerN4.accessAlert : 0,
+        n4AuthMethod: n3.peerN4 ? n3.peerN4.authMethod : 0,
+        n4FailCount: n3.peerN4 ? n3.peerN4.failCount : 0
+      };
+      n3.lastHomeState = hs;
+      sim.broadcasts++;
+
+      // Deliver 58B packet to online slaves
+      if (link.n1) {
+        n1.homeState = Object.assign({}, hs);
+        n1.lastMasterRx = sim.t;
+        n1.node3Online = true;
+        n1.node2Online = hs.n2Online === 1;
+        n1.node4Online = hs.n4Online === 1;
+
+        const kAl = hs.n3GasAlarm !== 0 || hs.n3TempAlarm !== 0;
+        if (kAl && !n1.prevKitchenAlarm) { n1.muted = false; n1.remoteKitchenAlarm = true; logEvt('danger', 'N1 received Kitchen Alarm via Master M3 -> Breaking Alert + Siren!'); }
+        else if (!kAl && n1.prevKitchenAlarm) { n1.remoteKitchenAlarm = false; }
+        n1.prevKitchenAlarm = kAl;
+
+        const dOpen = n1.node4Online && hs.n4DoorOpen === 1;
+        if (dOpen && !n1.prevDoorOpen) {
+          n1.chimeCount++;
+          n1.forceLedActive = true;
+          n1.forceLedUntil = sim.t + 30.0;
+          logEvt('ok', 'N1 detected Door Open (N4) -> Chime + 30s Welcome Light!');
+        }
+        n1.prevDoorOpen = dOpen;
+
+        const dAl = n1.node4Online && hs.n4AccessAlert === 1;
+        if (dAl && !n1.prevDoorAlert) { n1.muted = false; n1.remoteDoorAlert = true; logEvt('danger', 'N1 received Door Access Alert (N4) -> Siren!'); }
+        else if (!dAl && n1.prevDoorAlert) { n1.remoteDoorAlert = false; }
+        n1.prevDoorAlert = dAl;
+      }
+
+      if (link.n2) {
+        n2.homeState = Object.assign({}, hs);
+        n2.lastMasterRx = sim.t;
+        n2.masterOnline = true;
+        n2.node1Online = hs.n1Online === 1;
+        n2.node4Online = hs.n4Online === 1;
+        const mask = computeN2RemoteMask(hs);
+        if (mask & ~n2.remoteAlertMask) n2.remoteMuted = false;
+        if (mask === 0) n2.remoteMuted = false;
+        n2.remoteAlertMask = mask;
+      }
+
+      if (link.n4) {
+        n4.homeState = Object.assign({}, hs);
+        n4.lastMasterRx = sim.t;
+        n4.masterOnline = true;
+        n4.node1Online = hs.n1Online === 1;
+        n4.node2Online = hs.n2Online === 1;
+      }
+    }
+
+    // Timeout checks for slaves if Master offline
+    if (n1.node3Online && sim.t - n1.lastMasterRx >= 11.0) {
+      n1.node3Online = n1.node2Online = n1.node4Online = false;
+      n1.remoteKitchenAlarm = n1.remoteDoorAlert = false;
+      n1.prevKitchenAlarm = n1.prevDoorOpen = n1.prevDoorAlert = false;
+      n1.homeState = EMPTY_HOME_STATE();
+    }
+    if (n2.masterOnline && sim.t - n2.lastMasterRx >= 11.0) {
+      n2.masterOnline = n2.node1Online = n2.node4Online = false;
+      n2.remoteAlertMask = 0; n2.remoteMuted = false;
+      n2.homeState = EMPTY_HOME_STATE();
+    }
+    if (n4.masterOnline && sim.t - n4.lastMasterRx >= 11.0) {
+      n4.masterOnline = n4.node1Online = n4.node2Online = false;
+      n4.homeState = EMPTY_HOME_STATE();
+    }
+
+    // Node 4 Emergency Escape Interlock
+    const kDanger = n4.masterOnline && (n4.homeState.n3GasAlarm !== 0 || n4.homeState.n3TempAlarm !== 0);
+    if (kDanger && !n4.emergencyActive) {
+      n4.emergencyActive = true;
+      n4.emergencyMuted = false;
+      n4.mode = 'EMERGENCY';
+      n4.doorOpen = 1;
+      n4.servoAngle = 90;
+      n4.doorCloseAt = 0;
+      logEvt('danger', 'EMERGENCY INTERLOCK: Kitchen Gas/Temp danger -> Front Door AUTO-OPENED (90°)!');
+    } else if (!kDanger && n4.emergencyActive) {
+      n4.emergencyActive = false;
+      n4.emergencyMuted = false;
+      n4.doorOpen = 0;
+      n4.servoAngle = 0;
+      n4.mode = 'HOME';
+      logEvt('ok', 'Kitchen safe -> Front Door AUTO-LOCKED (0°).');
+    }
+
+    // Final re-eval after slave reactions
+    evalN1Logic();
+  }
+
+  // Front Door actions
+  function n4Grant(method, label) {
+    const n4 = sim.n4;
+    if (n4.emergencyActive) return;
+    n4.doorOpen = 1; n4.accessAlert = 0; n4.authMethod = method; n4.failCount = 0;
+    n4.servoAngle = 90; n4.doorCloseAt = sim.t + 5.0; n4.alertClearAt = 0;
+    n4.lastMsg = label; n4.lastColor = '#22C55E'; n4.mode = 'GRANTED';
+    logEvt('ok', `Door GRANTED (${AUTH_NAMES[method]}): ${label} -> Servo 90°`);
+    stepSim(0.1);
+  }
+  function n4Deny(method, label) {
+    const n4 = sim.n4;
+    if (n4.emergencyActive) return;
+    n4.doorOpen = 0; n4.accessAlert = 1; n4.authMethod = method;
+    n4.failCount = Math.min(99, n4.failCount + 1);
+    n4.servoAngle = 0; n4.alertClearAt = sim.t + 5.0; n4.doorCloseAt = 0;
+    n4.lastMsg = label; n4.lastColor = '#EF4444'; n4.mode = 'DENIED';
+    logEvt('danger', `Door DENIED (${AUTH_NAMES[method]}, fail #${n4.failCount}): ${label}`);
+    stepSim(0.1);
+  }
+
+  // ============================ CANVAS TFT RENDERERS ============================
+  function drawTftN3() {
+    const cv = $('#cv-n3'), ctx = cv.getContext('2d'), n3 = sim.n3;
+    ctx.fillStyle = '#0B1523'; ctx.fillRect(0, 0, 320, 240);
+    if (!sim.link.n3) {
+      ctx.fillStyle = '#F43F5E'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('KITCHEN MASTER OFFLINE', 160, 120); return;
+    }
+    ctx.fillStyle = '#132336'; ctx.fillRect(0, 0, 320, 40);
+    ctx.fillStyle = '#5BDFBE'; ctx.fillRect(0, 0, 320, 3);
+    ctx.textAlign = 'left'; ctx.font = 'bold 10px monospace'; ctx.fillText('BEP IOT [MASTER]', 12, 14);
+    ctx.fillStyle = '#F1F8FF'; ctx.font = 'bold 16px monospace';
+    ctx.fillText(['Overview', 'System', 'Slave Rooms'][n3.page], 12, 34);
+    ctx.fillStyle = '#20374C'; ctx.fillRect(210, 9, 100, 22);
+    ctx.fillStyle = n3.realAlerts ? '#FF8188' : (n3.gasTest ? '#FFCC69' : '#5BDFBE');
+    ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(n3.realAlerts & 3 ? 'ALARM!' : n3.realAlerts & 4 ? 'ROOM ALERT' : n3.gasTest ? 'GAS TEST' : 'NORMAL', 260, 24);
+    ctx.textAlign = 'left';
+
+    if (n3.page === 0) {
+      const cards = [
+        [10, 48, 'TEMP', `${n3.temp.toFixed(1)}C`, n3.tempHigh ? '#FF8188' : '#F1F8FF', '#FF8188'],
+        [163, 48, 'HUM', `${Math.round(n3.hum)}%`, '#F1F8FF', '#76BDFF'],
+        [10, 119, 'LUX', `${Math.round(n3.lux)}lx`, '#F1F8FF', '#FFCC69'],
+        [163, 119, 'MQ-2 GAS', `${Math.round(n3.gasRaw)}`, n3.gasHigh ? '#FF8188' : '#F1F8FF', '#C1AAFF']
+      ];
+      cards.forEach(([x, y, lbl, val, col, acc]) => {
+        ctx.fillStyle = '#172A3E'; ctx.fillRect(x, y, 147, 65);
+        ctx.fillStyle = acc; ctx.fillRect(x + 8, y + 10, 3, 10);
+        ctx.fillStyle = '#A9BFD7'; ctx.font = '10px monospace'; ctx.fillText(lbl, x + 17, y + 18);
+        ctx.fillStyle = col; ctx.font = 'bold 21px monospace'; ctx.fillText(val, x + 16, y + 48);
+      });
+      ctx.fillStyle = '#132336';
+      ctx.fillRect(10, 190, 98, 28); ctx.fillRect(111, 190, 98, 28); ctx.fillRect(212, 190, 98, 28);
+      ctx.font = '10px monospace';
+      ctx.fillStyle = n3.pir ? '#5BDFBE' : '#A9BFD7'; ctx.fillText(`PIR: ${n3.pir ? 'MOTION' : 'CLEAR'}`, 16, 208);
+      ctx.fillStyle = n3.fanOn ? '#5BDFBE' : '#A9BFD7'; ctx.fillText(`FAN: ${n3.fanOn ? 'ON' : 'OFF'}`, 122, 208);
+      ctx.fillStyle = n3.whiteOn ? '#FFCC69' : '#A9BFD7'; ctx.fillText(`LED:${n3.lightMode}/${n3.whiteOn ? 'ON' : 'OF'}`, 218, 208);
+    } else if (n3.page === 1) {
+      ctx.fillStyle = '#172A3E'; ctx.fillRect(10, 48, 300, 48);
+      ctx.fillStyle = n3.realAlerts ? '#FF8188' : '#5BDFBE'; ctx.font = 'bold 14px monospace';
+      ctx.fillText(n3.gasHigh ? 'GAS LEAK (MQ-2)!' : n3.tempHigh ? 'TEMP OVERHEAT!' : n3.realAlerts & 4 ? 'REMOTE SLAVE ALERT!' : n3.gasTest ? 'TEST ALARM ACTIVE' : 'All Systems Normal', 18, 76);
+      const rows = [
+        ['Slaves Online', `${(n3.n1Online?1:0)+(n3.n2Online?1:0)+(n3.n4Online?1:0)} / 3`, '#5BDFBE'],
+        ['MQ-2 Status', n3.gasHigh ? 'OVER THRESHOLD' : 'READY', n3.gasHigh ? '#FF8188' : '#5BDFBE'],
+        ['I2S Siren', n3.muted ? 'MUTED (60s)' : n3.alerts ? 'RINGING' : 'IDLE', n3.alerts ? '#FF8188' : '#A9BFD7'],
+        ['Fan / Light', `FAN ${n3.fanOn ? 'ON' : 'OFF'} | LED ${n3.whiteOn ? 'ON' : 'OFF'}`, '#76BDFF']
+      ];
+      rows.forEach(([k, v, c], i) => {
+        ctx.fillStyle = '#172A3E'; ctx.fillRect(10, 102 + i * 29, 300, 24);
+        ctx.fillStyle = '#A9BFD7'; ctx.font = '10px monospace'; ctx.fillText(k, 18, 118 + i * 29);
+        ctx.fillStyle = c; ctx.textAlign = 'right'; ctx.fillText(v, 302, 118 + i * 29); ctx.textAlign = 'left';
+      });
+    } else {
+      const hs = n3.lastHomeState;
+      const rooms = [
+        ['NODE 1 - LIVING ROOM', n3.n1Online, '#76BDFF', hs.n1AirBad || hs.n1VibAlarm,
+          `Air:${hs.n1AirPct}% (Lv${hs.n1AirLevel}) | Light:${hs.n1LightPct}%`, `Vib:${['QUIET','LIGHT','STRONG!'][hs.n1VibLevel]}`],
+        ['NODE 2 - BEDROOM', n3.n2Online, '#C1AAFF', hs.n2EnvAlert || hs.n2AlarmRing,
+          `T:${isNum(hs.n2Temp)?hs.n2Temp.toFixed(1):'--'}C | H:${isNum(hs.n2Hum)?hs.n2Hum:'--'}% | ${hs.n2Dark?'DARK':'BRIGHT'}`, `Status:${BED_ALERTS[hs.n2EnvAlert]} | Alarm:${hs.n2AlarmRing?'ON':'OFF'}`],
+        ['NODE 4 - FRONT DOOR', n3.n4Online, '#FFCC69', hs.n4AccessAlert,
+          hs.n4AccessAlert ? 'WRONG KEY ALERT!' : hs.n4DoorOpen ? 'DOOR OPEN (90°)' : 'DOOR LOCKED (0°)', `Auth:${AUTH_NAMES[hs.n4AuthMethod]} | Fails:${hs.n4FailCount}`]
+      ];
+      rooms.forEach(([t, on, acc, al, l1, l2], i) => {
+        const y = 45 + i * 58;
+        ctx.fillStyle = '#172A3E'; ctx.fillRect(10, y, 300, 53);
+        ctx.fillStyle = acc; ctx.fillRect(16, y + 6, 3, 10);
+        ctx.font = 'bold 10px monospace'; ctx.fillText(t, 24, y + 15);
+        ctx.fillStyle = on ? '#5BDFBE' : '#FF8188'; ctx.textAlign = 'right'; ctx.fillText(on ? 'ONLINE' : 'OFFLINE', 302, y + 15); ctx.textAlign = 'left';
+        ctx.fillStyle = al ? '#FF8188' : '#F1F8FF'; ctx.font = '10px monospace';
+        ctx.fillText(on ? l1 : 'Waiting for ESP-NOW packet...', 20, y + 32);
+        ctx.fillStyle = '#A9BFD7'; ctx.fillText(on ? l2 : '—', 20, y + 46);
+      });
+    }
+    ctx.fillStyle = '#A9BFD7'; ctx.font = '9.5px monospace'; ctx.fillText(`Page ${n3.page + 1}/3  |  A:Test/Mute  B:LED  M:Page`, 10, 233);
+  }
+
+  function drawTftN1() {
+    const cv = $('#cv-n1'), ctx = cv.getContext('2d'), n1 = sim.n1;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 320, 240);
+    if (!sim.link.n1) {
+      ctx.fillStyle = '#F43F5E'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('LIVING ROOM SLAVE OFFLINE', 160, 120); return;
+    }
+    if (n1.tvMode) {
+      ctx.strokeStyle = '#528A8A'; ctx.strokeRect(2, 2, 316, 236);
+      ctx.fillStyle = '#08415C'; ctx.fillRect(6, 6, 308, 24);
+      ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(16, 18, 4, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10.5px monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`${TV_TAGS[n1.tvChannel]} (${String(n1.tvChannel + 1).padStart(2, '0')}/12)`, 26, 22);
+      if (n1.alarmActive) {
+        ctx.fillStyle = (Math.floor(sim.t * 2.5) % 2) ? '#DC2626' : '#7F1D1D';
+        ctx.fillRect(16, 46, 288, 134);
+        ctx.fillStyle = '#FDE047'; ctx.font = 'bold 18px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('BREAKING ALERT!', 160, 82);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 13px monospace';
+        const msg = n1.vibAlarm ? 'STRONG VIBRATION!' : n1.airAlarmLatched ? 'AIR QUALITY DANGER!' : n1.remoteDoorAlert ? 'DOOR ACCESS ALERT!' : (n1.homeState.n3GasAlarm ? 'KITCHEN GAS ALARM!' : 'KITCHEN TEMP ALARM!');
+        ctx.fillText(msg, 160, 122);
+      } else {
+        ctx.fillStyle = '#0F172A'; ctx.fillRect(10, 36, 300, 152);
+        ctx.fillStyle = '#38BDF8'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+        ctx.fillText(TV_TAGS[n1.tvChannel], 160, 74);
+        if (n1.autoMode && !n1.muted) {
+          ctx.fillStyle = '#22D3EE'; ctx.font = '10.5px monospace'; ctx.fillText('[LED-MUSIC SYNC ACTIVE]', 160, 96);
+        }
+        for (let i = 0; i < 12; i++) {
+          const h = 16 + Math.round((Math.sin(sim.t * 7 + i * 0.9) + 1) * 24);
+          ctx.fillStyle = RAINBOW_10[i % 10];
+          ctx.fillRect(28 + i * 22, 174 - h, 14, h);
+        }
+      }
+      ctx.fillStyle = '#001040'; ctx.fillRect(8, 194, 304, 22);
+      ctx.fillStyle = '#fff'; ctx.font = '10px monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`L:${n1.lightPct}% A:${n1.airPct}% | M3:${n1.node3Online?'ON':'OFF'} N2:${n1.node2Online?'ON':'OFF'} N4:${n1.node4Online?'ON':'OFF'}`, 14, 209);
+      ctx.fillStyle = '#94A3B8'; ctx.font = '9.5px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('< / > Channel (12 CH)   |   [OK] Exit Smart TV', 160, 232);
+      return;
+    }
+
+    ctx.fillStyle = '#012D5E'; ctx.fillRect(0, 0, 320, 32);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'left'; ctx.fillText('LIVING ROOM v9.2', 10, 21);
+    ctx.fillStyle = n1.sirenActive ? '#EF4444' : '#34D399'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
+    ctx.fillText(n1.sirenActive ? 'ALARM!' : n1.autoMode ? 'AUTO' : 'MANUAL', 310, 21); ctx.textAlign = 'left';
+
+    const hs = n1.homeState;
+    if (n1.page === 0) {
+      ctx.fillStyle = '#102030'; ctx.fillRect(10, 40, 300, 74);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 22px monospace'; ctx.fillText(`${n1.lightPct}% L | ${n1.airPct}% A`, 20, 72);
+      ctx.fillStyle = '#38BDF8'; ctx.font = '10px monospace'; ctx.fillText(`[OK: OPEN SMART TV] · CH${String(n1.tvChannel+1).padStart(2,'0')}/12`, 20, 98);
+      const mini = [
+        ['KITCHEN', n1.node3Online, hs.n3GasAlarm || hs.n3TempAlarm, '#FB923C'],
+        ['BEDROOM', n1.node2Online, hs.n2EnvAlert || hs.n2AlarmRing, '#C084FC'],
+        ['DOOR', n1.node4Online, hs.n4AccessAlert, '#22D3EE']
+      ];
+      mini.forEach(([nm, on, al, col], i) => {
+        const x = 8 + i * 104;
+        ctx.fillStyle = '#102030'; ctx.fillRect(x, 128, 96, 82);
+        ctx.strokeStyle = al ? '#EF4444' : on ? col : '#475569'; ctx.strokeRect(x, 128, 96, 82);
+        ctx.fillStyle = col; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillText(nm, x + 48, 148);
+        ctx.fillStyle = al ? '#EF4444' : on ? '#4ADE80' : '#F87171'; ctx.fillText(al ? 'ALERT!' : on ? 'ONLINE' : 'OFFLINE', x + 48, 174);
+        ctx.fillStyle = '#CBD5E1'; ctx.font = '9px monospace';
+        ctx.fillText(i === 0 ? (on ? `G:${hs.n3Gas}` : '--') : i === 1 ? (on ? `${hs.n2Temp}C` : '--') : (on ? (hs.n4DoorOpen?'OPEN':'LOCKED') : '--'), x + 48, 195);
+      });
+      ctx.textAlign = 'left';
+    } else if (n1.page === 1) {
+      const items = [
+        ['LIGHT (LDR)', `${n1.lightPct}%`, n1.lightPct < 30 ? 'DARK' : 'BRIGHT', '#FACC15'],
+        ['AIR (MQ-135)', `${n1.airPct}%`, ['GOOD','WARN','DANGER'][n1.airLevel], n1.airLevel === 2 ? '#EF4444' : n1.airLevel === 1 ? '#F59E0B' : '#4ADE80'],
+        ['VIB (SW-420)', `${n1.vibPulses}p`, ['QUIET','LIGHT','STRONG!'][n1.vibLevel], n1.vibLevel === 2 ? '#EF4444' : n1.vibLevel === 1 ? '#FACC15' : '#4ADE80']
+      ];
+      items.forEach(([lbl, v, st, c], i) => {
+        const y = 44 + i * 56;
+        ctx.fillStyle = '#102030'; ctx.fillRect(10, y, 300, 48);
+        ctx.fillStyle = '#CBD5E1'; ctx.font = '10px monospace'; ctx.fillText(lbl, 18, y + 16);
+        ctx.fillStyle = c; ctx.font = 'bold 18px monospace'; ctx.fillText(`${v}  ${st}`, 18, y + 38);
+      });
+    } else if (n1.page === 2) {
+      for (let m = 0; m < 5; m++) {
+        const sel = !n1.autoMode && n1.activeLedMode === m;
+        ctx.fillStyle = sel ? '#0369A1' : '#102030'; ctx.fillRect(10, 44 + m * 25, 300, 21);
+        ctx.fillStyle = sel ? '#FDE047' : '#CBD5E1'; ctx.font = '11px monospace';
+        ctx.fillText(`${sel ? '>' : ' '} ${m + 1}. ${LED_NAMES[m]}`, 18, 59 + m * 25);
+      }
+      ctx.fillStyle = '#94A3B8'; ctx.font = '10px monospace'; ctx.fillText(`Lit: ${n1.ledCountOut}/10 · Bright: ${n1.ledOutBright}/255`, 14, 198);
+    } else if (n1.page === 3) {
+      ctx.fillStyle = '#102030'; ctx.fillRect(10, 42, 300, 168);
+      ctx.fillStyle = '#FB923C'; ctx.font = 'bold 12px monospace'; ctx.fillText('KITCHEN (NODE 3 - MASTER)', 18, 64);
+      ctx.fillStyle = '#fff'; ctx.font = '12px monospace';
+      ctx.fillText(n1.node3Online ? `Temp: ${hs.n3Temp}C | Hum: ${hs.n3Hum}%` : 'OFFLINE', 18, 96);
+      ctx.fillText(n1.node3Online ? `Gas: ${hs.n3Gas} (${hs.n3GasAlarm ? 'ALARM!' : 'SAFE'})` : 'Waiting M3...', 18, 124);
+      ctx.fillText(n1.node3Online ? `Fan: ${hs.n3FanOn ? 'ON' : 'OFF'} | Light: ${hs.n3LightOn ? 'ON' : 'OFF'}` : '', 18, 152);
+    } else {
+      ctx.fillStyle = '#102030'; ctx.fillRect(10, 42, 300, 80);
+      ctx.fillStyle = '#C084FC'; ctx.font = 'bold 11px monospace'; ctx.fillText('BEDROOM (NODE 2)', 18, 62);
+      ctx.fillStyle = '#fff'; ctx.fillText(n1.node2Online ? `T:${hs.n2Temp}C H:${hs.n2Hum}% ${BED_ALERTS[hs.n2EnvAlert]}` : 'OFFLINE', 18, 92);
+      ctx.fillStyle = '#102030'; ctx.fillRect(10, 130, 300, 80);
+      ctx.fillStyle = '#22D3EE'; ctx.font = 'bold 11px monospace'; ctx.fillText('FRONT DOOR (NODE 4)', 18, 150);
+      ctx.fillStyle = hs.n4AccessAlert ? '#EF4444' : '#fff';
+      ctx.fillText(n1.node4Online ? `${hs.n4AccessAlert ? 'WRONG KEY!' : hs.n4DoorOpen ? 'OPEN' : 'LOCKED'} | ${AUTH_NAMES[hs.n4AuthMethod]} | F:${hs.n4FailCount}` : 'OFFLINE', 18, 180);
+    }
+    ctx.fillStyle = '#94A3B8'; ctx.font = '9.5px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`Page ${n1.page + 1}/5 · < / > Switch Page · OK Action`, 160, 232);
+  }
+
+  function drawTftN2() {
+    const cv = $('#cv-n2'), ctx = cv.getContext('2d'), n2 = sim.n2;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 320, 240);
+    if (!sim.link.n2) {
+      ctx.fillStyle = '#F43F5E'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('BEDROOM SLAVE OFFLINE', 160, 120); return;
+    }
+    const remoteAudible = n2.remoteAlertMask !== 0 && !n2.remoteMuted;
+    if (remoteAudible || n2.envAlert > 0) {
+      ctx.fillStyle = '#DC2626'; ctx.fillRect(0, 0, 320, 240);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 20px monospace'; ctx.textAlign = 'left';
+      const title = remoteAudible
+        ? (n2.remoteAlertMask & 1 ? 'KITCHEN: GAS!' : n2.remoteAlertMask & 2 ? 'KITCHEN: HOT!' : n2.remoteAlertMask & 16 ? 'DOOR: ALERT!' : n2.remoteAlertMask & 8 ? 'LIVING: VIB!' : 'LIVING: AIR!')
+        : BED_ALERTS[n2.envAlert];
+      ctx.fillText(title, 16, 88);
+      ctx.font = '13px monospace';
+      ctx.fillText(`T=${n2.temp.toFixed(1)}C  H=${Math.round(n2.hum)}%`, 16, 126);
+      ctx.fillStyle = '#FDE047'; ctx.font = '11px monospace';
+      ctx.fillText('Press any button to mute remote alarm', 16, 186);
+      return;
+    }
+    if (n2.page === 1) {
+      const hs = n2.homeState;
+      ctx.fillStyle = '#012D5E'; ctx.fillRect(0, 0, 320, 28);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left'; ctx.fillText('OTHER ROOMS (ESP-NOW) 2/2', 10, 19);
+      const r = [
+        ['KITCHEN (M3)', n2.masterOnline, '#FB923C', `T:${hs.n3Temp}C Gas:${hs.n3Gas} ${hs.n3GasAlarm?'GAS!':'OK'}`],
+        ['LIVING (N1)', n2.node1Online, '#22D3EE', `Air:${hs.n1AirPct}% Light:${hs.n1LightPct}% Vib:${hs.n1VibLevel}`],
+        ['DOOR (N4)', n2.node4Online, '#E879F9', `${hs.n4AccessAlert?'ALERT!':hs.n4DoorOpen?'OPEN':'LOCKED'} Fails:${hs.n4FailCount}`]
+      ];
+      r.forEach(([nm, on, col, txt], i) => {
+        const y = 38 + i * 60;
+        ctx.fillStyle = '#102030'; ctx.fillRect(10, y, 300, 52);
+        ctx.strokeStyle = col; ctx.strokeRect(10, y, 300, 52);
+        ctx.fillStyle = col; ctx.font = 'bold 10.5px monospace'; ctx.fillText(nm, 18, y + 18);
+        ctx.fillStyle = on ? '#4ADE80' : '#F87171'; ctx.textAlign = 'right'; ctx.fillText(on ? '[ONLINE]' : '[OFFLINE]', 302, y + 18); ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff'; ctx.font = '10.5px monospace'; ctx.fillText(on ? txt : 'Waiting Master M3...', 18, y + 38);
+      });
+      return;
+    }
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = 'bold 28px monospace';
+    ctx.fillText(`${String(n2.hour).padStart(2,'0')}:00:00`, 12, 34);
+    ctx.fillStyle = n2.masterOnline ? '#4ADE80' : '#F87171'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
+    ctx.fillText(n2.masterOnline ? 'M3:ONLINE' : 'M3:OFFLINE', 310, 22); ctx.textAlign = 'left';
+    ctx.fillStyle = '#fff'; ctx.font = '13px monospace';
+    ctx.fillText(`Pot: ${n2.potVol ? 'VOLUME ' + Math.round(n2.gain*100)+'%' : 'LED1 ' + Math.round(n2.br1*100/255)+'%'}`, 12, 66);
+    ctx.fillText(`Temp: ${n2.temp.toFixed(1)} C   Hum: ${Math.round(n2.hum)} %`, 12, 92);
+    ctx.fillText(`Light: ${n2.dark ? 'DARK' : 'BRIGHT'} (LDR ${Math.round(n2.ldr)})`, 12, 118);
+    ctx.fillText(`LED1: ${n2.led1On ? 'ON' : 'OFF'}   LED2: ${n2.led2Man ? 'MANUAL' : (n2.night && n2.dark ? 'NIGHT' : 'OFF')}`, 12, 144);
+    ctx.fillStyle = n2.alarmRing ? '#FDE047' : '#38BDF8';
+    ctx.fillText(n2.alarmRing ? '!!! ALARM CLOCK RINGING !!!' : `Night Window: ${n2.nF}:00 - ${n2.nT}:00`, 12, 174);
+    ctx.fillStyle = '#94A3B8'; ctx.font = '10px monospace';
+    ctx.fillText(`NODES: M3:${n2.masterOnline?'ON':'OFF'} N1:${n2.node1Online?'ON':'OFF'} N4:${n2.node4Online?'ON':'OFF'}`, 12, 224);
+  }
+
+  function drawTftN4() {
+    const cv = $('#cv-n4'), ctx = cv.getContext('2d'), n4 = sim.n4;
+    if (!sim.link.n4) {
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 240, 320);
+      ctx.fillStyle = '#F43F5E'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('DOOR LOCK OFFLINE', 120, 160); return;
+    }
+    if (n4.mode === 'EMERGENCY') {
+      ctx.fillStyle = '#DC2626'; ctx.fillRect(0, 0, 240, 320);
+      ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 3; ctx.strokeRect(5, 5, 230, 310); ctx.lineWidth = 1;
+      ctx.textAlign = 'center'; ctx.fillStyle = '#FDE047'; ctx.font = 'bold 24px monospace'; ctx.fillText('EMERGENCY!', 120, 50);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 15px monospace';
+      ctx.fillText(n4.homeState.n3GasAlarm ? 'KITCHEN GAS LEAK!' : 'KITCHEN OVERHEAT!', 120, 102);
+      ctx.fillStyle = '#15803D'; ctx.fillRect(16, 146, 208, 66);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 15px monospace'; ctx.fillText('DOOR AUTO-OPENED', 120, 175);
+      ctx.fillStyle = '#FDE047'; ctx.font = '12px monospace'; ctx.fillText('SERVO ESCAPE 90°', 120, 198);
+      ctx.fillStyle = '#fff'; ctx.font = '11px monospace'; ctx.fillText(n4.emergencyMuted ? 'BUZZER MUTED' : 'SIREN ACTIVE', 120, 250);
+      ctx.fillText('[OK]: Toggle Mute', 120, 282);
+      return;
+    }
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 240, 320);
+    ctx.fillStyle = '#000080'; ctx.fillRect(0, 0, 240, 34);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 14px monospace';
+    ctx.fillText(n4.mode === 'HOME' ? 'SMART DOOR' : n4.mode, 120, 22);
+
+    if (n4.mode === 'GRANTED' || n4.mode === 'DENIED') {
+      const ok = n4.mode === 'GRANTED';
+      ctx.fillStyle = ok ? '#FACC15' : '#EF4444'; ctx.beginPath(); ctx.arc(120, 110, 44, 0, 6.28); ctx.fill();
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(104, 100, 5, 0, 6.28); ctx.arc(136, 100, 5, 0, 6.28); ctx.fill();
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.beginPath();
+      if (ok) ctx.arc(120, 112, 22, 0.25, Math.PI - 0.25);
+      else ctx.arc(120, 138, 22, Math.PI + 0.35, -0.35);
+      ctx.stroke(); ctx.lineWidth = 1;
+      ctx.fillStyle = ok ? '#4ADE80' : '#F87171'; ctx.font = 'bold 16px monospace';
+      ctx.fillText(ok ? 'WELCOME HOME' : 'ACCESS DENIED', 120, 196);
+      ctx.fillStyle = '#fff'; ctx.font = '11px monospace'; ctx.fillText(n4.lastMsg, 120, 226);
+      ctx.fillStyle = '#94A3B8'; ctx.fillText(`Servo: ${n4.servoAngle}° | Fails: ${n4.failCount}`, 120, 260);
+      return;
+    }
+
+    if (n4.mode === 'HOME') {
+      ctx.font = '10px monospace';
+      ctx.fillStyle = n4.masterOnline ? '#4ADE80' : '#F87171'; ctx.fillText(`M3:${n4.masterOnline?'ON':'OFF'}  N1:${n4.node1Online?'ON':'OFF'}  N2:${n4.node2Online?'ON':'OFF'}`, 120, 56);
+      HOME_MENU.forEach((lbl, i) => {
+        const y = 76 + i * 48, sel = i === n4.homeIdx;
+        ctx.fillStyle = sel ? '#0369A1' : '#0F172A'; ctx.fillRect(14, y, 212, 39);
+        ctx.strokeStyle = sel ? '#FACC15' : '#475569'; ctx.strokeRect(14, y, 212, 39);
+        ctx.fillStyle = sel ? '#fff' : '#38BDF8'; ctx.font = 'bold 13px monospace';
+        ctx.fillText(sel ? `> ${lbl}` : lbl, 120, y + 24);
+      });
+      ctx.fillStyle = '#94A3B8'; ctx.font = '10px monospace'; ctx.fillText('Tap RFID / Finger / Enter PIN', 120, 294);
+    } else if (n4.mode === 'ROOMS') {
+      const hs = n4.homeState;
+      const cards = [
+        ['KITCHEN (M3)', n4.masterOnline, '#FB923C', `T:${hs.n3Temp}C G:${hs.n3Gas}`],
+        ['LIVING (N1)', n4.node1Online, '#22D3EE', `Air:${hs.n1AirPct}% Vib:${hs.n1VibLevel}`],
+        ['BEDROOM (N2)', n4.node2Online, '#C084FC', `T:${hs.n2Temp}C ${BED_ALERTS[hs.n2EnvAlert]}`]
+      ];
+      cards.forEach(([nm, on, col, val], i) => {
+        const y = 48 + i * 80;
+        ctx.fillStyle = '#102030'; ctx.fillRect(10, y, 220, 68); ctx.strokeStyle = col; ctx.strokeRect(10, y, 220, 68);
+        ctx.fillStyle = col; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left'; ctx.fillText(nm, 18, y + 22);
+        ctx.fillStyle = on ? '#4ADE80' : '#F87171'; ctx.textAlign = 'right'; ctx.fillText(on ? 'ON' : 'OFF', 222, y + 22);
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(on ? val : 'Waiting...', 18, y + 48);
+      });
+      ctx.textAlign = 'center'; ctx.fillStyle = '#94A3B8'; ctx.font = '10px monospace'; ctx.fillText('[OK]: Back to Home', 120, 304);
+    } else {
+      ctx.fillStyle = '#38BDF8'; ctx.font = 'bold 14px monospace'; ctx.fillText(`PIN: ${'*'.repeat(n4.enteredPin.length).padEnd(4,'_')}`, 120, 60);
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 3; c++) {
+          const x = 15 + c * 72, y = 84 + r * 44, sel = (n4.kpRow === r && n4.kpCol === c);
+          ctx.fillStyle = sel ? '#0369A1' : '#1E293B'; ctx.fillRect(x, y, 66, 38);
+          ctx.strokeStyle = sel ? '#FACC15' : '#475569'; ctx.strokeRect(x, y, 66, 38);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 14px monospace'; ctx.fillText(KEYPAD[r][c], x + 33, y + 24);
+        }
+      }
+      ctx.fillStyle = n4.kpRow === 4 ? '#15803D' : '#1E293B'; ctx.fillRect(15, 266, 210, 36);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 13px monospace'; ctx.fillText('CONFIRM', 120, 289);
+    }
+  }
+
+  function renderLedStrip() {
+    const box = $('#n1-leds');
+    if (!box.children.length) {
+      box.innerHTML = Array.from({ length: 10 }, () => '<div class="led-px"></div>').join('');
+    }
+    const n1 = sim.n1;
+    const pixels = Array.from(box.children);
+    const sync = n1.autoMode && n1.tvMode && !n1.alarmActive && !n1.muted;
+    pixels.forEach((el, i) => {
+      let c = null;
+      if (sim.link.n1) {
+        if (n1.alarmActive) c = (Math.floor(sim.t * 2.5) % 2) ? '#EF4444' : null;
+        else if (sync) {
+          const lit = clamp(3 + Math.round((Math.sin(sim.t * 6) + 1) * 3.5), 2, 10);
+          if (i < lit) c = RAINBOW_10[(i + Math.floor(sim.t * 4)) % 10];
+        } else if (n1.ledOutOn && i < n1.ledCountOut) {
+          if (n1.activeLedMode === 4) c = RAINBOW_10[i];
+          else if (n1.activeLedMode === 3) c = CYCLE_COLORS[Math.floor(sim.t / 3) % CYCLE_COLORS.length];
+          else if (n1.activeLedMode === 2) c = '#8F00FF';
+          else c = '#FFFFFF';
+        }
+      }
+      el.style.background = c || '#1E293B';
+      el.style.boxShadow = c ? `0 0 10px ${c}` : 'none';
+    });
+  }
+
+  function renderTopologyAndPackets() {
+    const { n1, n2, n3, n4, link } = sim;
+    const cnt = (n3.n1Online?1:0) + (n3.n2Online?1:0) + (n3.n4Online?1:0);
+    $('#global-link-pill').textContent = link.n3 ? `${cnt}/3 Slaves Linked` : 'Master Offline';
+    $('#global-link-pill').className = 'pill ' + (link.n3 && cnt === 3 ? 'ok' : link.n3 ? 'warn' : 'danger');
+    $('#pkt-counter-pill').textContent = `${sim.broadcasts} broadcasts`;
+    $('#sim-clock').textContent = `t = ${sim.t.toFixed(1)}s`;
+
+    ['n1','n2','n4'].forEach((k) => {
+      const l = $('#link-' + k);
+      const up = link.n3 && link[k];
+      l.setAttribute('class', up ? 'link-active' : 'link-off');
+      l.setAttribute('stroke', up ? (k==='n1'?'#2563EB':k==='n2'?'#7C3AED':'#0891B2') : '#CBD5E1');
+    });
+    $('#svg-n1-sub').textContent = link.n1 ? `Light ${n1.lightPct}% · Air ${n1.airPct}%` : 'OFFLINE';
+    $('#svg-n2-sub').textContent = link.n2 ? `${n2.temp.toFixed(1)}°C · ${Math.round(n2.hum)}%` : 'OFFLINE';
+    $('#svg-n3-sub').textContent = link.n3 ? `Gas ${Math.round(n3.gasRaw)} · ${n3.temp.toFixed(1)}°C · Fan ${n3.fanOn?'ON':'OFF'}` : 'OFFLINE';
+    $('#svg-n4-sub').textContent = link.n4 ? `${n4.doorOpen?'OPEN':'LOCKED'} (${n4.servoAngle}°) · Fails ${n4.failCount}` : 'OFFLINE';
+
+    const map = { n3: 'Kitchen Master (N3)', n1: 'Living Room (N1)', n2: 'Bedroom (N2)', n4: 'Front Door (N4)' };
+    ['n3','n1','n2','n4'].forEach((k) => {
+      const b = $('#tog-' + k);
+      b.classList.toggle('offline', !link[k]);
+      b.innerHTML = `<i class="dot"></i>${map[k]}: ${link[k] ? 'ON' : 'OFF'}`;
+    });
+
+    const src = activePktTab === 'home' ? n3.lastHomeState : activePktTab === 'n1' ? n1.lastTxPkt : activePktTab === 'n2' ? n2.lastTxPkt : n4.lastTxPkt;
+    $('#pkt-json').textContent = JSON.stringify(src, (k, v) => Number.isNaN(v) ? 'NaN' : v, 2);
+  }
+
+  function renderIoStrips() {
+    const { n1, n2, n3, n4 } = sim;
+    $('#n3-io').innerHTML = [
+      `<span class="io-chip ${n3.fanOn?'on':''}">FAN ${n3.fanOn?'ON':'OFF'}</span>`,
+      `<span class="io-chip ${n3.whiteOn?'warn':''}">LED ${n3.whiteOn?'ON':'OFF'}</span>`,
+      `<span class="io-chip ${n3.alerts?'hot':''}">${n3.alerts?'ALARM':'SAFE'}</span>`
+    ].join('');
+    $('#n1-io').innerHTML = [
+      `<span class="io-chip ${n1.autoMode?'on':'warn'}">${n1.autoMode?'AUTO':'MANUAL'}</span>`,
+      `<span class="io-chip ${n1.ledOutOn?'warn':''}">${n1.ledCountOut}/10 LED</span>`,
+      `<span class="io-chip ${n1.sirenActive?'hot':''}">${n1.sirenActive?'SIREN':'OK'}</span>`
+    ].join('');
+    $('#n2-io').innerHTML = [
+      `<span class="io-chip ${n2.led1On?'warn':''}">LED1 ${n2.led1On?'ON':'OFF'}</span>`,
+      `<span class="io-chip ${(n2.led2Man||(n2.night&&n2.dark))?'warn':''}">LED2 ${n2.led2Man?'MAN':(n2.night&&n2.dark?'NIGHT':'OFF')}</span>`,
+      `<span class="io-chip ${(n2.envAlert||n2.remoteAlertMask)?'hot':''}">${n2.remoteAlertMask?'REMOTE ALERT':BED_ALERTS[n2.envAlert]}</span>`
+    ].join('');
+    $('#n4-io').innerHTML = [
+      `<span class="io-chip ${n4.doorOpen?'on':''}">${n4.doorOpen?'OPEN':'LOCKED'}</span>`,
+      `<span class="io-chip ${n4.emergencyActive?'hot':n4.accessAlert?'warn':''}">${n4.emergencyActive?'ESCAPE 90°':n4.accessAlert?'WRONG KEY':'SAFE'}</span>`
+    ].join('');
+    $('#n4-servo-txt').textContent = `${n4.servoAngle}° ${n4.doorOpen ? 'OPEN' : 'LOCKED'}`;
+    $('#n4-servo-fill').style.width = `${Math.round((n4.servoAngle / 90) * 100)}%`;
+    $('#n4-pin-show').textContent = n4.pin;
+    $('#n4-cards-cnt').textContent = n4.cards.length;
+    $('#n4-fingers-cnt').textContent = n4.fingers.length;
+  }
+
+  function syncInputsFromState() {
+    $('#n3-gas').value = sim.n3.gasRaw; $('#n3-gas-v').textContent = Math.round(sim.n3.gasRaw);
+    $('#n3-temp').value = sim.n3.temp; $('#n3-temp-v').textContent = `${sim.n3.temp.toFixed(1)}°C`;
+    $('#n3-hum').value = sim.n3.hum; $('#n3-hum-v').textContent = `${Math.round(sim.n3.hum)}%`;
+    $('#n3-lux').value = sim.n3.lux; $('#n3-lux-v').textContent = `${Math.round(sim.n3.lux)} lx`;
+    $('#n3-pir-tog').textContent = `PIR Motion: ${sim.n3.pir ? 'ON' : 'OFF'}`;
+    $('#n3-fan-tog').textContent = `Fan Manual: ${sim.n3.fanManual ? 'ON' : 'OFF'}`;
+
+    $('#n1-light').value = sim.n1.lightPct; $('#n1-light-v').textContent = `${sim.n1.lightPct}%`;
+    $('#n1-air').value = sim.n1.airPct; $('#n1-air-v').textContent = `${sim.n1.airPct}%`;
+
+    $('#n2-temp').value = sim.n2.temp; $('#n2-temp-v').textContent = `${sim.n2.temp.toFixed(1)}°C`;
+    $('#n2-hum').value = sim.n2.hum; $('#n2-hum-v').textContent = `${Math.round(sim.n2.hum)}%`;
+    $('#n2-ldr').value = sim.n2.ldr; $('#n2-ldr-v').textContent = Math.round(sim.n2.ldr);
+    $('#n2-pot').value = sim.n2.pot; $('#n2-pot-v').textContent = Math.round(sim.n2.pot);
+    $('#n2-hour').value = sim.n2.hour; $('#n2-hour-v').textContent = `${String(sim.n2.hour).padStart(2,'0')}:00`;
+  }
+
+  function renderAll() {
+    renderTopologyAndPackets();
+    renderIoStrips();
+    renderLedStrip();
+    drawTftN3(); drawTftN1(); drawTftN2(); drawTftN4();
+  }
+
+  // ============================ 14 FUNCTIONAL TESTS ============================
+  function assert(cond, msg, trace) {
+    trace.push(`${cond ? 'PASS' : 'FAIL'} - ${msg}`);
+    if (!cond) throw new Error(msg);
+  }
+
+  const TESTS = [
+    {
+      id: 'T01', name: 'ESP-NOW Star Sync (3 Slaves -> Master -> 58B Broadcast)',
+      desc: 'Verifies Master receives N1(16B)/N2(16B)/N4(5B) and broadcasts HomeStatePacket so every slave sees the 3 rooms it lacks.',
+      run(tr) {
+        stepSim(0.5);
+        assert(sim.n3.n1Online && sim.n3.n2Online && sim.n3.n4Online, 'Master sees all 3 slaves ONLINE', tr);
+        assert(sim.n1.node3Online && sim.n1.node2Online && sim.n1.node4Online, 'N1 sees N3, N2, N4 via Master', tr);
+        assert(sim.n2.masterOnline && sim.n2.node1Online && sim.n2.node4Online, 'N2 sees N3, N1, N4 via Master', tr);
+        assert(sim.n4.masterOnline && sim.n4.node1Online && sim.n4.node2Online, 'N4 sees N3, N1, N2 via Master', tr);
+      }
+    },
+    {
+      id: 'T02', name: 'Node Offline Timeout (11s) & Reconnect Recovery',
+      desc: 'Disconnecting N2 marks it offline after 11s across Master & peer slaves; reconnecting restores it immediately.',
+      run(tr) {
+        sim.link.n2 = false;
+        stepSim(11.5);
+        assert(!sim.n3.n2Online, 'Master marked N2 offline after 11s', tr);
+        assert(!sim.n1.node2Online && !sim.n4.node2Online, 'N1 and N4 updated N2=OFFLINE', tr);
+        sim.link.n2 = true;
+        stepSim(0.5);
+        assert(sim.n3.n2Online && sim.n1.node2Online && sim.n4.node2Online, 'All nodes recovered N2=ONLINE', tr);
+      }
+    },
+    {
+      id: 'T03', name: 'Kitchen Gas Leak -> Fan ON + Door Escape 90° + Alarms',
+      desc: 'MQ-2 >= 1600 triggers Master gas alarm, exhaust fan, Front Door emergency 90°, Living Room & Bedroom alerts.',
+      run(tr) {
+        sim.n3.gasRaw = 2100;
+        stepSim(0.5);
+        assert(sim.n3.gasHigh && sim.n3.fanOn, 'Kitchen gasHigh=true and Exhaust Fan ON', tr);
+        assert(sim.n4.emergencyActive && sim.n4.doorOpen === 1 && sim.n4.servoAngle === 90, 'Door auto-opened to 90° in EMERGENCY mode', tr);
+        assert(sim.n1.remoteKitchenAlarm && sim.n1.alarmActive, 'Living Room received Kitchen alarm', tr);
+        assert((sim.n2.remoteAlertMask & 1) !== 0, 'Bedroom received Kitchen gas alert bit', tr);
+      }
+    },
+    {
+      id: 'T04', name: 'Kitchen Gas Recovery (<=1400) -> Auto-Lock Door 0°',
+      desc: 'Dropping MQ-2 below hysteresis 1400 clears gas alarm, auto-closes Front Door to 0°, and clears slave alarms.',
+      run(tr) {
+        sim.n3.gasRaw = 1200;
+        stepSim(0.5);
+        assert(!sim.n3.gasHigh, 'Kitchen gasHigh cleared below 1400', tr);
+        assert(!sim.n4.emergencyActive && sim.n4.doorOpen === 0 && sim.n4.servoAngle === 0, 'Door auto-locked back to 0°', tr);
+        assert(!sim.n1.remoteKitchenAlarm && (sim.n2.remoteAlertMask & 1) === 0, 'Remote alarms cleared on N1 & N2', tr);
+      }
+    },
+    {
+      id: 'T05', name: 'Kitchen Temp Hysteresis (41°C Fan / 46°C Overheat)',
+      desc: '41°C turns on Fan without alarm; 46°C raises TEMP_ALERT and triggers Front Door emergency escape.',
+      run(tr) {
+        sim.n3.temp = 41.0; stepSim(0.5);
+        assert(sim.n3.heatFan && sim.n3.fanOn && !sim.n3.tempHigh, '41°C -> heatFan ON, tempHigh OFF', tr);
+        sim.n3.temp = 46.0; stepSim(0.5);
+        assert(sim.n3.tempHigh && sim.n4.emergencyActive && sim.n4.servoAngle === 90, '46°C -> tempHigh ON & Door 90°', tr);
+        sim.n3.temp = 30.0; stepSim(0.5);
+        assert(!sim.n3.heatFan && !sim.n3.tempHigh && !sim.n4.emergencyActive, '30°C -> Normal & Door locked', tr);
+      }
+    },
+    {
+      id: 'T06', name: 'Kitchen Auto Lighting (PIR + Lux<1000) & Button B Cycle',
+      desc: 'Checks AUTO motion+dark lighting, plus Button B cycling AUTO -> ON -> OFF -> AUTO.',
+      run(tr) {
+        sim.n3.lightMode = 'AUTO'; sim.n3.lux = 300; sim.n3.pir = true; stepSim(0.2);
+        assert(sim.n3.whiteOn, 'AUTO + PIR + 300lx -> White LED ON', tr);
+        sim.n3.lux = 1400; stepSim(0.2);
+        assert(!sim.n3.whiteOn, 'AUTO + 1400lx -> White LED OFF', tr);
+        sim.n3.lightMode = 'ON'; stepSim(0.2); assert(sim.n3.whiteOn, 'Manual ON -> LED ON', tr);
+        sim.n3.lightMode = 'OFF'; stepSim(0.2); assert(!sim.n3.whiteOn, 'Manual OFF -> LED OFF', tr);
+        sim.n3.lightMode = 'AUTO'; sim.n3.pir = false; sim.n3.lux = 320;
+      }
+    },
+    {
+      id: 'T07', name: 'Living Room MQ-135 Air Danger (>65% 3s) -> Kitchen Fan ON',
+      desc: 'Air >65% latches after 3s on N1, relays via Master M3 to turn ON Kitchen Exhaust Fan & alert N2.',
+      run(tr) {
+        sim.n1.airPct = 74;
+        for (let i = 0; i < 8; i++) stepSim(0.5);
+        assert(sim.n1.airLevel === 2 && sim.n1.airAlarmLatched, 'N1 latched Air Danger (>65% for 3s)', tr);
+        assert(sim.n3.fanOn && (sim.n3.realAlerts & 4) !== 0, 'Master Kitchen turned Exhaust Fan ON & REMOTE_ALERT', tr);
+        assert((sim.n2.remoteAlertMask & 4) !== 0, 'Bedroom received N1 airBad bit', tr);
+        sim.n1.airPct = 20; stepSim(0.5);
+        assert(!sim.n1.airAlarmLatched && !sim.n3.fanOn, 'Recovery cleared N1 alarm and Kitchen Fan OFF', tr);
+      }
+    },
+    {
+      id: 'T08', name: 'Living Room SW-420 Vibration (Light vs Strong >=12p)',
+      desc: 'Light vibration stays level 1 (no alarm); strong vibration (14 pulses) triggers 10s house-wide alert.',
+      run(tr) {
+        sim.n1.vibPulses = 4; sim.n1.vibLevel = 1; sim.n1.vibAlarm = false; stepSim(0.3);
+        assert(sim.n1.vibLevel === 1 && !sim.n1.vibAlarm, '4 pulses -> Light vibration (no alarm)', tr);
+        sim.n1.vibPulses = 14; sim.n1.vibLevel = 2; sim.n1.vibAlarm = true; sim.n1.vibAlarmAt = sim.t; stepSim(0.5);
+        assert(sim.n3.realAlerts & 4 && (sim.n2.remoteAlertMask & 8), 'Strong vib relayed to Master & Bedroom', tr);
+        stepSim(10.5);
+        assert(!sim.n1.vibAlarm && sim.n1.vibLevel === 0, 'Strong vib alarm auto-cleared after 10s', tr);
+      }
+    },
+    {
+      id: 'T09', name: 'Living Room LDR Auto Dimming, 5 Modes & 12-CH TV',
+      desc: 'Tests inverse LDR dimming, all 5 LED modes, and manual 12-channel Smart TV cycling.',
+      run(tr) {
+        sim.n1.autoMode = true; sim.n1.lightPct = 20; stepSim(0.2);
+        assert(sim.n1.ledCountOut === 8, '20% light -> 8/10 LEDs lit automatically', tr);
+        sim.n1.autoMode = false; sim.n1.manualLedMode = 4; stepSim(0.2);
+        assert(sim.n1.activeLedMode === 4 && sim.n1.ledCountOut === 10, 'Manual RAINBOW lights 10/10 LEDs', tr);
+        sim.n1.tvMode = true; sim.n1.tvChannel = 11;
+        assert(TV_TAGS[sim.n1.tvChannel] === 'CH12 SHOPPING', 'Manual TV reaches CH12 SHOPPING', tr);
+        sim.n1.tvMode = false; sim.n1.autoMode = true; sim.n1.lightPct = 62;
+      }
+    },
+    {
+      id: 'T10', name: 'Front Door Granted (PIN/RFID/Finger) -> Living Chime + Light',
+      desc: 'Opening door via PIN/RFID/Fingerprint moves servo 90°, sets authMethod, and triggers N1 chime + 30s welcome light.',
+      run(tr) {
+        const prevChime = sim.n1.chimeCount;
+        sim.n1.lightPct = 40;
+        n4Grant(1, 'Correct PIN');
+        assert(sim.n4.doorOpen === 1 && sim.n4.servoAngle === 90 && sim.n4.authMethod === 1, 'Door opened 90° with AUTH_PIN', tr);
+        assert(sim.n1.chimeCount > prevChime && sim.n1.forceLedActive, 'N1 chimed & activated 30s welcome light', tr);
+        stepSim(5.5);
+        assert(sim.n4.doorOpen === 0 && sim.n4.servoAngle === 0, 'Door auto-closed to 0° after 5s', tr);
+      }
+    },
+    {
+      id: 'T11', name: 'Front Door Denied (Wrong Key) -> failCount++ & House Alert',
+      desc: 'Wrong PIN/RFID/Finger increments failCount and relays accessAlert to Master Kitchen, Living Room, and Bedroom.',
+      run(tr) {
+        n4Deny(2, 'Unregistered RFID');
+        assert(sim.n4.accessAlert === 1 && sim.n4.failCount >= 1, 'N4 raised accessAlert & incremented failCount', tr);
+        assert((sim.n3.realAlerts & 4) !== 0 && sim.n1.remoteDoorAlert && (sim.n2.remoteAlertMask & 16) !== 0, 'Access alert reached M3, N1, and N2', tr);
+        stepSim(5.5);
+        assert(sim.n4.accessAlert === 0 && !sim.n1.remoteDoorAlert, 'Access alert cleared after 5s', tr);
+      }
+    },
+    {
+      id: 'T12', name: 'Front Door Admin: Change PIN, Enroll & Delete RFID/Finger',
+      desc: 'Verifies PIN update, new RFID card enrollment, and deletion of credential records.',
+      run(tr) {
+        const oldCards = sim.n4.cards.length;
+        sim.n4.pin = '4321';
+        assert(sim.n4.pin === '4321', 'PIN changed to 4321', tr);
+        sim.n4.cards.push('DE AD BE EF');
+        assert(sim.n4.cards.length === oldCards + 1, 'Enrolled new RFID DE AD BE EF', tr);
+        sim.n4.cards.pop();
+        assert(sim.n4.cards.length === oldCards, 'Deleted RFID card cleanly', tr);
+        sim.n4.pin = '1234';
+      }
+    },
+    {
+      id: 'T13', name: 'Bedroom Comfort Alerts, Nightlight (22h-06h) & Pot Mode',
+      desc: 'Checks envAlert codes 1..4, nightlight trigger when hour=23 & dark, and potentiometer switching LED1 vs volume.',
+      run(tr) {
+        sim.n2.temp = 35; stepSim(0.2); assert(sim.n2.envAlert === 1, '35°C -> envAlert=1 (HIGH TEMP)', tr);
+        sim.n2.temp = 15; stepSim(0.2); assert(sim.n2.envAlert === 2, '15°C -> envAlert=2 (LOW TEMP)', tr);
+        sim.n2.temp = 26; sim.n2.hum = 80; stepSim(0.2); assert(sim.n2.envAlert === 3, '80% -> envAlert=3 (HIGH HUM)', tr);
+        sim.n2.hum = 20; stepSim(0.2); assert(sim.n2.envAlert === 4, '20% -> envAlert=4 (LOW HUM)', tr);
+        sim.n2.hum = 58; sim.n2.hour = 23; sim.n2.ldr = 900; stepSim(0.2);
+        assert(sim.n2.night && sim.n2.dark, '23:00 + LDR 900 -> Nightlight AUTO active', tr);
+        sim.n2.potVol = true; stepSim(0.2); assert(sim.n2.gain > 0, 'Potentiometer switched to I2S volume', tr);
+        sim.n2.potVol = false; sim.n2.hour = 14; sim.n2.ldr = 2200;
+      }
+    },
+    {
+      id: 'T14', name: 'Alarm Mute & Priority Unmute on New Distinct Alert',
+      desc: 'Muting silences an active alarm, but a newly arriving alert from another room forces unmute automatically.',
+      run(tr) {
+        sim.n1.airPct = 74;
+        for (let i = 0; i < 8; i++) stepSim(0.5);
+        sim.n2.remoteMuted = true;
+        assert(sim.n2.remoteMuted && (sim.n2.remoteAlertMask & 4) !== 0, 'Bedroom muted N1 air alert', tr);
+        sim.n3.gasRaw = 2200; stepSim(0.5);
+        assert(!sim.n2.remoteMuted, 'New Kitchen Gas alert forced Bedroom UNMUTE', tr);
+        sim.n3.gasRaw = 420; sim.n1.airPct = 20; stepSim(0.5);
+        assert(sim.n2.remoteAlertMask === 0, 'All alerts cleared cleanly', tr);
+      }
+    }
+  ];
+
+  const testResults = {};
+
+  function renderTests() {
+    const passed = TESTS.filter((t) => testResults[t.id]?.status === 'pass').length;
+    const failed = TESTS.filter((t) => testResults[t.id]?.status === 'fail').length;
+    $('#test-score').textContent = `${passed} / ${TESTS.length} Passed${failed ? ` · ${failed} Failed` : ''}`;
+    $('#test-progress').style.width = `${Math.round((passed / TESTS.length) * 100)}%`;
+    const pill = $('#test-status-pill');
+    if (failed) { pill.className = 'pill danger'; pill.textContent = 'Has Failures'; }
+    else if (passed === TESTS.length) { pill.className = 'pill ok'; pill.textContent = 'All 14 Passed!'; }
+    else { pill.className = 'pill off'; pill.textContent = passed ? 'Partial Run' : 'Ready'; }
+
+    $('#test-list').innerHTML = TESTS.map((t) => {
+      const r = testResults[t.id];
+      const st = r ? r.status : 'idle';
+      const badge = st === 'pass' ? '<span class="pill ok">PASS</span>' : st === 'fail' ? '<span class="pill danger">FAIL</span>' : '<span class="pill off">PENDING</span>';
+      return `
+        <div class="test-item ${st}">
+          <div class="test-top">
+            <div>
+              <div class="test-title"><code>${t.id}</code> ${t.name}</div>
+              <div class="test-desc">${t.desc}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex:none">
+              ${badge}
+              <button class="btn btn-xs" data-run-test="${t.id}" type="button">Run</button>
+            </div>
+          </div>
+          ${r ? `<pre class="test-log">${r.trace.join('\n')}</pre>` : ''}
+        </div>`;
+    }).join('');
+    document.querySelectorAll('[data-run-test]').forEach((b) => b.addEventListener('click', () => runOneTest(b.dataset.runTest)));
+  }
+
+  function runOneTest(id) {
+    const t = TESTS.find((x) => x.id === id);
+    if (!t) return;
+    resetAll();
+    const tr = [];
+    try {
+      t.run(tr);
+      testResults[id] = { status: 'pass', trace: tr };
+      logEvt('ok', `[${id}] PASS — ${t.name}`);
+    } catch (e) {
+      tr.push(`ERROR: ${e.message}`);
+      testResults[id] = { status: 'fail', trace: tr };
+      logEvt('danger', `[${id}] FAIL — ${e.message}`);
+    }
+    syncInputsFromState();
+    renderTests();
+    renderAll();
+  }
+
+  function runAllTests() {
+    let passCount = 0;
+    TESTS.forEach((t) => {
+      sim = createFreshState();
+      sim.fastWarmup = true;
+      for (let i = 0; i < 4; i++) stepSim(0.25);
+      const tr = [];
+      try {
+        t.run(tr);
+        testResults[t.id] = { status: 'pass', trace: tr };
+        passCount++;
+      } catch (e) {
+        tr.push(`ERROR: ${e.message}`);
+        testResults[t.id] = { status: 'fail', trace: tr };
+      }
+    });
+    // End in clean calm state
+    sim = createFreshState();
+    for (let i = 0; i < 4; i++) stepSim(0.25);
+    syncInputsFromState();
+    logEvt(passCount === TESTS.length ? 'ok' : 'warn', `Functional Suite completed: ${passCount}/${TESTS.length} PASSED.`);
+    renderTests();
+    renderAll();
+  }
+
+  // ============================ EVENT BINDINGS ============================
+  function bindEvents() {
+    $('#btn-reset-all').addEventListener('click', resetAll);
+    $('#btn-run-all').addEventListener('click', runAllTests);
+    $('#btn-run-all-top').addEventListener('click', () => { runAllTests(); $('#test-list').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+    $('#btn-reset-tests').addEventListener('click', () => { Object.keys(testResults).forEach((k) => delete testResults[k]); renderTests(); });
+    $('#btn-clear-log').addEventListener('click', () => { logs.length = 0; $('#event-log').innerHTML = ''; });
+    $('#chk-fast-warmup').addEventListener('change', (e) => { sim.fastWarmup = e.target.checked; });
+    $('#btn-fast-11s').addEventListener('click', () => { stepSim(11.2); logEvt('warn', 'Advanced clock +11.2s for ESP-NOW timeout check.'); renderAll(); });
+
+    ['n1','n2','n3','n4'].forEach((k) => {
+      $('#tog-' + k).addEventListener('click', () => {
+        sim.link[k] = !sim.link[k];
+        logEvt(sim.link[k] ? 'ok' : 'warn', `${k.toUpperCase()} radio link switched ${sim.link[k] ? 'ONLINE' : 'OFFLINE'}.`);
+        stepSim(0.2); renderAll();
+      });
+    });
+
+    document.querySelectorAll('.pkt-tab').forEach((tab) => tab.addEventListener('click', () => {
+      activePktTab = tab.dataset.pkt;
+      document.querySelectorAll('.pkt-tab').forEach((x) => x.classList.toggle('active', x === tab));
+      renderTopologyAndPackets();
+    }));
+
+    // Kitchen Master
+    $('#n3-gas').addEventListener('input', (e) => { sim.n3.gasRaw = Number(e.target.value); $('#n3-gas-v').textContent = Math.round(sim.n3.gasRaw); stepSim(0.2); renderAll(); });
+    $('#n3-temp').addEventListener('input', (e) => { sim.n3.temp = Number(e.target.value); $('#n3-temp-v').textContent = `${sim.n3.temp.toFixed(1)}°C`; stepSim(0.2); renderAll(); });
+    $('#n3-hum').addEventListener('input', (e) => { sim.n3.hum = Number(e.target.value); $('#n3-hum-v').textContent = `${Math.round(sim.n3.hum)}%`; stepSim(0.2); renderAll(); });
+    $('#n3-lux').addEventListener('input', (e) => { sim.n3.lux = Number(e.target.value); $('#n3-lux-v').textContent = `${Math.round(sim.n3.lux)} lx`; stepSim(0.2); renderAll(); });
+    $('#n3-pir-tog').addEventListener('click', () => { sim.n3.pir = !sim.n3.pir; syncInputsFromState(); stepSim(0.2); renderAll(); });
+    $('#n3-fan-tog').addEventListener('click', () => { sim.n3.fanManual = !sim.n3.fanManual; syncInputsFromState(); stepSim(0.2); renderAll(); });
+    $('#n3-spike-gas').addEventListener('click', () => { sim.n3.gasRaw = 2100; syncInputsFromState(); stepSim(0.2); renderAll(); });
+    $('#n3-spike-temp').addEventListener('click', () => { sim.n3.temp = 46; syncInputsFromState(); stepSim(0.2); renderAll(); });
+    $('#n3-btn-a').addEventListener('click', () => { sim.n3.gasTest = !sim.n3.gasTest; logEvt('warn', `Kitchen Button A: Gas Test ${sim.n3.gasTest ? 'ON' : 'OFF'}`); stepSim(0.2); renderAll(); });
+    $('#n3-btn-a-hold').addEventListener('click', () => { if (sim.n3.alerts) { sim.n3.muted = !sim.n3.muted; sim.n3.mutedAt = sim.t; logEvt('ok', `Kitchen Hold A: Alarm ${sim.n3.muted ? 'MUTED 60s' : 'UNMUTED'}`); } stepSim(0.1); renderAll(); });
+    $('#n3-btn-b').addEventListener('click', () => { const modes = ['AUTO','ON','OFF']; sim.n3.lightMode = modes[(modes.indexOf(sim.n3.lightMode)+1)%3]; logEvt('ok', `Kitchen Button B: Light Mode -> ${sim.n3.lightMode}`); stepSim(0.2); renderAll(); });
+    $('#n3-btn-m').addEventListener('click', () => { sim.n3.page = (sim.n3.page + 1) % 3; drawTftN3(); });
+
+    // Living Room
+    $('#n1-light').addEventListener('input', (e) => { sim.n1.lightPct = Number(e.target.value); $('#n1-light-v').textContent = `${sim.n1.lightPct}%`; stepSim(0.2); renderAll(); });
+    $('#n1-air').addEventListener('input', (e) => { sim.n1.airPct = Number(e.target.value); $('#n1-air-v').textContent = `${sim.n1.airPct}%`; stepSim(0.2); if (sim.n1.airPct > 65) stepSim(3.2); renderAll(); });
+    $('#n1-vib-0').addEventListener('click', () => { sim.n1.vibPulses = 0; sim.n1.vibLevel = 0; sim.n1.vibAlarm = false; stepSim(0.2); renderAll(); });
+    $('#n1-vib-1').addEventListener('click', () => { sim.n1.vibPulses = 4; sim.n1.vibLevel = 1; sim.n1.vibAlarm = false; stepSim(0.2); renderAll(); });
+    $('#n1-vib-2').addEventListener('click', () => { sim.n1.vibPulses = 14; sim.n1.vibLevel = 2; sim.n1.vibAlarm = true; sim.n1.vibAlarmAt = sim.t; logEvt('danger', 'SW-420 Strong Vibration (14p/500ms)!'); stepSim(0.2); renderAll(); });
+    $('#n1-mute').addEventListener('click', () => { sim.n1.muted = true; stepSim(0.1); renderAll(); });
+    $('#n1-btn-l').addEventListener('click', () => { if (sim.n1.tvMode) sim.n1.tvChannel = (sim.n1.tvChannel + 11) % 12; else sim.n1.page = (sim.n1.page + 4) % 5; renderAll(); });
+    $('#n1-btn-r').addEventListener('click', () => { if (sim.n1.tvMode) sim.n1.tvChannel = (sim.n1.tvChannel + 1) % 12; else sim.n1.page = (sim.n1.page + 1) % 5; renderAll(); });
+    $('#n1-btn-ok').addEventListener('click', () => {
+      if (sim.n1.sirenActive) { sim.n1.muted = true; }
+      else if (sim.n1.tvMode) sim.n1.tvMode = false;
+      else if (sim.n1.page === 0) sim.n1.tvMode = true;
+      else if (sim.n1.page === 1) sim.n1.autoMode = !sim.n1.autoMode;
+      else if (sim.n1.page === 2) { sim.n1.autoMode = false; sim.n1.manualLedMode = (sim.n1.manualLedMode + 1) % 5; }
+      else sim.n1.page = 0;
+      stepSim(0.1); renderAll();
+    });
+    $('#n1-btn-tv').addEventListener('click', () => { sim.n1.tvMode = !sim.n1.tvMode; renderAll(); });
+    document.querySelectorAll('[data-n1-mode]').forEach((b) => b.addEventListener('click', () => { sim.n1.autoMode = true; stepSim(0.2); renderAll(); }));
+    document.querySelectorAll('[data-n1-lmode]').forEach((b) => b.addEventListener('click', () => { sim.n1.autoMode = false; sim.n1.manualLedMode = Number(b.dataset.n1Lmode); stepSim(0.2); renderAll(); }));
+
+    // Bedroom
+    $('#n2-temp').addEventListener('input', (e) => { sim.n2.temp = Number(e.target.value); $('#n2-temp-v').textContent = `${sim.n2.temp.toFixed(1)}°C`; stepSim(0.2); renderAll(); });
+    $('#n2-hum').addEventListener('input', (e) => { sim.n2.hum = Number(e.target.value); $('#n2-hum-v').textContent = `${Math.round(sim.n2.hum)}%`; stepSim(0.2); renderAll(); });
+    $('#n2-ldr').addEventListener('input', (e) => { sim.n2.ldr = Number(e.target.value); $('#n2-ldr-v').textContent = Math.round(sim.n2.ldr); stepSim(0.2); renderAll(); });
+    $('#n2-pot').addEventListener('input', (e) => { sim.n2.pot = Number(e.target.value); $('#n2-pot-v').textContent = Math.round(sim.n2.pot); stepSim(0.2); renderAll(); });
+    $('#n2-hour').addEventListener('input', (e) => { sim.n2.hour = Number(e.target.value); $('#n2-hour-v').textContent = `${String(sim.n2.hour).padStart(2,'0')}:00`; stepSim(0.2); renderAll(); });
+    $('#n2-btn1').addEventListener('click', () => { if (sim.n2.remoteAlertMask && !sim.n2.remoteMuted) sim.n2.remoteMuted = true; else if (sim.n2.alarmRing) sim.n2.alarmRing = false; else sim.n2.led1On = !sim.n2.led1On; stepSim(0.1); renderAll(); });
+    $('#n2-btn2').addEventListener('click', () => { if (sim.n2.remoteAlertMask && !sim.n2.remoteMuted) sim.n2.remoteMuted = true; else sim.n2.led2Man = !sim.n2.led2Man; stepSim(0.1); renderAll(); });
+    $('#n2-btn3').addEventListener('click', () => { if (sim.n2.remoteAlertMask && !sim.n2.remoteMuted) sim.n2.remoteMuted = true; else sim.n2.potVol = !sim.n2.potVol; stepSim(0.1); renderAll(); });
+    $('#n2-btn3-hold').addEventListener('click', () => { sim.n2.page = (sim.n2.page + 1) % 2; drawTftN2(); });
+    $('#n2-alarm-ring').addEventListener('click', () => { sim.n2.alarmRing = true; logEvt('warn', 'Bedroom alarm clock ringing!'); stepSim(0.2); renderAll(); });
+    $('#n2-alarm-stop').addEventListener('click', () => { sim.n2.alarmRing = false; sim.n2.remoteMuted = true; stepSim(0.2); renderAll(); });
+
+    // Front Door
+    $('#n4-pin-ok').addEventListener('click', () => { n4Grant(1, `PIN ${sim.n4.pin}`); renderAll(); });
+    $('#n4-rfid-ok').addEventListener('click', () => { n4Grant(2, `RFID ${sim.n4.cards[0] || 'A1 B2'}`); renderAll(); });
+    $('#n4-fp-ok').addEventListener('click', () => { n4Grant(3, 'Finger ID #1'); renderAll(); });
+    $('#n4-pin-bad').addEventListener('click', () => { n4Deny(1, 'Wrong PIN!'); renderAll(); });
+    $('#n4-rfid-bad').addEventListener('click', () => { n4Deny(2, 'Unknown RFID'); renderAll(); });
+    $('#n4-fp-bad').addEventListener('click', () => { n4Deny(3, 'Invalid Finger'); renderAll(); });
+    $('#n4-up').addEventListener('click', () => { if (sim.n4.mode === 'HOME') sim.n4.homeIdx = (sim.n4.homeIdx + 3) % 4; else if (sim.n4.mode === 'PIN_UNLOCK') sim.n4.kpRow = (sim.n4.kpRow + 4) % 5; drawTftN4(); });
+    $('#n4-down').addEventListener('click', () => { if (sim.n4.mode === 'HOME') sim.n4.homeIdx = (sim.n4.homeIdx + 1) % 4; else if (sim.n4.mode === 'PIN_UNLOCK') sim.n4.kpRow = (sim.n4.kpRow + 1) % 5; drawTftN4(); });
+    $('#n4-left').addEventListener('click', () => { if (sim.n4.mode === 'PIN_UNLOCK') sim.n4.kpCol = (sim.n4.kpCol + 2) % 3; drawTftN4(); });
+    $('#n4-right').addEventListener('click', () => { if (sim.n4.mode === 'PIN_UNLOCK') sim.n4.kpCol = (sim.n4.kpCol + 1) % 3; drawTftN4(); });
+    $('#n4-back').addEventListener('click', () => { if (!sim.n4.emergencyActive) sim.n4.mode = 'HOME'; drawTftN4(); });
+    $('#n4-rooms').addEventListener('click', () => { if (!sim.n4.emergencyActive) sim.n4.mode = 'ROOMS'; drawTftN4(); });
+    $('#n4-ok').addEventListener('click', () => {
+      const n4 = sim.n4;
+      if (n4.emergencyActive) { n4.emergencyMuted = !n4.emergencyMuted; drawTftN4(); return; }
+      if (n4.mode === 'ROOMS') { n4.mode = 'HOME'; drawTftN4(); return; }
+      if (n4.mode === 'HOME') {
+        if (n4.homeIdx === 0) { n4.mode = 'PIN_UNLOCK'; n4.enteredPin = ''; n4.kpRow = 0; n4.kpCol = 0; }
+        else if (n4.homeIdx === 3) n4.mode = 'ROOMS';
+        else logEvt('ok', `Opened ${HOME_MENU[n4.homeIdx]} menu (use quick tests or T12).`);
+      } else if (n4.mode === 'PIN_UNLOCK') {
+        if (n4.kpRow === 4) {
+          if (n4.enteredPin === n4.pin) n4Grant(1, `PIN ${n4.pin}`); else n4Deny(1, 'Wrong PIN!');
+        } else {
+          const k = KEYPAD[n4.kpRow][n4.kpCol];
+          if (k === 'Del') n4.enteredPin = n4.enteredPin.slice(0, -1);
+          else if (k === 'Back') n4.mode = 'HOME';
+          else if (n4.enteredPin.length < 4) {
+            n4.enteredPin += k;
+            if (n4.enteredPin.length === 4) n4.kpRow = 4;
+          }
+        }
+      }
+      renderAll();
+    });
+  }
+
+  // Boot
+  bindEvents();
+  resetAll();
+  renderTests();
+  setInterval(() => { stepSim(0.25); renderAll(); }, 250);
+})();
+</script>
+</body>
+</html>

@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Smart Home Butler — Simple Remote Home Control</title>
   <meta name="description" content="Simple, colorful, intuitive Smart Home dashboard powered by FastAPI, WebSockets, and MQTT" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261218" />
-  <script defer src="/static/icons.js?v=20261218"></script>
-  <script defer src="/static/charts.js?v=20261218"></script>
-  <script defer src="/static/app.js?v=20261218"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=20261221" />
+  <script defer src="/static/icons.js?v=20261221"></script>
+  <script defer src="/static/charts.js?v=20261221"></script>
+  <script defer src="/static/app.js?v=20261221"></script>
 </head>
 <body class="conn-off">
 
@@ -30,6 +30,9 @@
       </div>
 
       <div class="top-actions">
+        <a class="btn btn-ghost btn-sm" href="/simulator" target="_blank" rel="noopener" title="Open Full-Home ESP-NOW Simulator & 14-Test Suite">
+          <span data-ico="activity"></span>Full Simulator
+        </a>
         <button id="btn-conn-status" class="conn-btn pill-off" hidden type="button" title="Open connection settings">
           <i class="dot"></i><span id="conn-text">Offline</span>
         </button>
@@ -65,6 +68,11 @@
               <div><b>Clear Colorful Charts &amp; Alerts</b><small>Live graphs, bar comparisons, heatmaps, and instant gas or vibration alerts.</small></div>
             </div>
           </div>
+          <div style="margin-top:16px">
+            <a class="btn btn-violet btn-sm" href="/simulator" target="_blank" rel="noopener">
+              <span data-ico="sparkles"></span>Open Full-Home v9.2 Simulator &amp; 14 Tests
+            </a>
+          </div>
         </div>
 
         <div class="auth-card">
@@ -85,9 +93,18 @@
             <div id="login-err" class="form-msg" hidden></div>
             <button class="btn btn-primary btn-block" type="submit">Sign In <span data-ico="arrowRight"></span></button>
 
-            <div class="demo-box">
-              <small><b>Quick Demo Account (ESP32-S3 v8.3):</b><br />User <code>owner</code> · Pass <code>smarthome123</code></small>
-              <button id="btn-fill-demo" class="btn btn-mint btn-sm" type="button"><span data-ico="sparkles"></span>Fill Demo</button>
+            <div class="demo-box demo-box-multi">
+              <div class="demo-head">
+                <b>5 Demo Accounts (ESP-NOW v9.2 · Pass: <code>smarthome123</code>)</b>
+                <small>Pick the whole home or any individual room (Kitchen is Master hub).</small>
+              </div>
+              <div class="demo-accounts-grid">
+                <button class="demo-pill dp-blue" data-demo-user="owner" type="button"><span data-ico="home"></span>Whole Home</button>
+                <button class="demo-pill dp-amber" data-demo-user="kitchen" type="button"><span data-ico="kitchen"></span>Kitchen (M)</button>
+                <button class="demo-pill dp-teal" data-demo-user="livingroom" type="button"><span data-ico="sofa"></span>Living Room</button>
+                <button class="demo-pill dp-violet" data-demo-user="bedroom" type="button"><span data-ico="bed"></span>Bedroom</button>
+                <button class="demo-pill dp-mint" data-demo-user="frontdoor" type="button"><span data-ico="door"></span>Front Door</button>
+              </div>
             </div>
             <p class="auth-footer-note">New here? <button id="go-register" class="link-btn" type="button">Create a homeowner account</button></p>
           </form>
@@ -203,8 +220,11 @@
         <button class="chip" data-scenario="airWarn" type="button">Air Warning</button>
         <button class="chip" data-scenario="airDanger" type="button">Air Danger</button>
         <button class="chip" data-scenario="vib" type="button">Vibration</button>
-        <button class="chip" data-scenario="guest" type="button">Visitor at Door</button>
+        <button class="chip" data-scenario="doorUnlock" type="button">Door Unlock</button>
+        <button class="chip" data-scenario="doorDeny" type="button">Wrong Key</button>
         <button class="chip" data-scenario="gas" type="button">Kitchen Gas</button>
+        <button class="chip" data-scenario="kitchenTemp" type="button">Kitchen 46°C</button>
+        <button class="chip" data-scenario="bedAlert" type="button">Bedroom Hot</button>
         <button class="chip" data-scenario="customSpike" type="button">Spike Custom</button>
       </div>
 

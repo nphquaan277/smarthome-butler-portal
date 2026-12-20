@@ -40,7 +40,7 @@ app = FastAPI(title="Smart Home Butler Portal", version="2.0.0", lifespan=lifesp
 async def add_cache_control(request: Request, call_next):
     response = await call_next(request)
     p = request.url.path
-    if p == "/" or p.startswith("/static/") or p.startswith("/login") or p.startswith("/homes"):
+    if p == "/" or p.startswith("/static/") or p.startswith("/login") or p.startswith("/homes") or p.startswith("/simulator"):
         response.headers["Cache-Control"] = "no-cache, must-revalidate"
     return response
 
@@ -405,6 +405,11 @@ async def home_ws(websocket: WebSocket, home_id: str):
         rt.clients.discard(websocket)
     except Exception:
         rt.clients.discard(websocket)
+
+
+@app.get("/simulator")
+def simulator_page():
+    return FileResponse(str(STATIC_DIR / "simulator.html"))
 
 
 # ---------------- SPA Routes ----------------

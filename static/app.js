@@ -37,14 +37,16 @@
   const SERIES_COLORS = ['#3B82F6', '#F43F5E', '#F59E0B', '#10B981', '#8B5CF6'];
 
   const CATALOG = [
-    { type: 'living-keypad',   name: 'Quick Controls & Buttons',  icon: 'sliders',     tone: 'blue',   group: 'controls', span: 1, custom: false, desc: 'Switch Auto/Manual, press 3 wall buttons, chime doorbell, or mute siren.' },
-    { type: 'led-studio',      name: '10-LED RGB Strip Studio',   icon: 'bulb',        tone: 'amber',  group: 'controls', span: 2, custom: false, desc: 'Live 10-LED strip preview with 5 color modes, brightness slider, and color swatches.' },
-    { type: 'scenes-security', name: 'Home Scenes & Safety',      icon: 'shield',      tone: 'violet', group: 'controls', span: 1, custom: false, desc: 'One-tap Welcome, Away, Night, and Rainbow presets plus safety summary.' },
-    { type: 'custom-control',  name: 'Custom MQTT Switch',        icon: 'power',       tone: 'teal',   group: 'controls', span: 1, custom: 'control', desc: 'Send custom ON/OFF commands to any registered MAC board.' },
-    { type: 'living-gauges',   name: 'Living Room Sensors',       icon: 'leaf',        tone: 'mint',   group: 'rooms',    span: 1, custom: false, desc: 'Easy visual meters for ambient light, MQ-135 air quality, and vibration.' },
-    { type: 'kitchen-node',    name: 'Kitchen Room (Node 3)',     icon: 'kitchen',     tone: 'coral',  group: 'rooms',    span: 1, custom: false, desc: 'Temperature, humidity, brightness, motion detection, and MQ-2 gas safety.' },
-    { type: 'bedroom-door',    name: 'Bedroom & Door Radar',      icon: 'bed',         tone: 'teal',   group: 'rooms',    span: 1, custom: false, desc: 'Bedroom comfort stats and animated Front Door proximity radar.' },
-    { type: 'tft-log',         name: 'Smart TV & Activity Log',   icon: 'tv',          tone: 'violet', group: 'rooms',    span: 2, custom: false, desc: 'Live 3.2" TFT / 12-channel Random Smart TV screen mirror and timestamped home log.' },
+    { type: 'espnow-peers',    name: 'ESP-NOW Master-Slave Relay', icon: 'wifi',        tone: 'blue',   group: 'rooms',    span: 2, custom: false, desc: 'Kitchen Master (N3) live broadcast showing peer rooms each slave node receives.' },
+    { type: 'living-keypad',   name: 'Quick Controls & Buttons',   icon: 'sliders',     tone: 'blue',   group: 'controls', span: 1, custom: false, desc: 'Switch Auto/Manual, press 3 wall buttons, chime doorbell, or mute siren.' },
+    { type: 'led-studio',      name: '10-LED RGB Strip Studio',    icon: 'bulb',        tone: 'amber',  group: 'controls', span: 2, custom: false, desc: 'Live 10-LED strip preview with 5 color modes, brightness slider, and color swatches.' },
+    { type: 'scenes-security', name: 'Home Scenes & Safety',       icon: 'shield',      tone: 'violet', group: 'controls', span: 1, custom: false, desc: 'One-tap Welcome, Away, Night, and Rainbow presets plus safety summary.' },
+    { type: 'custom-control',  name: 'Custom MQTT Switch',         icon: 'power',       tone: 'teal',   group: 'controls', span: 1, custom: 'control', desc: 'Send custom ON/OFF commands to any registered MAC board.' },
+    { type: 'living-gauges',   name: 'Living Room Sensors',        icon: 'leaf',        tone: 'mint',   group: 'rooms',    span: 1, custom: false, desc: 'Easy visual meters for ambient light, MQ-135 air quality, and vibration.' },
+    { type: 'kitchen-node',    name: 'Kitchen Master (Node 3)',    icon: 'kitchen',     tone: 'coral',  group: 'rooms',    span: 1, custom: false, desc: 'Master hub with MQ-2 gas, DHT20, BH1750, PIR, exhaust fan, and light controls.' },
+    { type: 'bedroom-control', name: 'Bedroom Comfort & Lights',   icon: 'bed',         tone: 'violet', group: 'rooms',    span: 1, custom: false, desc: 'DHT22 comfort alerts, LDR dark flag, LED1/LED2 lights, and alarm clock.' },
+    { type: 'door-lock',       name: 'Front Door Smart Lock',      icon: 'door',        tone: 'teal',   group: 'rooms',    span: 1, custom: false, desc: 'Servo 0°/90° lock, PIN/RFID/AS608 status, fail counter, and emergency escape.' },
+    { type: 'tft-log',         name: 'Smart TV & Activity Log',    icon: 'tv',          tone: 'violet', group: 'rooms',    span: 2, custom: false, desc: 'Live 3.2" TFT / 12-channel Smart TV screen mirror and timestamped home log.' },
     { type: 'bar-chart',       name: 'Multi-Room Bar Chart',      icon: 'barChart',    tone: 'blue',   group: 'charts',   span: 2, custom: false, desc: 'Colorful normalized bar comparison across all live sensors in your home.' },
     { type: 'donut-chart',     name: 'Home Health Donut',         icon: 'pieChart',    tone: 'mint',   group: 'charts',   span: 1, custom: false, desc: 'At-a-glance pie ring of healthy, warning, and alert sensors.' },
     { type: 'heatmap',         name: 'Sensor Activity Heatmap',   icon: 'grid',        tone: 'amber',  group: 'charts',   span: 2, custom: false, desc: 'Color-coded timeline matrix highlighting spikes from sky blue to coral.' },
@@ -56,12 +58,14 @@
     { type: 'custom-line',     name: 'Custom Multi-Line Chart',   icon: 'lineChart',   tone: 'teal',   group: 'charts',   span: 2, custom: 'multi', desc: 'Plot up to 4 custom JSON fields from any connected MAC boards.' }
   ];
 
+  const BED_ALERT_NAMES = ['Normal', 'High Temp!', 'Low Temp!', 'High Hum!', 'Low Hum!'];
+
   const EMPTY_STATE = {
     light: null, air: null, airLevel: 0, warmup: 0, vibLevel: 0, vibAlarm: 0,
     led: 0, ledMode: 'OFF', ledCount: 0, bright: 0, mode: 'auto', alarm: 0, muted: 0,
-    n2_on: 0, n2_ldr: null, n2_temp: null, n2_hum: null,
-    n3_on: 0, n3_pir: 0, n3_lux: null, n3_temp: null, n3_hum: null, n3_gas: null, n3_gasAlarm: 0,
-    n4_on: 0, n4_dist: null, n4_near: 0
+    n2_on: 0, n2_ldr: null, n2_temp: null, n2_hum: null, n2_dark: 0, n2_alert: 0, n2_ring: 0, n2_led1: 0, n2_led1Br: 128, n2_led2: 0, n2_alarmEn: 0,
+    n3_on: 0, n3_pir: 0, n3_lux: null, n3_temp: null, n3_hum: null, n3_gas: null, n3_gasAlarm: 0, n3_tempAlarm: 0, n3_fan: 0, n3_fanManual: 0, n3_light: 0, n3_lightMode: 'AUTO', n3_gasTest: 0, n3_muted: 0,
+    n4_on: 0, n4_open: 0, n4_alert: 0, n4_auth: 'IDLE', n4_fails: 0, n4_emergency: 0, n4_servoAngle: 0
   };
 
   const app = {
@@ -606,19 +610,74 @@
         break;
       }
 
+      case 'espnow-peers': {
+        const selfRoom = (w.config && w.config.selfRoom) || 'all';
+        body.innerHTML = `<div class="peer-relay-grid" data-peer-grid="${esc(selfRoom)}"></div>`;
+        break;
+      }
+
       case 'kitchen-node':
         body.innerHTML = `
-          <div class="node-head"><h4>${iconHtml('kitchen', 'ico-sm')}Kitchen Status</h4><span class="badge badge-off" data-n3-badge>—</span></div>
+          <div class="node-head"><h4>${iconHtml('kitchen', 'ico-sm')}Kitchen Master (Node 3)</h4><span class="badge badge-off" data-n3-badge>—</span></div>
           <div class="stat-grid">
-            <div class="stat st-coral"><span>${iconHtml('thermometer', 'ico-sm')}Temp</span><b data-n3-temp>--</b><em>°C</em></div>
+            <div class="stat st-coral" data-n3-temp-box><span>${iconHtml('thermometer', 'ico-sm')}Temp</span><b data-n3-temp>--</b><em>°C</em></div>
             <div class="stat st-blue"><span>${iconHtml('droplet', 'ico-sm')}Humidity</span><b data-n3-hum>--</b><em>%</em></div>
-            <div class="stat st-amber"><span>${iconHtml('sun', 'ico-sm')}Brightness</span><b data-n3-lux>--</b><em>lx</em></div>
+            <div class="stat st-amber"><span>${iconHtml('sun', 'ico-sm')}Lux</span><b data-n3-lux>--</b><em>lx</em></div>
             <div class="stat st-mint" data-n3-pir-box><span>${iconHtml('walk', 'ico-sm')}Motion</span><b data-n3-pir>--</b></div>
-            <div class="stat" data-n3-gas-box style="grid-column:span 2"><span>${iconHtml('flame', 'ico-sm')}Gas Sensor (MQ-2)</span><b data-n3-gas>--</b> <em data-n3-gas-state></em></div>
+            <div class="stat" data-n3-gas-box style="grid-column:span 2"><span>${iconHtml('flame', 'ico-sm')}MQ-2 Gas Sensor</span><b data-n3-gas>--</b> <em data-n3-gas-state></em></div>
           </div>
-          <div class="btn-row">
-            <button class="ctl btn btn-ghost btn-sm" data-cmd="gas" data-val="1" type="button">${iconHtml('siren', 'ico-sm')}Test Gas Alert</button>
-            <button class="ctl btn btn-ghost btn-sm" data-cmd="gas" data-val="0" type="button">${iconHtml('check', 'ico-sm')}Clear Alert</button>
+          <div class="room-control-row">
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="kitchen_fan" data-val="1" data-n3-fan-on type="button">Fan ON</button>
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="kitchen_fan" data-val="0" type="button">Fan OFF</button>
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="kitchen_light" data-val="cycle" data-n3-light-btn type="button">Light: AUTO</button>
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="kitchen_gas_test" data-val="toggle" type="button">${iconHtml('siren', 'ico-sm')}Gas Test</button>
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="kitchen_mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute</button>
+          </div>`;
+        break;
+
+      case 'bedroom-control':
+        body.innerHTML = `
+          <div class="node-head"><h4>${iconHtml('bed', 'ico-sm')}Bedroom (Node 2)</h4><span class="badge badge-off" data-n2-badge>—</span></div>
+          <div class="stat-grid">
+            <div class="stat st-coral"><span>${iconHtml('thermometer', 'ico-sm')}Temp</span><b data-n2-temp>--</b><em>°C</em></div>
+            <div class="stat st-blue"><span>${iconHtml('droplet', 'ico-sm')}Humidity</span><b data-n2-hum>--</b><em>%</em></div>
+            <div class="stat st-amber"><span>${iconHtml('sun', 'ico-sm')}LDR</span><b data-n2-ldr>--</b> <em data-n2-dark></em></div>
+            <div class="stat st-mint" data-n2-alert-box><span>${iconHtml('shield', 'ico-sm')}Comfort</span><b data-n2-alert>--</b></div>
+          </div>
+          <div class="room-control-row">
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_led1" data-val="toggle" data-n2-led1-btn type="button">${iconHtml('bulb', 'ico-sm')}LED1</button>
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_led2" data-val="toggle" data-n2-led2-btn type="button">${iconHtml('moon', 'ico-sm')}LED2 Night</button>
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_alarm" data-val="ring" type="button">${iconHtml('bell', 'ico-sm')}Test Alarm</button>
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_alarm" data-val="stop" type="button">Stop Alarm</button>
+          </div>
+          <label class="field" style="margin-top:6px"><span>LED1 Brightness</span>
+            <span class="range-row"><input type="range" data-n2-br-slider class="ctl" min="0" max="255" step="5" value="128" /><output data-n2-br-out>128</output></span>
+          </label>`;
+        break;
+
+      case 'door-lock':
+        body.innerHTML = `
+          <div class="node-head"><h4>${iconHtml('door', 'ico-sm')}Front Door Lock (Node 4)</h4><span class="badge badge-off" data-n4-badge>—</span></div>
+          <div class="door-lock-stage" data-door-stage>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <strong data-n4-status-txt style="font-size:17px;color:var(--text-strong)">LOCKED</strong>
+              <span class="badge badge-off" data-n4-auth-badge>IDLE</span>
+            </div>
+            <div class="servo-bar-wrap">
+              <small style="font-weight:700;min-width:68px" data-n4-servo-lbl>Servo 0°</small>
+              <div class="servo-bar"><i data-n4-servo-bar></i></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+              <span>Failed Tries: <b data-n4-fails>0</b></span>
+              <span data-n4-emerg-lbl>Normal Security</span>
+            </div>
+          </div>
+          <div class="room-control-row" style="margin-top:10px">
+            <button class="ctl btn btn-mint btn-xs" data-cmd="door_unlock" data-val="pin" type="button">${iconHtml('key', 'ico-sm')}Unlock PIN</button>
+            <button class="ctl btn btn-mint btn-xs" data-cmd="door_unlock" data-val="rfid" type="button">Unlock RFID</button>
+            <button class="ctl btn btn-mint btn-xs" data-cmd="door_unlock" data-val="finger" type="button">Finger #1</button>
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="door_deny" data-val="pin" type="button">${iconHtml('siren', 'ico-sm')}Wrong Key</button>
+            <button class="ctl btn btn-ghost btn-xs" data-cmd="door_lock" data-val="1" type="button">${iconHtml('lock', 'ico-sm')}Lock</button>
           </div>`;
         break;
 
@@ -633,15 +692,9 @@
             </div>
           </div>
           <div class="sub">
-            <div class="node-head"><h4>${iconHtml('door', 'ico-sm')}Front Door Radar</h4><span class="badge badge-off" data-n4-badge>—</span></div>
-            <div class="radar-wrap">
-              <div class="radar-disk" data-radar-disk><div class="radar-sweep"></div></div>
-              <div style="flex:1;min-width:0">
-                <div class="door-dist"><b data-n4-dist>--</b><em>cm</em><span class="badge badge-off" data-n4-near style="margin-left:auto">—</span></div>
-                <div class="prox"><div class="prox-fill" data-n4-bar></div><span class="prox-mark" style="left:15%" title="30 cm Near"></span></div>
-              </div>
-            </div>
-            <button class="ctl btn btn-mint btn-sm" data-cmd="door" data-val="open" type="button">${iconHtml('bulb', 'ico-sm')}Turn On Welcome Light (30s)</button>
+            <div class="node-head"><h4>${iconHtml('door', 'ico-sm')}Front Door Lock</h4><span class="badge badge-off" data-n4-badge>—</span></div>
+            <p class="hint" data-n4-status-txt style="margin:6px 0">LOCKED · Fails: 0</p>
+            <button class="ctl btn btn-mint btn-sm" data-cmd="door_unlock" data-val="pin" type="button">${iconHtml('key', 'ico-sm')}Unlock Door &amp; Welcome Light</button>
           </div>`;
         break;
 
@@ -733,17 +786,17 @@
       $('#gl-sec').textContent = 'Standby';
       $('#gl-sec-sub').textContent = 'Not connected';
       secCard.className = 'glance-card g-violet';
-    } else if (s.alarm || s.n3_gasAlarm) {
-      $('#gl-sec').textContent = 'Alert Active!';
+    } else if (s.alarm || s.n3_gasAlarm || s.n3_tempAlarm || s.n4_alert) {
+      $('#gl-sec').textContent = s.n4_emergency ? 'Escape 90°!' : 'Alert Active!';
       $('#gl-sec-sub').textContent = alarmCause(s);
       secCard.className = 'glance-card g-alert';
-    } else if (s.n4_on && s.n4_near) {
-      $('#gl-sec').textContent = 'Visitor at Door';
-      $('#gl-sec-sub').textContent = `Front Door ${fmt(s.n4_dist)} cm`;
+    } else if (s.n4_on && s.n4_open) {
+      $('#gl-sec').textContent = 'Door Open';
+      $('#gl-sec-sub').textContent = `Auth: ${s.n4_auth || 'PIN'} (Servo ${s.n4_servoAngle || 90}°)`;
       secCard.className = 'glance-card g-amber';
     } else {
       $('#gl-sec').textContent = 'All Safe';
-      $('#gl-sec-sub').textContent = s.n4_on ? `Door Clear (${fmtInt(s.n4_dist)} cm)` : 'Home Secure';
+      $('#gl-sec-sub').textContent = s.n4_on ? `Locked (0°) · Fails: ${s.n4_fails || 0}` : 'Home Secure';
       secCard.className = 'glance-card g-violet';
     }
   }
@@ -786,33 +839,85 @@
     $$('[data-vib-text]').forEach((t) => { t.textContent = !has ? '—' : ['Calm & Quiet', 'Light Vibration', 'Strong Vibration!'][s.vibLevel]; });
 
     const on3 = has && !!s.n3_on, on2 = has && !!s.n2_on, on4 = has && !!s.n4_on;
-    $$('[data-n3-badge]').forEach((b) => setBadge(b, !has ? '—' : on3 ? 'Online' : 'Offline', on3 ? 'ok' : 'off'));
+    $$('[data-n3-badge]').forEach((b) => setBadge(b, !has ? '—' : on3 ? (s.n3_gasAlarm || s.n3_tempAlarm ? 'ALARM!' : 'Master Online') : 'Offline', !has || !on3 ? 'off' : (s.n3_gasAlarm || s.n3_tempAlarm ? 'danger' : 'ok')));
     $$('[data-n3-temp]').forEach((el) => { el.textContent = on3 ? fmt(s.n3_temp) : '--'; });
+    $$('[data-n3-temp-box]').forEach((el) => el.classList.toggle('alert', on3 && !!s.n3_tempAlarm));
     $$('[data-n3-hum]').forEach((el) => { el.textContent = on3 ? fmt(s.n3_hum) : '--'; });
     $$('[data-n3-lux]').forEach((el) => { el.textContent = on3 ? fmt(s.n3_lux, 0) : '--'; });
     $$('[data-n3-pir]').forEach((el) => { el.textContent = on3 ? (s.n3_pir ? 'Detected' : 'Clear') : '--'; });
     $$('[data-n3-pir-box]').forEach((el) => el.classList.toggle('active', on3 && !!s.n3_pir));
     $$('[data-n3-gas]').forEach((el) => { el.textContent = on3 ? fmtInt(s.n3_gas) : '--'; });
-    $$('[data-n3-gas-state]').forEach((el) => { el.textContent = on3 ? (s.n3_gasAlarm ? '· GAS ALERT!' : '· Safe') : ''; });
+    $$('[data-n3-gas-state]').forEach((el) => { el.textContent = on3 ? (s.n3_gasAlarm ? '· GAS ALERT!' : `· Fan ${s.n3_fan ? 'ON' : 'OFF'}`) : ''; });
     $$('[data-n3-gas-box]').forEach((el) => el.classList.toggle('alert', on3 && !!s.n3_gasAlarm));
+    $$('[data-n3-fan-on]').forEach((el) => el.classList.toggle('btn-mint', on3 && !!s.n3_fan));
+    $$('[data-n3-light-btn]').forEach((el) => { el.textContent = `Light: ${s.n3_lightMode || 'AUTO'}${s.n3_light ? ' (ON)' : ''}`; });
 
-    $$('[data-n2-badge]').forEach((b) => setBadge(b, !has ? '—' : on2 ? 'Online' : 'Offline', on2 ? 'ok' : 'off'));
+    $$('[data-n2-badge]').forEach((b) => setBadge(b, !has ? '—' : on2 ? (s.n2_alert ? BED_ALERT_NAMES[s.n2_alert] || 'Alert' : 'Online') : 'Offline', !has || !on2 ? 'off' : (s.n2_alert ? 'warn' : 'ok')));
     $$('[data-n2-temp]').forEach((el) => { el.textContent = on2 ? fmt(s.n2_temp) : '--'; });
     $$('[data-n2-hum]').forEach((el) => { el.textContent = on2 ? fmt(s.n2_hum) : '--'; });
     $$('[data-n2-ldr]').forEach((el) => { el.textContent = on2 && isNum(s.n2_ldr) ? fmtInt(s.n2_ldr) : '--'; });
+    $$('[data-n2-dark]').forEach((el) => { el.textContent = on2 ? (s.n2_dark ? '· Dark' : '· Bright') : ''; });
+    $$('[data-n2-alert]').forEach((el) => { el.textContent = on2 ? (s.n2_ring ? 'ALARM!' : (BED_ALERT_NAMES[s.n2_alert] || 'Normal')) : '--'; });
+    $$('[data-n2-alert-box]').forEach((el) => el.classList.toggle('alert', on2 && (!!s.n2_alert || !!s.n2_ring)));
+    $$('[data-n2-led1-btn]').forEach((el) => el.classList.toggle('btn-amber', on2 && !!s.n2_led1));
+    $$('[data-n2-led2-btn]').forEach((el) => el.classList.toggle('btn-violet', on2 && !!s.n2_led2));
 
-    $$('[data-n4-badge]').forEach((b) => setBadge(b, !has ? '—' : on4 ? 'Online' : 'Offline', on4 ? 'ok' : 'off'));
-    $$('[data-n4-dist]').forEach((el) => { el.textContent = on4 ? fmt(s.n4_dist) : '--'; });
-    $$('[data-n4-near]').forEach((b) => setBadge(b, !on4 ? '—' : s.n4_near ? 'Visitor Near' : 'Clear', on4 ? (s.n4_near ? 'warn' : 'ok') : 'off'));
-    $$('[data-n4-bar]').forEach((el) => { el.style.width = on4 && isNum(s.n4_dist) ? clamp(s.n4_dist / 200 * 100, 0, 100) + '%' : '0%'; });
-    $$('[data-radar-disk]').forEach((el) => el.classList.toggle('is-near', on4 && !!s.n4_near));
+    $$('[data-n4-badge]').forEach((b) => setBadge(b, !has ? '—' : on4 ? (s.n4_emergency ? 'EMERGENCY' : s.n4_alert ? 'WRONG KEY!' : s.n4_open ? 'OPEN' : 'LOCKED') : 'Offline', !has || !on4 ? 'off' : (s.n4_emergency || s.n4_alert ? 'danger' : s.n4_open ? 'ok' : 'ok')));
+    $$('[data-door-stage]').forEach((el) => {
+      el.classList.toggle('is-open', on4 && !!s.n4_open && !s.n4_emergency);
+      el.classList.toggle('is-alert', on4 && (!!s.n4_alert || !!s.n4_emergency));
+    });
+    $$('[data-n4-status-txt]').forEach((el) => {
+      el.textContent = !on4 ? 'OFFLINE' : s.n4_emergency ? 'EMERGENCY OPEN (90°)' : s.n4_alert ? 'ACCESS DENIED!' : s.n4_open ? 'DOOR OPEN' : 'LOCKED';
+    });
+    $$('[data-n4-auth-badge]').forEach((b) => setBadge(b, on4 ? (s.n4_auth || 'IDLE') : '—', on4 && s.n4_open ? 'ok' : (on4 && s.n4_alert ? 'danger' : 'off')));
+    $$('[data-n4-servo-lbl]').forEach((el) => { el.textContent = `Servo ${on4 ? (s.n4_servoAngle || (s.n4_open ? 90 : 0)) : 0}°`; });
+    $$('[data-n4-servo-bar]').forEach((el) => { el.style.width = `${on4 ? Math.round(((s.n4_servoAngle || (s.n4_open ? 90 : 0)) / 90) * 100) : 0}%`; });
+    $$('[data-n4-fails]').forEach((el) => { el.textContent = on4 ? String(s.n4_fails || 0) : '0'; });
+    $$('[data-n4-emerg-lbl]').forEach((el) => { el.textContent = on4 && s.n4_emergency ? 'Kitchen Danger Auto-Escape!' : 'Normal Security'; });
+
+    $$('[data-peer-grid]').forEach((box) => {
+      const selfRoom = box.dataset.peerGrid || 'all';
+      const cards = [
+        {
+          id: 'kitchen', cls: 'pc-kitchen', icon: 'kitchen', title: 'Kitchen (Node 3)', role: 'MASTER', mac: '28:84:85:B5:F7:CC',
+          online: on3, alert: on3 && (s.n3_gasAlarm || s.n3_tempAlarm),
+          text: on3 ? `${fmt(s.n3_temp)}°C · ${fmt(s.n3_hum, 0)}% · Gas ${fmtInt(s.n3_gas)} · Fan ${s.n3_fan ? 'ON' : 'OFF'}` : 'Waiting Master M3...'
+        },
+        {
+          id: 'livingroom', cls: 'pc-living', icon: 'sofa', title: 'Living Room (Node 1)', role: 'SLAVE', mac: '28:84:85:50:B3:48',
+          online: has, alert: has && (s.airLevel === 2 || s.vibAlarm),
+          text: has ? `Light ${fmtInt(s.light)}% · Air ${fmtInt(s.air)}% · Vib Lv${s.vibLevel} · ${s.ledCount}/10 LED` : 'Waiting Slave N1...'
+        },
+        {
+          id: 'bedroom', cls: 'pc-bed', icon: 'bed', title: 'Bedroom (Node 2)', role: 'SLAVE', mac: '68:EE:8F:4E:3D:14',
+          online: on2, alert: on2 && (s.n2_alert > 0 || s.n2_ring),
+          text: on2 ? `${fmt(s.n2_temp)}°C · ${fmt(s.n2_hum, 0)}% · ${s.n2_dark ? 'Dark' : 'Bright'} · ${BED_ALERT_NAMES[s.n2_alert] || 'Normal'}` : 'Waiting Slave N2...'
+        },
+        {
+          id: 'frontdoor', cls: 'pc-door', icon: 'door', title: 'Front Door (Node 4)', role: 'SLAVE', mac: '68:EE:8F:4F:87:50',
+          online: on4, alert: on4 && (s.n4_alert || s.n4_emergency),
+          text: on4 ? `${s.n4_emergency ? 'ESCAPE 90°' : s.n4_open ? 'OPEN (90°)' : 'LOCKED (0°)'} · ${s.n4_auth || 'IDLE'} · Fails ${s.n4_fails || 0}` : 'Waiting Slave N4...'
+        }
+      ].filter((c) => selfRoom === 'all' || c.id !== selfRoom);
+
+      box.innerHTML = cards.map((c) => `
+        <div class="peer-card ${c.cls} ${c.alert ? 'is-alert' : ''}">
+          <div class="peer-head">
+            <b>${iconHtml(c.icon, 'ico-sm')}${esc(c.title)}</b>
+            <span class="peer-role ${c.role === 'MASTER' ? 'master' : ''}">${c.role}</span>
+          </div>
+          <div class="peer-metrics">${esc(c.text)}</div>
+          <div class="peer-mac">${esc(c.mac)} · ${c.online ? 'ONLINE' : 'OFFLINE'}</div>
+        </div>`).join('');
+    });
 
     $$('[data-shield-list]').forEach((box) => {
       const items = [
-        ['Air Quality', !has ? 'Idle' : s.airLevel === 2 ? 'Danger' : s.airLevel === 1 ? 'Warning' : 'Fresh', !has ? 'off' : ['ok', 'warn', 'danger'][s.airLevel]],
-        ['Vibration', !has ? 'Idle' : s.vibLevel === 2 ? 'Alert' : s.vibLevel === 1 ? 'Light' : 'Calm', !has ? 'off' : ['ok', 'warn', 'danger'][s.vibLevel]],
-        ['Kitchen Gas', !on3 ? 'Offline' : s.n3_gasAlarm ? 'Gas Alert' : 'Safe', !on3 ? 'off' : s.n3_gasAlarm ? 'danger' : 'ok'],
-        ['Front Door', !on4 ? 'Offline' : s.n4_near ? 'Person Near' : 'Clear', !on4 ? 'off' : s.n4_near ? 'warn' : 'ok']
+        ['Air Quality (N1)', !has ? 'Idle' : s.airLevel === 2 ? 'Danger' : s.airLevel === 1 ? 'Warning' : 'Fresh', !has ? 'off' : ['ok', 'warn', 'danger'][s.airLevel]],
+        ['Vibration (N1)', !has ? 'Idle' : s.vibLevel === 2 ? 'Alert' : s.vibLevel === 1 ? 'Light' : 'Calm', !has ? 'off' : ['ok', 'warn', 'danger'][s.vibLevel]],
+        ['Kitchen Gas/Temp (M3)', !on3 ? 'Offline' : (s.n3_gasAlarm ? 'Gas Alert' : s.n3_tempAlarm ? 'Overheat' : 'Safe'), !on3 ? 'off' : (s.n3_gasAlarm || s.n3_tempAlarm ? 'danger' : 'ok')],
+        ['Front Door Lock (N4)', !on4 ? 'Offline' : (s.n4_emergency ? 'Escape 90°' : s.n4_alert ? 'Wrong Key' : s.n4_open ? 'Open' : 'Locked'), !on4 ? 'off' : (s.n4_emergency || s.n4_alert ? 'danger' : s.n4_open ? 'warn' : 'ok')]
       ];
       box.innerHTML = items.map(([k, txt, cls]) => `<div class="shield-item"><span>${k}</span><span class="badge badge-${cls}">${txt}</span></div>`).join('');
     });
@@ -1238,9 +1343,12 @@
   function setHealth(id, st, txt) { const li = $('#' + id); if (li) { li.dataset.state = st; li.querySelector('em').textContent = txt; } }
   function alarmCause(s) {
     const c = [];
-    if (s.vibAlarm) c.push('Strong Vibration');
+    if (s.vibAlarm) c.push('Strong Vibration (N1)');
     if (s.airLevel === 2) c.push(`Air Danger (${fmtInt(s.air)}%)`);
-    if (!c.length) c.push('Kitchen Gas Alert');
+    if (s.n3_gasAlarm) c.push('Kitchen Gas Leak (M3)');
+    if (s.n3_tempAlarm) c.push('Kitchen Overheat (M3)');
+    if (s.n4_alert) c.push(`Door Access Alert (Fails: ${s.n4_fails || 0})`);
+    if (!c.length) c.push('Home Alert');
     return c.join(' & ');
   }
 
@@ -1414,13 +1522,13 @@
           T(20, 92, 26, '#FFF', hm);
           T(116, 100, 11, ch.accent, `Light ${fmtInt(s.light)}% · Air ${fmtInt(s.air)}%`);
           T(20, 130, 11, '#34D399', `Mode: ${s.mode.toUpperCase()} | LED: ${s.ledMode} (${s.ledCount}/10)`);
-          T(20, 152, 10, '#CBD5E1', `Kitchen ${s.n3_on ? fmt(s.n3_temp) + 'C' : 'OFF'} · Bedroom ${s.n2_on ? fmt(s.n2_temp) + 'C' : 'OFF'} · Door ${s.n4_on ? fmtInt(s.n4_dist) + 'cm' : 'OFF'}`);
+          T(20, 152, 10, '#CBD5E1', `Kitchen ${s.n3_on ? fmt(s.n3_temp) + 'C' : 'OFF'} · Bedroom ${s.n2_on ? fmt(s.n2_temp) + 'C' : 'OFF'} · Door ${s.n4_on ? (s.n4_open ? 'OPEN' : 'LOCK') : 'OFF'}`);
           T(20, 170, 9, '#94A3B8', `Random TV (12 CH) · Vib: ${['QUIET', 'LIGHT', 'STRONG!'][s.vibLevel]}`);
         }
       }
 
       ctx.fillStyle = '#1D4ED8'; ctx.fillRect(8, 194, 304, 24);
-      const ticker = `LIVING ROOM: Light ${fmtInt(s.light)}% | Air ${fmtInt(s.air)}% | Mode: ${s.mode.toUpperCase()}${musicSync ? ' [LED-MUSIC SYNC]' : ''}  ***  Random TV (12 CH)  ***  Door: ${s.n4_on ? fmtInt(s.n4_dist) + 'cm' : 'OFF'}`;
+      const ticker = `LIVING: Light ${fmtInt(s.light)}% | Air ${fmtInt(s.air)}% | M3: ${s.n3_gasAlarm ? 'GAS!' : 'OK'} | N4: ${s.n4_open ? 'OPEN' : 'LOCKED'}${musicSync ? ' [LED-MUSIC SYNC]' : ''}`;
       vt.tickX -= 3;
       if (vt.tickX < -ticker.length * 6) vt.tickX = 252;
       ctx.save();
@@ -1438,7 +1546,7 @@
     if (vt.page === 0) {
       T(160, 58, 30, '#FFF', full, 'center');
       T(160, 104, 12, '#38BDF8', `Mode: ${s.mode.toUpperCase()} | LEDs: ${s.ledCount}/10`, 'center');
-      T(160, 134, 11, '#34D399', `Kitchen ${fmt(s.n3_temp)}C | Bedroom ${fmt(s.n2_temp)}C | Door ${fmt(s.n4_dist)}cm`, 'center');
+      T(160, 134, 11, '#34D399', `Kitchen ${fmt(s.n3_temp)}C | Bedroom ${fmt(s.n2_temp)}C | Door ${s.n4_open ? 'OPEN' : 'LOCK'}`, 'center');
     } else if (vt.page === 1) {
       T(24, 54, 11, s.mode === 'auto' ? '#34D399' : '#E879F9', s.mode === 'auto' ? 'MODE: AUTO (LDR+MUSIC)' : 'MODE: MANUAL');
       T(24, 80, 12, '#FBBF24', `LIGHT (LDR): ${fmtInt(s.light)}%`);
@@ -1529,7 +1637,11 @@
     $$('.auth-tab').forEach((b) => b.addEventListener('click', () => setAuthTab(b.dataset.authTab)));
     $('#go-register').addEventListener('click', () => setAuthTab('register'));
     $('#go-login').addEventListener('click', () => setAuthTab('login'));
-    $('#btn-fill-demo').addEventListener('click', () => { $('#l-user').value = 'owner'; $('#l-pass').value = 'smarthome123'; });
+    $$('[data-demo-user]').forEach((btn) => btn.addEventListener('click', () => {
+      $('#l-user').value = btn.dataset.demoUser;
+      $('#l-pass').value = 'smarthome123';
+      toast(`Filled account "${btn.dataset.demoUser}" — click Sign In.`, 'info', 1800);
+    }));
     $('#form-login').addEventListener('submit', handleLogin);
     $('#form-register').addEventListener('submit', handleRegister);
     $('#btn-signout').addEventListener('click', signOut);
@@ -1629,10 +1741,13 @@
       if (e.target.matches('[data-bright-slider]')) {
         app.sliderBusy = true;
         $$('[data-bright-out]').forEach((o) => { o.textContent = e.target.value; });
+      } else if (e.target.matches('[data-n2-br-slider]')) {
+        $$('[data-n2-br-out]').forEach((o) => { o.textContent = e.target.value; });
       }
     });
     document.addEventListener('change', (e) => {
       if (e.target.matches('[data-bright-slider]')) { app.sliderBusy = false; sendCmd('led_bright', e.target.value); }
+      else if (e.target.matches('[data-n2-br-slider]')) sendCmd('bed_led1_br', e.target.value);
       else if (e.target.matches('[data-color-picker]')) sendCmd('led_color', e.target.value.toUpperCase());
       else if (e.target.matches('[data-json-mac]')) {
         const w = app.home.widgets.find((x) => x.uid === e.target.dataset.jsonMac);

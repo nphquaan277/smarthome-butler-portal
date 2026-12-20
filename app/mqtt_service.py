@@ -1,4 +1,4 @@
-"""Per-home Live MQTT bridge (paho-mqtt), hybrid sketch2.ino v8.3 simulator, and WebSocket broadcaster."""
+"""Per-home Live MQTT bridge (paho-mqtt), hybrid v9.2 Master-Slave simulator, and WebSocket broadcaster."""
 
 from __future__ import annotations
 
@@ -29,10 +29,19 @@ EMPTY_BASE_STATE = {
     "mode": "auto",
     "alarm": 0,
     "muted": 0,
+    # Node 2 - Bedroom
     "n2_on": 0,
     "n2_ldr": None,
     "n2_temp": None,
     "n2_hum": None,
+    "n2_dark": 0,
+    "n2_alert": 0,
+    "n2_ring": 0,
+    "n2_led1": 0,
+    "n2_led1Br": 128,
+    "n2_led2": 0,
+    "n2_alarmEn": 0,
+    # Node 3 - Kitchen Master
     "n3_on": 0,
     "n3_pir": 0,
     "n3_lux": None,
@@ -40,9 +49,21 @@ EMPTY_BASE_STATE = {
     "n3_hum": None,
     "n3_gas": None,
     "n3_gasAlarm": 0,
+    "n3_tempAlarm": 0,
+    "n3_fan": 0,
+    "n3_fanManual": 0,
+    "n3_light": 0,
+    "n3_lightMode": "AUTO",
+    "n3_gasTest": 0,
+    "n3_muted": 0,
+    # Node 4 - Front Door Lock
     "n4_on": 0,
-    "n4_dist": None,
-    "n4_near": 0,
+    "n4_open": 0,
+    "n4_alert": 0,
+    "n4_auth": "IDLE",
+    "n4_fails": 0,
+    "n4_emergency": 0,
+    "n4_servoAngle": 0,
 }
 
 
@@ -134,7 +155,7 @@ class HomeRuntime:
             self.board_online = True
             self._init_sim_state()
             self._sim_task = asyncio.create_task(self._sim_loop())
-            await self.log_async("ok", "Server-side Hardware Simulation started (sketch2.ino v8.3 · AUTO + 12-CH Smart TV + custom MACs).")
+            await self.log_async("ok", "Server-side v9.2 Star Simulation started (Kitchen Master N3 + 3 Slaves).")
         elif mode == "live":
             home = self.db.get_home(self.home_id)
             raw_home = self.db.get_home_raw(self.home_id)
@@ -327,9 +348,15 @@ class HomeRuntime:
         now = time.monotonic()
         sc = v["scen"]
         if scenario == "calm":
-            sc.update({"light": 62.0, "air": 20.0, "dist": 140.0, "gas": False, "pir": False})
+            sc.update({"light": 62.0, "air": 20.0, "gas": False, "kitchenHot": False, "bedHot": False, "pir": False})
             v["vibBurstUntil"] = 0.0
             v["customSpikeUntil"] = 0.0
+            v["n3"]["gasTest"] = False
+            v["n4"]["accessAlert"] = 0
+            v["n4"]["doorOpen"] = 0
+            v["n4"]["servoAngle"] = 0
+            v["n4"]["doorCloseAt"] = 0.0
+            v["n4"]["alertClearAt"] = 0.0
             self._handle_sim_cmd("nhom01/smarthome/phongbep/gas", "0")
         elif scenario == "dark":
             sc["light"] = 18.0
@@ -339,12 +366,24 @@ class HomeRuntime:
             sc["air"] = 74.0
         elif scenario == "vib":
             v["vibBurstUntil"] = now + 1.4
-        elif scenario == "guest":
-            sc["dist"] = 22.0
+        elif scenario in ("guest", "doorUnlock"):
             sc["pir"] = True
+            self._handle_sim_cmd("nhom01/smarthome/cuara/event", "open")
+        elif scenario == "doorDeny":
+            v["n4"]["accessAlert"] = 1
+            v["n4"]["authMethod"] = "PIN"
+            v["n4"]["failCount"] = min(99, v["n4"]["failCount"] + 1)
+            v["n4"]["alertClearAt"] = now + 6.0
+            v["remoteDoorAlert"] = True
+            v["remoteDoorAt"] = now
+            v["muted"] = False
         elif scenario == "gas":
             sc["gas"] = True
             self._handle_sim_cmd("nhom01/smarthome/phongbep/gas", "1")
+        elif scenario == "kitchenTemp":
+            sc["kitchenHot"] = True
+        elif scenario == "bedAlert":
+            sc["bedHot"] = True
         elif scenario == "customSpike":
             v["customSpikeUntil"] = now + 12.0
 
@@ -363,6 +402,8 @@ class HomeRuntime:
             "muted": False,
             "remoteAlarm": False,
             "remoteAlarmAt": 0.0,
+            "remoteDoorAlert": False,
+            "remoteDoorAt": 0.0,
             "forceLedActive": False,
             "forceLedUntil": 0.0,
             "badActive": False,
@@ -380,10 +421,23 @@ class HomeRuntime:
             "lastVibWin": now,
             "customSpikeUntil": 0.0,
             "customVals": {},
-            "n2": {"ldr": 1850.0, "temp": 28.4, "hum": 66.0},
-            "n3": {"pir": 0, "lux": 185.0, "temp": 30.2, "hum": 61.0, "gas": 410.0, "gasAlarm": 0},
-            "n4": {"dist": 140.0, "near": 0},
-            "scen": {"light": 62.0, "air": 20.0, "dist": 140.0, "gas": False, "pir": False},
+            "n2": {
+                "ldr": 2200.0, "temp": 26.2, "hum": 58.0,
+                "dark": 0, "envAlert": 0, "ring": 0,
+                "led1": 0, "led1Br": 128, "led2": 0, "alarmEn": 0,
+            },
+            "n3": {
+                "pir": 0, "lux": 320.0, "temp": 30.2, "hum": 60.0, "gas": 420.0,
+                "gasAlarm": 0, "tempAlarm": 0, "gasTest": False,
+                "fan": 0, "fanManual": False,
+                "light": 0, "lightMode": "AUTO", "muted": False,
+            },
+            "n4": {
+                "doorOpen": 0, "accessAlert": 0, "authMethod": "IDLE",
+                "failCount": 0, "emergency": 0, "servoAngle": 0,
+                "doorCloseAt": 0.0, "alertClearAt": 0.0,
+            },
+            "scen": {"light": 62.0, "air": 20.0, "gas": False, "kitchenHot": False, "bedHot": False, "pir": False},
             "out": {"led": 0, "ledMode": "OFF", "ledCount": 0, "bright": 0, "alarm": 0},
         }
 
@@ -393,17 +447,77 @@ class HomeRuntime:
             return
         s = payload.strip().lower()
         now = time.monotonic()
-        if topic == "nhom01/smarthome/cuara/event" and s == "open":
+        if topic == "nhom01/smarthome/cuara/event" and s in ("open", "pin", "rfid", "finger"):
             v["forceLedActive"] = True
             v["forceLedUntil"] = now + 30.0
+            v["n4"]["doorOpen"] = 1
+            v["n4"]["accessAlert"] = 0
+            v["n4"]["authMethod"] = "RFID" if s == "rfid" else ("FINGER" if s == "finger" else "PIN")
+            v["n4"]["failCount"] = 0
+            v["n4"]["servoAngle"] = 90
+            v["n4"]["doorCloseAt"] = now + 6.0
+        elif topic.endswith("/cmd/door_unlock"):
+            v["forceLedActive"] = True
+            v["forceLedUntil"] = now + 30.0
+            v["n4"]["doorOpen"] = 1
+            v["n4"]["accessAlert"] = 0
+            v["n4"]["authMethod"] = s.upper() if s in ("pin", "rfid", "finger") else "PIN"
+            v["n4"]["failCount"] = 0
+            v["n4"]["servoAngle"] = 90
+            v["n4"]["doorCloseAt"] = now + 6.0
+        elif topic.endswith("/cmd/door_lock"):
+            if not v["n4"]["emergency"]:
+                v["n4"]["doorOpen"] = 0
+                v["n4"]["servoAngle"] = 0
+                v["n4"]["doorCloseAt"] = 0.0
+        elif topic.endswith("/cmd/door_deny"):
+            v["n4"]["doorOpen"] = 0
+            v["n4"]["accessAlert"] = 1
+            v["n4"]["authMethod"] = s.upper() if s in ("pin", "rfid", "finger") else "PIN"
+            v["n4"]["failCount"] = min(99, v["n4"]["failCount"] + 1)
+            v["n4"]["alertClearAt"] = now + 6.0
+            v["remoteDoorAlert"] = True
+            v["remoteDoorAt"] = now
+            v["muted"] = False
         elif topic == "nhom01/smarthome/phongbep/gas":
             if s in ("1", "on", "true"):
                 v["remoteAlarm"] = True
                 v["remoteAlarmAt"] = now
+                v["scen"]["gas"] = True
             else:
                 v["remoteAlarm"] = False
-                if not v["badActive"] and not v["vibAlarm"]:
+                v["scen"]["gas"] = False
+                v["n3"]["gasTest"] = False
+                if not v["badActive"] and not v["vibAlarm"] and not v["remoteDoorAlert"]:
                     v["muted"] = False
+        elif topic.endswith("/cmd/kitchen_fan"):
+            v["n3"]["fanManual"] = s in ("1", "on", "true")
+        elif topic.endswith("/cmd/kitchen_light"):
+            if s in ("auto", "on", "off"):
+                v["n3"]["lightMode"] = s.upper()
+            elif s == "cycle":
+                modes = ["AUTO", "ON", "OFF"]
+                v["n3"]["lightMode"] = modes[(modes.index(v["n3"]["lightMode"]) + 1) % 3]
+        elif topic.endswith("/cmd/kitchen_gas_test"):
+            v["n3"]["gasTest"] = not v["n3"]["gasTest"] if s == "toggle" else s in ("1", "on", "true")
+        elif topic.endswith("/cmd/kitchen_mute"):
+            v["n3"]["muted"] = s in ("1", "on", "true")
+        elif topic.endswith("/cmd/bed_led1"):
+            v["n2"]["led1"] = 0 if (v["n2"]["led1"] and s == "toggle") else (1 if s in ("1", "on", "toggle") else 0)
+        elif topic.endswith("/cmd/bed_led1_br"):
+            try:
+                v["n2"]["led1Br"] = int(_clamp(int(s), 0, 255))
+            except ValueError:
+                pass
+        elif topic.endswith("/cmd/bed_led2"):
+            v["n2"]["led2"] = 0 if (v["n2"]["led2"] and s == "toggle") else (1 if s in ("1", "on", "toggle") else 0)
+        elif topic.endswith("/cmd/bed_alarm"):
+            if s == "ring":
+                v["n2"]["ring"] = 1
+            elif s == "stop":
+                v["n2"]["ring"] = 0
+            elif s == "toggle_en":
+                v["n2"]["alarmEn"] = 0 if v["n2"]["alarmEn"] else 1
         elif topic.endswith("/cmd/mode"):
             v["autoMode"] = s == "auto"
         elif topic.endswith("/cmd/led"):
@@ -436,10 +550,22 @@ class HomeRuntime:
             return
         if v["remoteAlarm"] and now - v["remoteAlarmAt"] >= 60.0:
             v["remoteAlarm"] = False
+        if v["remoteDoorAlert"] and now - v["remoteDoorAt"] >= 8.0:
+            v["remoteDoorAlert"] = False
         if v["forceLedActive"] and now >= v["forceLedUntil"]:
             v["forceLedActive"] = False
-        if not v["mqReady"] and now - v["start"] >= 10.0:
+        if not v["mqReady"] and now - v["start"] >= 6.0:
             v["mqReady"] = True
+
+        n2, n3, n4 = v["n2"], v["n3"], v["n4"]
+        if n4["doorOpen"] and not n4["emergency"] and n4["doorCloseAt"] > 0 and now >= n4["doorCloseAt"]:
+            n4["doorOpen"] = 0
+            n4["servoAngle"] = 0
+            n4["doorCloseAt"] = 0.0
+        if n4["accessAlert"] and n4["alertClearAt"] > 0 and now >= n4["alertClearAt"]:
+            n4["accessAlert"] = 0
+            n4["alertClearAt"] = 0.0
+            v["remoteDoorAlert"] = False
 
         lp = int(_clamp(round(v["lightF"]), 0, 100))
         ap = int(_clamp(round(v["airF"]), 0, 100))
@@ -479,15 +605,46 @@ class HomeRuntime:
         else:
             v["badActive"] = False
             v["airAlarmLatched"] = False
-            if not v["remoteAlarm"] and not v["vibAlarm"] and v["muted"]:
+            if not v["remoteAlarm"] and not v["vibAlarm"] and not v["remoteDoorAlert"] and v["muted"]:
                 v["muted"] = False
+
+        # Cross-room v9.2 cascades (Kitchen Master N3 <-> Slaves)
+        n3["gasAlarm"] = 1 if (n3["gas"] >= 1600 or n3["gasTest"] or v["scen"]["gas"]) else 0
+        n3["tempAlarm"] = 1 if n3["temp"] >= 45.0 else 0
+        n3["fan"] = 1 if (n3["gasAlarm"] or n3["temp"] >= 40.0 or n3["fanManual"] or v["airAlarmLatched"]) else 0
+        n3["light"] = 1 if (n3["lightMode"] == "ON" or (n3["lightMode"] == "AUTO" and n3["pir"] and n3["lux"] < 1000.0)) else 0
+
+        k_danger = bool(n3["gasAlarm"] or n3["tempAlarm"])
+        if k_danger:
+            n4["emergency"] = 1
+            n4["doorOpen"] = 1
+            n4["servoAngle"] = 90
+            v["remoteAlarm"] = True
+            v["remoteAlarmAt"] = now
+        elif n4["emergency"]:
+            n4["emergency"] = 0
+            n4["doorOpen"] = 0
+            n4["servoAngle"] = 0
+            v["remoteAlarm"] = False
+
+        n2["dark"] = 1 if n2["ldr"] < 1500 else 0
+        if n2["temp"] > 32.0:
+            n2["envAlert"] = 1
+        elif n2["temp"] < 18.0:
+            n2["envAlert"] = 2
+        elif n2["hum"] > 70.0:
+            n2["envAlert"] = 3
+        elif n2["hum"] < 30.0:
+            n2["envAlert"] = 4
+        else:
+            n2["envAlert"] = 0
 
         v["out"] = {
             "led": 1 if on else 0,
             "ledMode": LED_NAMES[m],
             "ledCount": cnt,
             "bright": br,
-            "alarm": 1 if (v["airAlarmLatched"] or v["remoteAlarm"] or v["vibAlarm"]) else 0,
+            "alarm": 1 if (v["airAlarmLatched"] or v["remoteAlarm"] or v["vibAlarm"] or v["remoteDoorAlert"]) else 0,
         }
 
     def _sim_tick(self) -> None:
@@ -502,7 +659,7 @@ class HomeRuntime:
 
         if v["vibAlarm"] and now - v["vibAlarmAt"] >= 10.0:
             v["vibAlarm"] = False
-            if not v["badActive"] and not v["remoteAlarm"] and v["muted"]:
+            if not v["badActive"] and not v["remoteAlarm"] and not v["remoteDoorAlert"] and v["muted"]:
                 v["muted"] = False
         if now - v["lastVibWin"] >= 0.5:
             v["lastVibWin"] = now
@@ -517,17 +674,17 @@ class HomeRuntime:
                 v["vibLevel"] = 0
 
         n2, n3, n4 = v["n2"], v["n3"], v["n4"]
-        n2["temp"] += (28.4 - n2["temp"]) * 0.05 + noise(0.1)
-        n2["hum"] += (66.0 - n2["hum"]) * 0.05 + noise(0.4)
-        n2["ldr"] = _clamp(n2["ldr"] + noise(40) + (1850.0 - n2["ldr"]) * 0.06, 0, 4095)
-        n3["temp"] += ((31.5 if sc["gas"] else 30.2) - n3["temp"]) * 0.05 + noise(0.1)
-        n3["hum"] += (61.0 - n3["hum"]) * 0.05 + noise(0.4)
-        n3["lux"] = _clamp(n3["lux"] + (185.0 - n3["lux"]) * 0.06 + noise(8), 0, 2000)
-        n3["gas"] += ((2650.0 if sc["gas"] else 410.0) - n3["gas"]) * 0.16 + noise(18)
-        n3["gasAlarm"] = 1 if n3["gas"] > 1500 else 0
-        n3["pir"] = 1 if (sc["pir"] or random.random() < 0.02) else 0
-        n4["dist"] = _clamp(n4["dist"] + (sc["dist"] - n4["dist"]) * 0.3 + noise(1.5), 2, 400)
-        n4["near"] = 1 if n4["dist"] <= 30.0 else 0
+        target_n2t = 35.2 if sc.get("bedHot") else 26.2
+        n2["temp"] += (target_n2t - n2["temp"]) * 0.14 + noise(0.1)
+        n2["hum"] += (58.0 - n2["hum"]) * 0.05 + noise(0.4)
+        n2["ldr"] = _clamp(n2["ldr"] + noise(35) + (2200.0 - n2["ldr"]) * 0.06, 0, 4095)
+
+        target_n3t = 46.5 if sc.get("kitchenHot") else (31.5 if sc["gas"] else 30.2)
+        n3["temp"] += (target_n3t - n3["temp"]) * 0.16 + noise(0.1)
+        n3["hum"] += (60.0 - n3["hum"]) * 0.05 + noise(0.4)
+        n3["lux"] = _clamp(n3["lux"] + (320.0 - n3["lux"]) * 0.06 + noise(10), 0, 2000)
+        n3["gas"] += ((2250.0 if sc["gas"] else 420.0) - n3["gas"]) * 0.22 + noise(18)
+        n3["pir"] = 1 if (sc["pir"] or random.random() < 0.04) else 0
         self._apply_sim_logic(now)
 
     async def _sim_publish_once(self) -> None:
@@ -556,6 +713,13 @@ class HomeRuntime:
             "n2_ldr": round(v["n2"]["ldr"]),
             "n2_temp": round(v["n2"]["temp"], 1),
             "n2_hum": round(v["n2"]["hum"], 1),
+            "n2_dark": v["n2"]["dark"],
+            "n2_alert": v["n2"]["envAlert"],
+            "n2_ring": v["n2"]["ring"],
+            "n2_led1": v["n2"]["led1"],
+            "n2_led1Br": v["n2"]["led1Br"],
+            "n2_led2": v["n2"]["led2"],
+            "n2_alarmEn": v["n2"]["alarmEn"],
             "n3_on": 1,
             "n3_pir": v["n3"]["pir"],
             "n3_lux": round(v["n3"]["lux"], 1),
@@ -563,9 +727,20 @@ class HomeRuntime:
             "n3_hum": round(v["n3"]["hum"], 1),
             "n3_gas": round(v["n3"]["gas"]),
             "n3_gasAlarm": v["n3"]["gasAlarm"],
+            "n3_tempAlarm": v["n3"]["tempAlarm"],
+            "n3_fan": v["n3"]["fan"],
+            "n3_fanManual": 1 if v["n3"]["fanManual"] else 0,
+            "n3_light": v["n3"]["light"],
+            "n3_lightMode": v["n3"]["lightMode"],
+            "n3_gasTest": 1 if v["n3"]["gasTest"] else 0,
+            "n3_muted": 1 if v["n3"]["muted"] else 0,
             "n4_on": 1,
-            "n4_dist": round(v["n4"]["dist"], 1),
-            "n4_near": v["n4"]["near"],
+            "n4_open": v["n4"]["doorOpen"],
+            "n4_alert": v["n4"]["accessAlert"],
+            "n4_auth": v["n4"]["authMethod"],
+            "n4_fails": v["n4"]["failCount"],
+            "n4_emergency": v["n4"]["emergency"],
+            "n4_servoAngle": v["n4"]["servoAngle"],
         }
         self._ingest_base_state(snap)
 
