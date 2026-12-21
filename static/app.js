@@ -63,7 +63,7 @@
   const EMPTY_STATE = {
     light: null, air: null, airLevel: 0, warmup: 0, vibLevel: 0, vibAlarm: 0,
     led: 0, ledMode: 'OFF', ledCount: 0, bright: 0, mode: 'auto', alarm: 0, muted: 0,
-    page: 0, tv: 0, tvCh: 0,
+    page: 0, tv: 0, tvCh: 0, tftSynced: 0,
     n2_on: 0, n2_ldr: null, n2_temp: null, n2_hum: null, n2_dark: 0, n2_alert: 0, n2_ring: 0, n2_led1: 0, n2_led1Br: 128, n2_led2: 0, n2_alarmEn: 0,
     n3_on: 0, n3_pir: 0, n3_lux: null, n3_temp: null, n3_hum: null, n3_gas: null, n3_gasAlarm: 0, n3_tempAlarm: 0, n3_fan: 0, n3_fanManual: 0, n3_light: 0, n3_lightMode: 'AUTO', n3_gasTest: 0, n3_muted: 0,
     n4_on: 0, n4_open: 0, n4_alert: 0, n4_auth: 'IDLE', n4_fails: 0, n4_emergency: 0, n4_servoAngle: 0
@@ -348,6 +348,10 @@
       vt.page = clamp(Number(app.state.page) || 0, 0, 4);
       vt.tv = !!app.state.tv;
       vt.ch = clamp(Number(app.state.tvCh) || 0, 0, TV_CHANNELS.length - 1);
+    } else {
+      vt.page = 0;
+      vt.tv = false;
+      vt.ch = 0;
     }
 
     document.body.classList.remove('conn-off', 'conn-live', 'conn-sim');
@@ -733,6 +737,7 @@
                   <span>3.2" ILI9341 Remote (MQTT)</span>
                   <code data-tft-state-lbl>P1 · Menu</code>
                 </div>
+                <div class="tft-fw-warn" data-tft-fw-warn hidden></div>
                 <div class="tft-page-row">
                   <button class="ctl btn btn-ghost btn-xs tft-page-btn" data-cmd="tft_page" data-val="0" data-tft-page="0" type="button">P1 Home</button>
                   <button class="ctl btn btn-ghost btn-xs tft-page-btn" data-cmd="tft_page" data-val="1" data-tft-page="1" type="button">P2 Sensors</button>
@@ -1472,7 +1477,18 @@
     });
     $$('[data-tft-state-lbl]').forEach((el) => {
       const chInfo = TV_CHANNELS[vt.ch] || TV_CHANNELS[0];
-      el.textContent = vt.tv ? `TV · ${chInfo.tag}` : `${TFT_PAGE_NAMES[vt.page] || 'P1'} · Menu`;
+      if (app.conn === 'live' && app.hasState && !app.state.tftSynced) {
+        el.textContent = 'Live (Old FW)';
+      } else {
+        el.textContent = vt.tv ? `TV · ${chInfo.tag}` : `${TFT_PAGE_NAMES[vt.page] || 'P1'} · Menu`;
+      }
+    });
+    const showFwWarn = app.conn === 'live' && app.hasState && !app.state.tftSynced;
+    $$('[data-tft-fw-warn]').forEach((el) => {
+      el.hidden = !showFwWarn;
+      if (showFwWarn) {
+        el.textContent = 'ESP32 board is running older firmware (no page/tv telemetry). Re-flash updated phongkhach.ino (v9.3) to sync & remotely control the physical 3.2" TFT.';
+      }
     });
   }
 
@@ -1713,7 +1729,10 @@
       }
 
       ctx.fillStyle = '#1D4ED8'; ctx.fillRect(8, 194, 304, 24);
-      const ticker = `M1: L${fmtInt(s.light)}% A${fmtInt(s.air)}% | N3: ${s.n3_gasAlarm ? 'GAS!' : fmt(s.n3_temp) + 'C'} | N2: ${fmt(s.n2_temp)}C | N4: ${s.n4_open ? 'OPEN' : 'LOCKED'}${musicSync ? ' [LED SYNC]' : ''}`;
+      const n3Txt = !s.n3_on ? 'OFF' : (s.n3_gasAlarm ? 'GAS!' : fmt(s.n3_temp) + 'C');
+      const n2Txt = !s.n2_on ? 'OFF' : fmt(s.n2_temp) + 'C';
+      const n4Txt = !s.n4_on ? 'OFF' : (s.n4_alert ? 'ALERT!' : s.n4_open ? 'OPEN' : 'LOCKED');
+      const ticker = `M1: L${fmtInt(s.light)}% A${fmtInt(s.air)}% | N3: ${n3Txt} | N2: ${n2Txt} | N4: ${n4Txt}${musicSync ? ' [LED SYNC]' : ''}`;
       vt.tickX -= 2.6;
       if (vt.tickX < -ticker.length * 6) vt.tickX = 252;
       ctx.save();
@@ -1722,6 +1741,20 @@
       ctx.restore();
       ctx.fillStyle = '#EF4444'; ctx.fillRect(10, 196, 42, 20); T(31, 201, 10, '#FFF', 'LIVE', 'center');
       T(160, 225, 9, '#94A3B8', 'SMART TV v9.3 · Remote Synced via MQTT', 'center');
+      return;
+    }
+
+    // Full-screen alarm overlay matching phongkhach.ino drawAlarmScreen()
+    if (s.alarm) {
+      const blink = Math.floor(now / 400) % 2 === 0;
+      ctx.fillStyle = blink ? '#7F1D1D' : '#450A0A'; ctx.fillRect(0, 0, 320, 240);
+      ctx.fillStyle = blink ? '#EF4444' : '#B91C1C'; ctx.fillRect(0, 0, 320, 38);
+      T(160, 12, 16, '#FDE047', 'SYSTEM ALARM!', 'center');
+      box(14, 52, 292, 132, 6, '#3B0707', '#F87171');
+      T(160, 82, 15, '#FFF', alarmCause(s).slice(0, 28), 'center');
+      T(160, 118, 11, '#38BDF8', `Light ${fmtInt(s.light)}% | Air ${fmtInt(s.air)}%`, 'center');
+      box(12, 194, 296, 36, 6, s.muted ? '#1E293B' : '#DC2626', s.muted ? '#FB923C' : '#FDE047');
+      T(160, 207, 10, s.muted ? '#FB923C' : '#FDE047', s.muted ? 'SIREN MUTED | WAITING SAFE STATE...' : 'SIREN ON | PRESS ANY BUTTON TO MUTE', 'center');
       return;
     }
 
@@ -1810,7 +1843,10 @@
       T(18, 188, 10, '#CBD5E1', s.n4_on ? `Auth: ${s.n4_auth || 'IDLE'} | Fails: ${s.n4_fails || 0}` : 'Waiting Node 4...');
     }
     T(10, 224, 9, s.alarm ? '#EF4444' : '#4ADE80', s.alarm ? (s.muted ? 'ALARM(MUTE)' : 'ALARM!') : 'Normal');
-    T(310, 224, 9, '#93C5FD', vt.page === 0 ? '[OK: TV]' : vt.page === 1 ? '[OK: MODE]' : vt.page === 2 ? '[OK: LED]' : '[OK: HOME]', 'right');
+    const rightFoot = (app.conn === 'live' && !s.tftSynced)
+      ? 'LIVE SENSORS · Re-flash v9.3 for TFT remote'
+      : (vt.page === 0 ? '[OK: TV]' : vt.page === 1 ? '[OK: MODE]' : vt.page === 2 ? '[OK: LED]' : '[OK: HOME]');
+    T(310, 224, 9, (app.conn === 'live' && !s.tftSynced) ? '#FCD34D' : '#93C5FD', rightFoot, 'right');
   }
 
   // ============================ DRAG & DROP ============================

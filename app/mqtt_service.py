@@ -32,6 +32,7 @@ EMPTY_BASE_STATE = {
     "page": 0,
     "tv": 0,
     "tvCh": 0,
+    "tftSynced": 0,
     # Node 2 - Bedroom
     "n2_on": 0,
     "n2_ldr": None,
@@ -150,6 +151,10 @@ class HomeRuntime:
 
     async def set_mode(self, mode: str) -> dict:
         await self.stop_all()
+        self.base_state = dict(EMPTY_BASE_STATE)
+        self.telemetry_by_mac = {}
+        self.has_state = False
+        self.last_state_at = 0
         self.conn_mode = mode
         self.db.update_home_connection(self.home_id, mode)
 
@@ -271,14 +276,21 @@ class HomeRuntime:
         self.base_state["mode"] = "auto" if str(self.base_state.get("mode", "")).lower() == "auto" else "manual"
         lm = self.base_state.get("ledMode")
         self.base_state["ledMode"] = lm if lm in LED_NAMES else "OFF"
-        try:
-            self.base_state["page"] = int(_clamp(int(self.base_state.get("page") or 0), 0, 4))
-        except (TypeError, ValueError):
+        has_tft = ("page" in obj) or ("tv" in obj) or ("tvCh" in obj)
+        self.base_state["tftSynced"] = 1 if has_tft else 0
+        if has_tft:
+            try:
+                self.base_state["page"] = int(_clamp(int(self.base_state.get("page") or 0), 0, 4))
+            except (TypeError, ValueError):
+                self.base_state["page"] = 0
+            self.base_state["tv"] = 1 if self.base_state.get("tv") else 0
+            try:
+                self.base_state["tvCh"] = int(_clamp(int(self.base_state.get("tvCh") or 0), 0, 11))
+            except (TypeError, ValueError):
+                self.base_state["tvCh"] = 0
+        else:
             self.base_state["page"] = 0
-        self.base_state["tv"] = 1 if self.base_state.get("tv") else 0
-        try:
-            self.base_state["tvCh"] = int(_clamp(int(self.base_state.get("tvCh") or 0), 0, 11))
-        except (TypeError, ValueError):
+            self.base_state["tv"] = 0
             self.base_state["tvCh"] = 0
         self.has_state = True
         self.last_state_at = int(time.time() * 1000)
@@ -785,6 +797,7 @@ class HomeRuntime:
             "page": v["page"],
             "tv": 1 if v["tvMode"] else 0,
             "tvCh": v["tvChannel"],
+            "tftSynced": 1,
             "n2_on": 1,
             "n2_ldr": round(v["n2"]["ldr"]),
             "n2_temp": round(v["n2"]["temp"], 1),
