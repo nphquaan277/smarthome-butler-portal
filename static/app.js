@@ -37,16 +37,16 @@
   const SERIES_COLORS = ['#3B82F6', '#F43F5E', '#F59E0B', '#10B981', '#8B5CF6'];
 
   const CATALOG = [
-    { type: 'espnow-peers',    name: 'ESP-NOW Master-Slave Relay', icon: 'wifi',        tone: 'blue',   group: 'rooms',    span: 2, custom: false, desc: 'Kitchen Master (N3) live broadcast showing peer rooms each slave node receives.' },
-    { type: 'living-keypad',   name: 'Quick Controls & Buttons',   icon: 'sliders',     tone: 'blue',   group: 'controls', span: 1, custom: false, desc: 'Switch Auto/Manual, press 3 wall buttons, chime doorbell, or mute siren.' },
+    { type: 'espnow-peers',    name: 'ESP-NOW Master-Slave Relay', icon: 'wifi',        tone: 'blue',   group: 'rooms',    span: 2, custom: false, desc: 'Living Room Master (M1) live 59B broadcast showing peer rooms each slave receives.' },
+    { type: 'living-keypad',   name: 'Quick Controls & Buttons',   icon: 'sliders',     tone: 'blue',   group: 'controls', span: 1, custom: false, desc: 'Switch Auto/Manual, press 3 real wall buttons over MQTT, chime doorbell, or mute siren.' },
     { type: 'led-studio',      name: '10-LED RGB Strip Studio',    icon: 'bulb',        tone: 'amber',  group: 'controls', span: 2, custom: false, desc: 'Live 10-LED strip preview with 5 color modes, brightness slider, and color swatches.' },
     { type: 'scenes-security', name: 'Home Scenes & Safety',       icon: 'shield',      tone: 'violet', group: 'controls', span: 1, custom: false, desc: 'One-tap Welcome, Away, Night, and Rainbow presets plus safety summary.' },
     { type: 'custom-control',  name: 'Custom MQTT Switch',         icon: 'power',       tone: 'teal',   group: 'controls', span: 1, custom: 'control', desc: 'Send custom ON/OFF commands to any registered MAC board.' },
     { type: 'living-gauges',   name: 'Living Room Sensors',        icon: 'leaf',        tone: 'mint',   group: 'rooms',    span: 1, custom: false, desc: 'Easy visual meters for ambient light, MQ-135 air quality, and vibration.' },
-    { type: 'kitchen-node',    name: 'Kitchen Master (Node 3)',    icon: 'kitchen',     tone: 'coral',  group: 'rooms',    span: 1, custom: false, desc: 'Master hub with MQ-2 gas, DHT20, BH1750, PIR, exhaust fan, and light controls.' },
+    { type: 'kitchen-node',    name: 'Kitchen Slave (Node 3)',     icon: 'kitchen',     tone: 'coral',  group: 'rooms',    span: 1, custom: false, desc: 'Slave room with MQ-2 gas, DHT20, BH1750, PIR, exhaust fan, and light controls.' },
     { type: 'bedroom-control', name: 'Bedroom Comfort & Lights',   icon: 'bed',         tone: 'violet', group: 'rooms',    span: 1, custom: false, desc: 'DHT22 comfort alerts, LDR dark flag, LED1/LED2 lights, and alarm clock.' },
     { type: 'door-lock',       name: 'Front Door Smart Lock',      icon: 'door',        tone: 'teal',   group: 'rooms',    span: 1, custom: false, desc: 'Servo 0°/90° lock, PIN/RFID/AS608 status, fail counter, and emergency escape.' },
-    { type: 'tft-log',         name: 'Smart TV & Activity Log',    icon: 'tv',          tone: 'violet', group: 'rooms',    span: 2, custom: false, desc: 'Live 3.2" TFT / 12-channel Smart TV screen mirror and timestamped home log.' },
+    { type: 'tft-log',         name: '3.2" TFT & 12-CH TV Remote', icon: 'tv',          tone: 'violet', group: 'controls', span: 2, custom: false, desc: 'Remote control for physical ILI9341 TFT (Pages 1-5 & 12-CH Smart TV) plus event log.' },
     { type: 'bar-chart',       name: 'Multi-Room Bar Chart',      icon: 'barChart',    tone: 'blue',   group: 'charts',   span: 2, custom: false, desc: 'Colorful normalized bar comparison across all live sensors in your home.' },
     { type: 'donut-chart',     name: 'Home Health Donut',         icon: 'pieChart',    tone: 'mint',   group: 'charts',   span: 1, custom: false, desc: 'At-a-glance pie ring of healthy, warning, and alert sensors.' },
     { type: 'heatmap',         name: 'Sensor Activity Heatmap',   icon: 'grid',        tone: 'amber',  group: 'charts',   span: 2, custom: false, desc: 'Color-coded timeline matrix highlighting spikes from sky blue to coral.' },
@@ -63,6 +63,7 @@
   const EMPTY_STATE = {
     light: null, air: null, airLevel: 0, warmup: 0, vibLevel: 0, vibAlarm: 0,
     led: 0, ledMode: 'OFF', ledCount: 0, bright: 0, mode: 'auto', alarm: 0, muted: 0,
+    page: 0, tv: 0, tvCh: 0,
     n2_on: 0, n2_ldr: null, n2_temp: null, n2_hum: null, n2_dark: 0, n2_alert: 0, n2_ring: 0, n2_led1: 0, n2_led1Br: 128, n2_led2: 0, n2_alarmEn: 0,
     n3_on: 0, n3_pir: 0, n3_lux: null, n3_temp: null, n3_hum: null, n3_gas: null, n3_gasAlarm: 0, n3_tempAlarm: 0, n3_fan: 0, n3_fanManual: 0, n3_light: 0, n3_lightMode: 'AUTO', n3_gasTest: 0, n3_muted: 0,
     n4_on: 0, n4_open: 0, n4_alert: 0, n4_auth: 'IDLE', n4_fails: 0, n4_emergency: 0, n4_servoAngle: 0
@@ -343,6 +344,11 @@
     app.hasState = !!rt.hasState;
     app.state = Object.assign({}, EMPTY_STATE, rt.baseState || {});
     app.telemetryByMac = rt.telemetryByMac || {};
+    if (app.hasState) {
+      vt.page = clamp(Number(app.state.page) || 0, 0, 4);
+      vt.tv = !!app.state.tv;
+      vt.ch = clamp(Number(app.state.tvCh) || 0, 0, TV_CHANNELS.length - 1);
+    }
 
     document.body.classList.remove('conn-off', 'conn-live', 'conn-sim');
     document.body.classList.add('conn-' + app.conn);
@@ -625,7 +631,7 @@
 
       case 'kitchen-node':
         body.innerHTML = `
-          <div class="node-head"><h4>${iconHtml('kitchen', 'ico-sm')}Kitchen Master (Node 3)</h4><span class="badge badge-off" data-n3-badge>—</span></div>
+          <div class="node-head"><h4>${iconHtml('kitchen', 'ico-sm')}Kitchen Slave (Node 3)</h4><span class="badge badge-off" data-n3-badge>—</span></div>
           <div class="stat-grid">
             <div class="stat st-coral" data-n3-temp-box><span>${iconHtml('thermometer', 'ico-sm')}Temp</span><b data-n3-temp>--</b><em>°C</em></div>
             <div class="stat st-blue"><span>${iconHtml('droplet', 'ico-sm')}Humidity</span><b data-n3-hum>--</b><em>%</em></div>
@@ -716,16 +722,30 @@
           <div class="shield-list" data-shield-list></div>`;
         break;
 
-      case 'tft-log':
+      case 'tft-log': {
+        const chOpts = TV_CHANNELS.map((c, i) => `<option value="${i}">${esc(c.tag)} — ${esc(c.badge)}</option>`).join('');
         body.innerHTML = `
           <div class="tft-log">
             <div class="tft-wrap">
               <div class="tft-bezel"><canvas data-tft-canvas width="320" height="240"></canvas></div>
-              <div class="btn-row" style="margin-top:8px;justify-content:space-between;align-items:center">
-                <p class="hint" style="margin:0">3.2" ILI9341 · 12-CH Random TV (10s)</p>
-                <div class="btn-row">
-                  <button class="btn btn-ghost btn-xs" data-tv-toggle type="button">${iconHtml('tv', 'ico-sm')}TV / Menu</button>
-                  <button class="btn btn-ghost btn-xs" data-tv-next type="button">${iconHtml('sparkles', 'ico-sm')}Random CH</button>
+              <div class="tft-remote">
+                <div class="tft-status-line">
+                  <span>3.2" ILI9341 Remote (MQTT)</span>
+                  <code data-tft-state-lbl>P1 · Menu</code>
+                </div>
+                <div class="tft-page-row">
+                  <button class="ctl btn btn-ghost btn-xs tft-page-btn" data-cmd="tft_page" data-val="0" data-tft-page="0" type="button">P1 Home</button>
+                  <button class="ctl btn btn-ghost btn-xs tft-page-btn" data-cmd="tft_page" data-val="1" data-tft-page="1" type="button">P2 Sensors</button>
+                  <button class="ctl btn btn-ghost btn-xs tft-page-btn" data-cmd="tft_page" data-val="2" data-tft-page="2" type="button">P3 LEDs</button>
+                  <button class="ctl btn btn-ghost btn-xs tft-page-btn" data-cmd="tft_page" data-val="3" data-tft-page="3" type="button">P4 Kitchen</button>
+                  <button class="ctl btn btn-ghost btn-xs tft-page-btn" data-cmd="tft_page" data-val="4" data-tft-page="4" type="button">P5 Bed/Door</button>
+                </div>
+                <div class="tft-tv-row">
+                  <button class="ctl btn btn-ghost btn-xs tft-tv-toggle" data-cmd="tv" data-val="toggle" data-tv-toggle-btn type="button">${iconHtml('tv', 'ico-sm')}TV ON/OFF</button>
+                  <button class="ctl btn btn-ghost btn-xs" data-cmd="tv_ch" data-val="prev" type="button">◀ Prev</button>
+                  <select class="ctl tft-ch-select" data-tv-ch-select aria-label="Smart TV Channel">${chOpts}</select>
+                  <button class="ctl btn btn-ghost btn-xs" data-cmd="tv_ch" data-val="next" type="button">Next ▶</button>
+                  <button class="ctl btn btn-ghost btn-xs" data-cmd="tv_ch" data-val="random" type="button">${iconHtml('sparkles', 'ico-sm')}Rand</button>
                 </div>
               </div>
             </div>
@@ -737,6 +757,7 @@
         app.tftCtx = $('[data-tft-canvas]', body).getContext('2d');
         renderLogs();
         break;
+      }
     }
   }
 
@@ -846,7 +867,7 @@
     $$('[data-vib-text]').forEach((t) => { t.textContent = !has ? '—' : ['Calm & Quiet', 'Light Vibration', 'Strong Vibration!'][s.vibLevel]; });
 
     const on3 = has && !!s.n3_on, on2 = has && !!s.n2_on, on4 = has && !!s.n4_on;
-    $$('[data-n3-badge]').forEach((b) => setBadge(b, !has ? '—' : on3 ? (s.n3_gasAlarm || s.n3_tempAlarm ? 'ALARM!' : 'Master Online') : 'Offline', !has || !on3 ? 'off' : (s.n3_gasAlarm || s.n3_tempAlarm ? 'danger' : 'ok')));
+    $$('[data-n3-badge]').forEach((b) => setBadge(b, !has ? '—' : on3 ? (s.n3_gasAlarm || s.n3_tempAlarm ? 'ALARM!' : 'Online') : 'Offline', !has || !on3 ? 'off' : (s.n3_gasAlarm || s.n3_tempAlarm ? 'danger' : 'ok')));
     $$('[data-n3-temp]').forEach((el) => { el.textContent = on3 ? fmt(s.n3_temp) : '--'; });
     $$('[data-n3-temp-box]').forEach((el) => el.classList.toggle('alert', on3 && !!s.n3_tempAlarm));
     $$('[data-n3-hum]').forEach((el) => { el.textContent = on3 ? fmt(s.n3_hum) : '--'; });
@@ -887,14 +908,14 @@
       const selfRoom = box.dataset.peerGrid || 'all';
       const cards = [
         {
-          id: 'kitchen', cls: 'pc-kitchen', icon: 'kitchen', title: 'Kitchen (Node 3)', role: 'MASTER', mac: '28:84:85:B5:F7:CC',
-          online: on3, alert: on3 && (s.n3_gasAlarm || s.n3_tempAlarm),
-          text: on3 ? `${fmt(s.n3_temp)}°C · ${fmt(s.n3_hum, 0)}% · Gas ${fmtInt(s.n3_gas)} · Fan ${s.n3_fan ? 'ON' : 'OFF'}` : 'Waiting Master M3...'
+          id: 'livingroom', cls: 'pc-living', icon: 'sofa', title: 'Living Room (Node 1)', role: 'MASTER', mac: '28:84:85:50:B3:48',
+          online: has, alert: has && (s.airLevel === 2 || s.vibAlarm),
+          text: has ? `Light ${fmtInt(s.light)}% · Air ${fmtInt(s.air)}% · Vib Lv${s.vibLevel} · ${s.ledCount}/10 LED · ${vt.tv ? TV_CHANNELS[vt.ch].tag : 'P' + (vt.page + 1)}` : 'Waiting Master M1...'
         },
         {
-          id: 'livingroom', cls: 'pc-living', icon: 'sofa', title: 'Living Room (Node 1)', role: 'SLAVE', mac: '28:84:85:50:B3:48',
-          online: has, alert: has && (s.airLevel === 2 || s.vibAlarm),
-          text: has ? `Light ${fmtInt(s.light)}% · Air ${fmtInt(s.air)}% · Vib Lv${s.vibLevel} · ${s.ledCount}/10 LED` : 'Waiting Slave N1...'
+          id: 'kitchen', cls: 'pc-kitchen', icon: 'kitchen', title: 'Kitchen (Node 3)', role: 'SLAVE', mac: '28:84:85:B5:F7:CC',
+          online: on3, alert: on3 && (s.n3_gasAlarm || s.n3_tempAlarm),
+          text: on3 ? `${fmt(s.n3_temp)}°C · ${fmt(s.n3_hum, 0)}% · Gas ${fmtInt(s.n3_gas)} · Fan ${s.n3_fan ? 'ON' : 'OFF'}` : 'Waiting Slave N3...'
         },
         {
           id: 'bedroom', cls: 'pc-bed', icon: 'bed', title: 'Bedroom (Node 2)', role: 'SLAVE', mac: '68:EE:8F:4E:3D:14',
@@ -921,14 +942,15 @@
 
     $$('[data-shield-list]').forEach((box) => {
       const items = [
-        ['Air Quality (N1)', !has ? 'Idle' : s.airLevel === 2 ? 'Danger' : s.airLevel === 1 ? 'Warning' : 'Fresh', !has ? 'off' : ['ok', 'warn', 'danger'][s.airLevel]],
-        ['Vibration (N1)', !has ? 'Idle' : s.vibLevel === 2 ? 'Alert' : s.vibLevel === 1 ? 'Light' : 'Calm', !has ? 'off' : ['ok', 'warn', 'danger'][s.vibLevel]],
-        ['Kitchen Gas/Temp (M3)', !on3 ? 'Offline' : (s.n3_gasAlarm ? 'Gas Alert' : s.n3_tempAlarm ? 'Overheat' : 'Safe'), !on3 ? 'off' : (s.n3_gasAlarm || s.n3_tempAlarm ? 'danger' : 'ok')],
+        ['Air Quality (M1)', !has ? 'Idle' : s.airLevel === 2 ? 'Danger' : s.airLevel === 1 ? 'Warning' : 'Fresh', !has ? 'off' : ['ok', 'warn', 'danger'][s.airLevel]],
+        ['Vibration (M1)', !has ? 'Idle' : s.vibLevel === 2 ? 'Alert' : s.vibLevel === 1 ? 'Light' : 'Calm', !has ? 'off' : ['ok', 'warn', 'danger'][s.vibLevel]],
+        ['Kitchen Gas/Temp (N3)', !on3 ? 'Offline' : (s.n3_gasAlarm ? 'Gas Alert' : s.n3_tempAlarm ? 'Overheat' : 'Safe'), !on3 ? 'off' : (s.n3_gasAlarm || s.n3_tempAlarm ? 'danger' : 'ok')],
         ['Front Door Lock (N4)', !on4 ? 'Offline' : (s.n4_emergency ? 'Escape 90°' : s.n4_alert ? 'Wrong Key' : s.n4_open ? 'Open' : 'Locked'), !on4 ? 'off' : (s.n4_emergency || s.n4_alert ? 'danger' : s.n4_open ? 'warn' : 'ok')]
       ];
       box.innerHTML = items.map(([k, txt, cls]) => `<div class="shield-item"><span>${k}</span><span class="badge badge-${cls}">${txt}</span></div>`).join('');
     });
 
+    updateTftRemoteUI();
     updateAllChartsAndCustomWidgets();
     renderPadHint();
   }
@@ -1350,10 +1372,10 @@
   function setHealth(id, st, txt) { const li = $('#' + id); if (li) { li.dataset.state = st; li.querySelector('em').textContent = txt; } }
   function alarmCause(s) {
     const c = [];
-    if (s.vibAlarm) c.push('Strong Vibration (N1)');
+    if (s.vibAlarm) c.push('Strong Vibration (M1)');
     if (s.airLevel === 2) c.push(`Air Danger (${fmtInt(s.air)}%)`);
-    if (s.n3_gasAlarm) c.push('Kitchen Gas Leak (M3)');
-    if (s.n3_tempAlarm) c.push('Kitchen Overheat (M3)');
+    if (s.n3_gasAlarm) c.push('Kitchen Gas Leak (N3)');
+    if (s.n3_tempAlarm) c.push('Kitchen Overheat (N3)');
     if (s.n4_alert) c.push(`Door Access Alert (Fails: ${s.n4_fails || 0})`);
     if (!c.length) c.push('Home Alert');
     return c.join(' & ');
@@ -1436,44 +1458,230 @@
     requestAnimationFrame(ledLoop);
   }
 
-  const vt = { page: 0, tv: false, ch: Math.floor(Math.random() * TV_CHANNELS.length), chStart: Date.now(), lastBtn: Date.now(), tickX: 252 };
+  const vt = { page: 0, tv: false, ch: 0, tickX: 252 };
+  const TFT_PAGE_NAMES = ['P1 Home', 'P2 Sensors', 'P3 LEDs', 'P4 Kitchen', 'P5 Bed/Door'];
+
+  function updateTftRemoteUI() {
+    $$('[data-tft-page]').forEach((b) => b.classList.toggle('is-active', !vt.tv && Number(b.dataset.tftPage) === vt.page));
+    $$('[data-tv-toggle-btn]').forEach((b) => {
+      b.classList.toggle('is-on', !!vt.tv);
+      b.innerHTML = `${iconHtml('tv', 'ico-sm')}${vt.tv ? 'TV: ON' : 'TV: OFF'}`;
+    });
+    $$('[data-tv-ch-select]').forEach((sel) => {
+      if (document.activeElement !== sel) sel.value = String(vt.ch);
+    });
+    $$('[data-tft-state-lbl]').forEach((el) => {
+      const chInfo = TV_CHANNELS[vt.ch] || TV_CHANNELS[0];
+      el.textContent = vt.tv ? `TV · ${chInfo.tag}` : `${TFT_PAGE_NAMES[vt.page] || 'P1'} · Menu`;
+    });
+  }
+
   function vPress(i) {
-    const s = app.state;
-    vt.lastBtn = Date.now();
-    if (app.conn !== 'off' && app.hasState && s.alarm && !s.muted) { vt.tv = false; sendCmd('mute', '1'); renderPadHint(); refreshWidgetValues(); return; }
-    if (vt.tv) { vt.tv = false; renderPadHint(); refreshWidgetValues(); return; }
-    if (i === 1) {
-      if (vt.page === 1) sendCmd('mode', s.mode === 'auto' ? 'manual' : 'auto');
-      else if (vt.page === 2) sendCmd('led', 'toggle');
-      else toast('Press ◀ or ▶ to switch wall screen.', 'info', 1500);
-    } else vt.page = (vt.page + (i === 2 ? 1 : 2)) % 3;
-    renderPadHint();
+    const names = ['left', 'ok', 'right'];
+    sendCmd('btn', names[i] || 'ok');
   }
   function renderPadHint() {
     $$('[data-pad-hint]').forEach((el) => {
       const chInfo = TV_CHANNELS[vt.ch] || TV_CHANNELS[0];
       el.textContent = vt.tv
-        ? `Smart TV (${chInfo.tag}${isTvMusicSync(app.state) ? ' · LED Music Sync' : ''}) — press any button for Menu.`
-        : ['Page 1: Clock & 3 ESP-NOW Nodes', 'Page 2: Sensors (OK = AUTO LDR+MUSIC / MANUAL)', 'Page 3: Lights (OK = Next Mode)'][vt.page];
+        ? `Smart TV (${chInfo.tag}${isTvMusicSync(app.state) ? ' · LED Music Sync' : ''}) — ◀/▶ change CH, OK exits TV.`
+        : [
+            'Page 1/5: Clock & 3 Slaves (OK = Open Smart TV)',
+            'Page 2/5: Living Sensors (OK = AUTO / MANUAL)',
+            'Page 3/5: 10-LED Control (OK = Next LED Mode)',
+            'Page 4/5: Kitchen Slave (OK = Home)',
+            'Page 5/5: Bedroom & Front Door (OK = Home)'
+          ][vt.page] || 'Page 1/5: Clock & 3 Slaves';
     });
+  }
+
+  function drawTvScene(ctx, chIdx, now, s, musicSync, T, box, circ) {
+    const phase = now * 0.004;
+    if (chIdx === 0) {
+      // CH01 NEWS: studio anchor desk + live globe
+      box(10, 36, 300, 154, 6, '#07172E', '#334155');
+      circ(246, 98, 36, '#0B3A6B', '#38BDF8');
+      ctx.strokeStyle = 'rgba(56,189,248,.45)';
+      ctx.beginPath(); ctx.ellipse(246, 98, 16, 36, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(210, 98); ctx.lineTo(282, 98); ctx.stroke();
+      // Anchor
+      circ(98, 92, 16, '#FCD34D');
+      box(74, 110, 48, 42, 6, '#1E3A8A');
+      ctx.fillStyle = '#0EA5E9'; ctx.fillRect(36, 146, 130, 30);
+      T(101, 154, 10, '#FFF', 'WORLD TV NEWS', 'center');
+      T(18, 48, 10, '#38BDF8', 'BREAKING: SMART HOME v9.3');
+      T(18, 64, 9, '#CBD5E1', `Light ${fmtInt(s.light)}% | Air ${fmtInt(s.air)}%`);
+    } else if (chIdx === 1) {
+      // CH02 CARTOON: cheerful robot waving
+      box(10, 36, 300, 154, 6, '#0E4A73', '#38BDF8');
+      const bob = Math.sin(phase * 1.4) * 5;
+      ctx.fillStyle = '#065F46'; ctx.fillRect(10, 164, 300, 26);
+      circ(54, 68, 16, '#FDE047');
+      box(126, 72 + bob, 68, 48, 10, '#E2E8F0', '#38BDF8');
+      circ(146, 94 + bob, 7, '#0F172A'); circ(174, 94 + bob, 7, '#0F172A');
+      circ(146, 94 + bob, 2.5, '#38BDF8'); circ(174, 94 + bob, 2.5, '#38BDF8');
+      ctx.strokeStyle = '#FB923C'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(160, 72 + bob); ctx.lineTo(160, 56 + bob); ctx.stroke();
+      circ(160, 54 + bob, 5, '#EF4444');
+      box(134, 124 + bob, 52, 36, 6, '#3B82F6');
+      ctx.fillStyle = '#FB923C'; ctx.fillRect(114, 126 + bob + Math.sin(phase * 2) * 8, 16, 8);
+      ctx.fillRect(190, 126 + bob - Math.sin(phase * 2) * 8, 16, 8);
+      T(18, 46, 10, '#FDE047', 'ROBO & FRIENDS');
+    } else if (chIdx === 2 || chIdx === 8) {
+      // CH03 MUSIC / CH09 CONCERT: equalizer + concert spotlights
+      box(10, 36, 300, 154, 6, chIdx === 8 ? '#1B0726' : '#24072B', '#64748B');
+      if (chIdx === 8) {
+        const sw = Math.sin(phase) * 40;
+        ctx.fillStyle = 'rgba(34,211,238,.18)';
+        ctx.beginPath(); ctx.moveTo(60, 36); ctx.lineTo(120 + sw, 188); ctx.lineTo(20 + sw, 188); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(232,121,249,.18)';
+        ctx.beginPath(); ctx.moveTo(260, 36); ctx.lineTo(300 - sw, 188); ctx.lineTo(200 - sw, 188); ctx.closePath(); ctx.fill();
+        for (let i = 0; i < 16; i++) {
+          const jump = Math.abs(Math.sin(phase * 1.8 + i)) * 6;
+          circ(20 + i * 18.5, 180 - jump, 6, '#0F172A');
+        }
+      }
+      for (let i = 0; i < 14; i++) {
+        const h = 14 + Math.round((Math.sin(now * 0.009 + i * 0.8) + 1) * 28);
+        ctx.fillStyle = chIdx === 8 ? RAINBOW[i % RAINBOW.length] : (i < 7 ? '#38BDF8' : '#E879F9');
+        ctx.fillRect(22 + i * 20, 160 - h, 14, h);
+      }
+      T(160, 44, 10, '#FDE047', chIdx === 8 ? 'LIVE CONCERT STAGE · LED SYNC' : '2-BUZZER JUKEBOX · ODE TO JOY', 'center');
+    } else if (chIdx === 3) {
+      // CH04 COOKING: hot Pho pot + rising steam
+      box(10, 36, 300, 154, 6, '#2C180A', '#F59E0B');
+      for (let i = 0; i < 4; i++) {
+        const sx = 122 + i * 24 + Math.sin(phase + i) * 6;
+        const sy = 102 - ((now / 30 + i * 12) % 34);
+        circ(sx, sy, 6, 'rgba(255,255,255,.35)');
+      }
+      box(102, 114, 116, 48, 8, '#CBD5E1', '#94A3B8');
+      ctx.fillStyle = '#F59E0B'; ctx.fillRect(108, 108, 104, 10);
+      ctx.fillStyle = '#16A34A'; ctx.fillRect(120, 109, 14, 6); ctx.fillRect(160, 109, 18, 6);
+      box(90, 162, 140, 12, 4, '#334155');
+      T(160, 46, 11, '#FDE047', 'COOKING CHANNEL · VIETNAMESE PHO', 'center');
+      T(160, 176, 9, '#FDBA74', 'Simmering aromatic broth...', 'center');
+    } else if (chIdx === 4) {
+      // CH05 GAME: Arcade Pong
+      box(10, 36, 300, 154, 6, '#090F1F', '#FACC15');
+      const bx = 40 + Math.abs(((now / 7) % 480) - 240);
+      const by = 108 + Math.round(Math.sin(now * 0.006) * 36);
+      ctx.strokeStyle = 'rgba(148,163,184,.4)'; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(160, 42); ctx.lineTo(160, 184); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#38BDF8'; ctx.fillRect(24, by - 16, 6, 32);
+      ctx.fillStyle = '#E879F9'; ctx.fillRect(290, by - 16, 6, 32);
+      ctx.fillStyle = '#FACC15'; ctx.fillRect(bx, by, 8, 8);
+      T(160, 168, 10, '#94A3B8', 'CPU1 vs CPU2 · RETRO ARCADE PONG', 'center');
+    } else if (chIdx === 5) {
+      // CH06 AD: Spark Cola
+      box(10, 36, 300, 154, 6, '#3B0D0C', '#FDE047');
+      const pulse = 1 + Math.sin(phase * 1.6) * 0.06;
+      box(130, 62, 60, 96, 10, '#EF4444', '#FDE047');
+      ctx.fillStyle = '#FFF'; ctx.fillRect(130, 96, 60, 24);
+      T(160, 103, 9, '#B91C1C', 'SPARK', 'center');
+      for (let i = 0; i < 10; i++) {
+        circ(40 + i * 26, 170 - ((now / 18 + i * 27) % 120), 3 * pulse, 'rgba(253,224,71,.7)');
+      }
+      T(160, 44, 10, '#FDE047', 'SPARK COLA · BUY 1 GET 1 FREE!', 'center');
+      T(160, 168, 10, '#FFF', 'REFRESH YOUR SMART HOME!', 'center');
+    } else if (chIdx === 6) {
+      // CH07 SERIES: City Nights glowing skyline
+      box(10, 36, 300, 154, 6, '#0D1333', '#60A5FA');
+      circ(266, 66, 14, '#FEF08A');
+      const hs = [70, 95, 58, 110, 82, 66, 102, 74, 88];
+      hs.forEach((h, i) => {
+        const x = 16 + i * 32;
+        ctx.fillStyle = '#1E293B'; ctx.fillRect(x, 188 - h, 26, h);
+        for (let wy = 196 - h; wy < 180; wy += 12) {
+          for (let wx = x + 4; wx < x + 22; wx += 9) {
+            ctx.fillStyle = ((i + wy + Math.floor(now / 1400)) % 3 === 0) ? '#FACC15' : '#334155';
+            ctx.fillRect(wx, wy, 5, 6);
+          }
+        }
+      });
+      T(18, 44, 10, '#93C5FD', 'CITY NIGHTS · EPISODE 42');
+    } else if (chIdx === 7) {
+      // CH08 DRAMA: K-Drama rainy farewell + umbrella + hearts
+      box(10, 36, 300, 154, 6, '#230F29', '#F472B6');
+      ctx.strokeStyle = 'rgba(147,197,253,.55)'; ctx.lineWidth = 1.2;
+      for (let i = 0; i < 24; i++) {
+        const rx = (i * 37 + now * 0.08) % 292 + 14;
+        const ry = (i * 23 + now * 0.16) % 140 + 40;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 11); ctx.stroke();
+      }
+      // Umbrella silhouette
+      ctx.fillStyle = '#F472B6'; ctx.beginPath(); ctx.arc(160, 118, 34, Math.PI, 0); ctx.fill();
+      ctx.strokeStyle = '#FFF'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(160, 118); ctx.lineTo(160, 156); ctx.stroke();
+      // Couple silhouettes
+      circ(146, 134, 9, '#0F172A'); box(136, 144, 20, 34, 5, '#0F172A');
+      circ(174, 136, 8, '#0F172A'); box(165, 145, 18, 33, 5, '#0F172A');
+      // Floating heart
+      const hy = 72 + Math.sin(phase) * 5;
+      T(160, hy, 16, '#FB7185', '♥', 'center');
+      T(160, 44, 10, '#FBCFE8', 'K-DRAMA · RAINY FAREWELL', 'center');
+    } else if (chIdx === 9) {
+      // CH10 DORAEMON
+      box(10, 36, 300, 154, 6, '#0C4A6E', '#38BDF8');
+      circ(160, 112, 46, '#0EA5E9', '#FFF');
+      circ(160, 122, 36, '#FFF');
+      circ(146, 94, 10, '#FFF', '#0F172A'); circ(174, 94, 10, '#FFF', '#0F172A');
+      circ(148, 94, 3.5, '#0F172A'); circ(172, 94, 3.5, '#0F172A');
+      circ(160, 108, 7, '#EF4444');
+      ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(160, 115); ctx.lineTo(160, 136); ctx.stroke();
+      ctx.beginPath(); ctx.arc(160, 122, 22, 0.25, Math.PI - 0.25); ctx.stroke();
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath(); ctx.moveTo(132, 120 + i * 7); ctx.lineTo(110, 116 + i * 9); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(188, 120 + i * 7); ctx.lineTo(210, 116 + i * 9); ctx.stroke();
+      }
+      box(126, 152, 68, 9, 4, '#EF4444');
+      circ(160, 160, 8, '#FACC15', '#B45309');
+      T(160, 44, 10, '#FDE047', 'DORAEMON TV · 4D POCKET FUN', 'center');
+    } else if (chIdx === 10) {
+      // CH11 PIKACHU
+      box(10, 36, 300, 154, 6, '#0B1B40', '#FACC15');
+      // Ears
+      ctx.fillStyle = '#FACC15';
+      ctx.beginPath(); ctx.moveTo(126, 86); ctx.lineTo(106, 46); ctx.lineTo(144, 76); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(194, 86); ctx.lineTo(214, 46); ctx.lineTo(176, 76); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath(); ctx.moveTo(113, 60); ctx.lineTo(106, 46); ctx.lineTo(122, 57); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(207, 60); ctx.lineTo(214, 46); ctx.lineTo(198, 57); ctx.closePath(); ctx.fill();
+      // Face
+      circ(160, 120, 44, '#FACC15', '#CA8A04');
+      circ(142, 112, 6, '#0F172A'); circ(178, 112, 6, '#0F172A');
+      circ(144, 110, 2, '#FFF'); circ(180, 110, 2, '#FFF');
+      circ(128, 128, 9, '#EF4444'); circ(192, 128, 9, '#EF4444');
+      ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(152, 126, 7, 0.1, Math.PI - 0.1); ctx.stroke();
+      ctx.beginPath(); ctx.arc(168, 126, 7, 0.1, Math.PI - 0.1); ctx.stroke();
+      // Lightning bolt
+      if (Math.floor(now / 350) % 2 === 0) {
+        T(60, 92, 24, '#FDE047', '⚡', 'center');
+        T(260, 92, 24, '#FDE047', '⚡', 'center');
+      }
+      T(160, 170, 10, '#FDE047', 'PIKACHU SHOW · PIKA-PIKA!', 'center');
+    } else {
+      // CH12 SHOPPING
+      box(10, 36, 300, 154, 6, '#2E0922', '#F472B6');
+      box(40, 74, 106, 86, 8, '#FDF2F8', '#F472B6');
+      T(93, 98, 22, '#DB2777', '50%', 'center');
+      T(93, 128, 11, '#9D174D', 'MEGA OFF', 'center');
+      T(224, 82, 12, '#FDE047', 'SMART HOME', 'center');
+      T(224, 104, 10, '#FFF', 'ESP32-S3 KIT', 'center');
+      box(176, 126, 96, 26, 6, '#EF4444');
+      T(224, 134, 10, '#FFF', 'ORDER NOW!', 'center');
+      T(160, 44, 10, '#FBCFE8', 'HOME SHOPPING 24/7 · MEGA SALE', 'center');
+    }
+    if (musicSync) {
+      box(202, 42, 100, 18, 4, '#0F172A', '#38BDF8');
+      T(252, 47, 9, '#38BDF8', 'LED-MUSIC SYNC', 'center');
+    }
   }
 
   function drawTft() {
     const ctx = app.tftCtx;
     if (!ctx || app.view !== 'workspace') return;
     const now = Date.now(), s = app.state;
-    if (!vt.tv && now - vt.lastBtn >= 10000) {
-      vt.tv = true;
-      vt.ch = pickRandomTvChannel(vt.ch);
-      vt.chStart = now;
-      renderPadHint();
-      refreshWidgetValues();
-    }
-    if (vt.tv && !s.alarm && now - vt.chStart >= 10000) {
-      vt.ch = pickRandomTvChannel(vt.ch);
-      vt.chStart = now;
-      renderPadHint();
-    }
     const rr = window.SmartCharts.roundRect;
     const T = (x, y, sz, col, text, al) => { ctx.font = `${sz}px Consolas, monospace`; ctx.fillStyle = col; ctx.textAlign = al || 'left'; ctx.textBaseline = 'top'; ctx.fillText(text, x, y); };
     const box = (x, y, w, h, r, fill, stroke) => { rr(ctx, x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); } };
@@ -1481,8 +1689,8 @@
 
     ctx.fillStyle = '#0B1120'; ctx.fillRect(0, 0, 320, 240);
     if (!app.hasState) {
-      T(160, 92, 15, '#94A3B8', 'ESP32-S3 v8.3 STANDBY', 'center');
-      T(160, 118, 11, '#64748B', 'Tap Connect to start 12-CH Smart TV', 'center');
+      T(160, 90, 15, '#94A3B8', 'ESP32-S3 v9.3 MASTER M1', 'center');
+      T(160, 118, 11, '#64748B', 'Tap Connect to control TFT & 12-CH TV', 'center');
       return;
     }
     const d = new Date(), hm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`, full = `${hm}:${pad2(d.getSeconds())}`;
@@ -1492,79 +1700,117 @@
     if (vt.tv) {
       ctx.strokeStyle = '#334155'; rr(ctx, 2, 2, 316, 236, 8); ctx.stroke();
       ctx.fillStyle = '#0F172A'; ctx.fillRect(8, 8, 304, 24);
-      circ(18, 20, 4, '#EF4444'); T(28, 15, 10, '#FFF', ch.tag);
-      T(154, 15, 10, '#38BDF8', `NEXT:${Math.max(0, Math.ceil((10000 - (now - vt.chStart)) / 1000))}s`);
-      T(308, 15, 10, '#FFF', full, 'right');
+      circ(18, 20, 4, '#EF4444'); T(28, 15, 10, '#FFF', `${ch.tag} (${pad2(vt.ch + 1)}/12)`);
+      T(308, 15, 10, '#38BDF8', full, 'right');
 
       if (s.alarm) {
         box(16, 46, 288, 134, 8, Math.floor(now / 400) % 2 ? '#E11D48' : '#7F1D1D');
-        T(160, 62, 18, '#FDE047', 'BREAKING ALERT!', 'center');
-        T(160, 104, 14, '#FFF', alarmCause(s).slice(0, 28), 'center');
-        T(160, 144, 10, '#FECDD3', 'Press any button to mute alarm', 'center');
+        T(160, 64, 18, '#FDE047', 'BREAKING ALERT!', 'center');
+        T(160, 106, 13, '#FFF', alarmCause(s).slice(0, 30), 'center');
+        T(160, 144, 10, '#FECDD3', 'Tap Mute or press OK to silence', 'center');
       } else {
-        box(10, 36, 300, 154, 6, ch.bg, '#334155');
-        box(18, 44, 86, 18, 4, ch.accent);
-        T(61, 48, 10, '#0B1120', ch.badge, 'center');
-        if (musicSync) {
-          box(204, 44, 98, 18, 4, '#1E293B', '#38BDF8');
-          T(253, 48, 9, '#38BDF8', 'LED-MUSIC SYNC', 'center');
-        }
-        T(20, 70, 11, '#FFF', ch.title);
-
-        if (vt.ch === 2 || vt.ch === 8) {
-          for (let i = 0; i < 14; i++) {
-            const h = 14 + Math.round((Math.sin(now * 0.009 + i * 0.8) + 1) * 28);
-            ctx.fillStyle = i < 7 ? '#38BDF8' : '#E879F9';
-            ctx.fillRect(22 + i * 20, 158 - h, 14, h);
-          }
-          T(20, 166, 10, '#CBD5E1', vt.ch === 8 ? 'Live Concert Beat Stage · Dual Buzzer' : 'Buzzer 1 (Melody) + Buzzer 2 (Bass)');
-        } else if (vt.ch === 4) {
-          const bx = 40 + Math.abs(((now / 8) % 480) - 240);
-          const by = 100 + Math.round(Math.sin(now * 0.006) * 28);
-          ctx.fillStyle = '#38BDF8'; ctx.fillRect(24, by - 14, 5, 28);
-          ctx.fillStyle = '#E879F9'; ctx.fillRect(291, by - 14, 5, 28);
-          ctx.fillStyle = '#FACC15'; ctx.fillRect(bx, by, 7, 7);
-          T(160, 166, 10, '#94A3B8', 'CPU1 vs CPU2 · Retro Arcade Pong', 'center');
-        } else {
-          T(20, 92, 26, '#FFF', hm);
-          T(116, 100, 11, ch.accent, `Light ${fmtInt(s.light)}% · Air ${fmtInt(s.air)}%`);
-          T(20, 130, 11, '#34D399', `Mode: ${s.mode.toUpperCase()} | LED: ${s.ledMode} (${s.ledCount}/10)`);
-          T(20, 152, 10, '#CBD5E1', `Kitchen ${s.n3_on ? fmt(s.n3_temp) + 'C' : 'OFF'} · Bedroom ${s.n2_on ? fmt(s.n2_temp) + 'C' : 'OFF'} · Door ${s.n4_on ? (s.n4_open ? 'OPEN' : 'LOCK') : 'OFF'}`);
-          T(20, 170, 9, '#94A3B8', `Random TV (12 CH) · Vib: ${['QUIET', 'LIGHT', 'STRONG!'][s.vibLevel]}`);
-        }
+        drawTvScene(ctx, vt.ch, now, s, musicSync, T, box, circ);
       }
 
       ctx.fillStyle = '#1D4ED8'; ctx.fillRect(8, 194, 304, 24);
-      const ticker = `LIVING: Light ${fmtInt(s.light)}% | Air ${fmtInt(s.air)}% | M3: ${s.n3_gasAlarm ? 'GAS!' : 'OK'} | N4: ${s.n4_open ? 'OPEN' : 'LOCKED'}${musicSync ? ' [LED-MUSIC SYNC]' : ''}`;
-      vt.tickX -= 3;
+      const ticker = `M1: L${fmtInt(s.light)}% A${fmtInt(s.air)}% | N3: ${s.n3_gasAlarm ? 'GAS!' : fmt(s.n3_temp) + 'C'} | N2: ${fmt(s.n2_temp)}C | N4: ${s.n4_open ? 'OPEN' : 'LOCKED'}${musicSync ? ' [LED SYNC]' : ''}`;
+      vt.tickX -= 2.6;
       if (vt.tickX < -ticker.length * 6) vt.tickX = 252;
       ctx.save();
       ctx.beginPath(); ctx.rect(56, 194, 252, 24); ctx.clip();
       T(56 + vt.tickX, 201, 10, '#FFF', ticker);
       ctx.restore();
       ctx.fillStyle = '#EF4444'; ctx.fillRect(10, 196, 42, 20); T(31, 201, 10, '#FFF', 'LIVE', 'center');
-      T(160, 226, 9, '#64748B', 'SMART TV v8.3', 'center');
+      T(160, 225, 9, '#94A3B8', 'SMART TV v9.3 · Remote Synced via MQTT', 'center');
       return;
     }
 
-    ctx.fillStyle = '#1D4ED8'; ctx.fillRect(0, 0, 320, 34);
-    T(8, 8, 17, '#FFF', 'LIVING ROOM'); T(168, 8, 17, '#93C5FD', hm);
-    box(10, 44, 300, 166, 6, '#1E293B', '#334155');
+    // 5-page v9.3 Master M1 menu
+    ctx.fillStyle = '#0F294A'; ctx.fillRect(0, 0, 320, 32);
+    T(10, 9, 13, '#FFF', 'LIVING M1 (MASTER)'); T(222, 9, 13, '#38BDF8', hm);
+    T(312, 11, 10, '#4ADE80', `${vt.page + 1}/5`, 'right');
+
     if (vt.page === 0) {
-      T(160, 58, 30, '#FFF', full, 'center');
-      T(160, 104, 12, '#38BDF8', `Mode: ${s.mode.toUpperCase()} | LEDs: ${s.ledCount}/10`, 'center');
-      T(160, 134, 11, '#34D399', `Kitchen ${fmt(s.n3_temp)}C | Bedroom ${fmt(s.n2_temp)}C | Door ${s.n4_open ? 'OPEN' : 'LOCK'}`, 'center');
+      box(10, 38, 300, 74, 6, '#16263F', '#0EA5E9');
+      T(20, 46, 26, '#FFF', full);
+      T(20, 78, 10, '#6EE7B7', `MODE: ${s.mode.toUpperCase()}  |  LED: ${s.ledMode} (${s.ledCount}/10)`);
+      box(212, 46, 90, 20, 4, s.mode === 'auto' ? '#065F46' : '#6B21A8');
+      T(257, 51, 10, '#FFF', s.mode === 'auto' ? 'AUTO' : 'MANUAL', 'center');
+      box(212, 74, 90, 20, 4, '#0284C7');
+      T(257, 79, 9, '#FDE047', `TV: CH${pad2(vt.ch + 1)}`, 'center');
+      T(12, 118, 9, '#38BDF8', '3 SLAVES LINK (MASTER: M1)');
+      const slaves = [
+        ['KITCHEN', s.n3_on, s.n3_gasAlarm || s.n3_tempAlarm, '#FB923C', s.n3_on ? `${fmt(s.n3_temp)}C G:${fmtInt(s.n3_gas)}` : 'Node 3'],
+        ['BEDROOM', s.n2_on, s.n2_alert || s.n2_ring, '#C084FC', s.n2_on ? `${fmt(s.n2_temp)}C ${fmtInt(s.n2_hum)}%` : 'Node 2'],
+        ['DOOR', s.n4_on, s.n4_alert, '#22D3EE', s.n4_on ? (s.n4_alert ? 'ALERT!' : s.n4_open ? 'OPEN' : 'LOCKED') : 'Node 4']
+      ];
+      slaves.forEach(([nm, on, al, col, sub], i) => {
+        const x = 8 + i * 104;
+        box(x, 134, 96, 80, 6, '#16263F', al ? '#EF4444' : on ? col : '#475569');
+        T(x + 48, 144, 10, col, nm, 'center');
+        T(x + 48, 166, 10, al ? '#EF4444' : on ? '#4ADE80' : '#F87171', al ? 'ALERT!' : on ? 'ONLINE' : 'OFFLINE', 'center');
+        T(x + 48, 190, 9, '#CBD5E1', sub, 'center');
+      });
     } else if (vt.page === 1) {
-      T(24, 54, 11, s.mode === 'auto' ? '#34D399' : '#E879F9', s.mode === 'auto' ? 'MODE: AUTO (LDR+MUSIC)' : 'MODE: MANUAL');
-      T(24, 80, 12, '#FBBF24', `LIGHT (LDR): ${fmtInt(s.light)}%`);
-      T(24, 114, 12, '#38BDF8', `AIR (MQ-135): ${fmtInt(s.air)}%${s.warmup ? ' (WARMUP)' : ''}`);
-      T(24, 148, 12, '#34D399', `VIBRATION: ${['QUIET', 'LIGHT VIB!', 'STRONG VIB!'][s.vibLevel]}`);
-    } else {
-      T(24, 56, 12, '#38BDF8', `LED MODE: ${s.ledMode}`);
+      box(10, 38, 300, 22, 4, s.mode === 'auto' ? '#065F46' : '#6B21A8');
+      T(18, 44, 10, '#FFF', s.mode === 'auto' ? 'LIVING (M1) - AUTO' : 'LIVING (M1) - MANUAL');
+      T(298, 44, 9, '#FDE047', '[OK: SWITCH]', 'right');
+      const bars = [
+        ['LIGHT (LDR)', fmtInt(s.light) + '%', clamp(s.light || 0, 0, 100), '#FACC15'],
+        ['AIR (MQ-135)', fmtInt(s.air) + '%', clamp(s.air || 0, 0, 100), s.airLevel === 2 ? '#EF4444' : s.airLevel === 1 ? '#F59E0B' : '#4ADE80'],
+        ['VIB (SW-420)', ['QUIET', 'LIGHT VIB', 'STRONG!'][s.vibLevel || 0], (s.vibLevel || 0) * 50, s.vibLevel === 2 ? '#EF4444' : s.vibLevel === 1 ? '#FACC15' : '#4ADE80']
+      ];
+      bars.forEach(([lbl, val, pct, col], i) => {
+        const y = 66 + i * 50;
+        box(10, y, 300, 44, 6, '#16263F', col);
+        T(18, y + 8, 9, '#CBD5E1', lbl);
+        T(18, y + 23, 13, col, val);
+        box(130, y + 24, 168, 10, 4, '#0F172A');
+        if (pct > 0) box(130, y + 24, Math.round(168 * pct / 100), 10, 4, col);
+      });
+    } else if (vt.page === 2) {
+      T(12, 38, 10, '#38BDF8', 'LIVING LED CONTROL [OK]');
+      T(308, 38, 10, s.mode === 'auto' ? '#4ADE80' : '#E879F9', s.mode === 'auto' ? '[AUTO]' : '[MANUAL]', 'right');
+      LED_NAMES.forEach((nm, m) => {
+        const sel = s.mode === 'manual' && s.ledMode === nm;
+        box(10, 56 + m * 23, 300, 19, 4, sel ? '#0369A1' : '#16263F', sel ? '#38BDF8' : '#334155');
+        T(18, 61 + m * 23, 10, sel ? '#FDE047' : '#CBD5E1', `${sel ? '>' : ' '} ${m + 1}. ${nm}`);
+        if (sel) T(300, 61 + m * 23, 9, '#4ADE80', '[ACTIVE]', 'right');
+      });
+      box(10, 178, 300, 34, 6, '#16263F', '#334155');
       const px = ledPixels(s, now);
-      for (let i = 0; i < 10; i++) circ(28 + i * 29, 130, 9, px[i] || '#334155', '#64748B');
+      for (let i = 0; i < 10; i++) circ(28 + i * 29, 195, 9, px[i] || '#334155', '#64748B');
+    } else if (vt.page === 3) {
+      box(10, 38, 300, 20, 4, s.n3_gasAlarm || s.n3_tempAlarm ? '#7F1D1D' : '#431407', '#FB923C');
+      T(18, 43, 10, '#FDE047', 'KITCHEN (NODE 3 - SLAVE)');
+      T(300, 43, 9, s.n3_on ? '#4ADE80' : '#EF4444', s.n3_on ? '[ONLINE]' : '[OFFLINE]', 'right');
+      const q = [
+        [10, 64, '#FB923C', 'TEMP & HUM', s.n3_on ? `${fmt(s.n3_temp)} C` : '--', s.n3_on ? `Hum: ${fmtInt(s.n3_hum)}%` : 'Waiting N3'],
+        [164, 64, '#EF4444', 'GAS (MQ-2)', s.n3_on ? fmtInt(s.n3_gas) : '--', s.n3_gasAlarm ? 'GAS LEAK!' : 'Safe'],
+        [10, 140, '#FACC15', 'LIGHT & LED', s.n3_on ? `${fmtInt(s.n3_lux)} lx` : '--', `LED: ${s.n3_light ? 'ON' : 'OFF'}`],
+        [164, 140, '#22D3EE', 'PIR & FAN', s.n3_pir ? 'MOTION' : 'QUIET', `Fan: ${s.n3_fan ? 'ON' : 'OFF'}`]
+      ];
+      q.forEach(([x, y, col, lbl, v, sub]) => {
+        box(x, y, 146, 70, 6, '#16263F', col);
+        T(x + 10, y + 8, 9, col, lbl);
+        T(x + 10, y + 28, 16, '#FFF', v);
+        T(x + 10, y + 52, 9, '#CBD5E1', sub);
+      });
+    } else {
+      box(10, 40, 300, 82, 6, '#16263F', '#C084FC');
+      T(18, 48, 10, '#FDE047', 'BEDROOM (NODE 2 - SLAVE)');
+      T(300, 48, 9, s.n2_on ? '#4ADE80' : '#EF4444', s.n2_on ? '[ONLINE]' : '[OFFLINE]', 'right');
+      T(18, 70, 16, '#FFF', s.n2_on ? `${fmt(s.n2_temp)}C  H:${fmtInt(s.n2_hum)}%` : 'OFFLINE');
+      T(18, 98, 10, '#CBD5E1', s.n2_on ? `Light: ${s.n2_dark ? 'DARK' : 'BRIGHT'} | ${BED_ALERT_NAMES[s.n2_alert] || 'Normal'}` : 'Waiting Node 2...');
+
+      box(10, 130, 300, 82, 6, '#16263F', '#22D3EE');
+      T(18, 138, 10, '#FDE047', 'FRONT DOOR (NODE 4 - SLAVE)');
+      T(300, 138, 9, s.n4_on ? '#4ADE80' : '#EF4444', s.n4_on ? '[ONLINE]' : '[OFFLINE]', 'right');
+      T(18, 160, 16, s.n4_alert ? '#EF4444' : s.n4_open ? '#4ADE80' : '#38BDF8', s.n4_on ? (s.n4_alert ? 'ACCESS DENIED!' : s.n4_open ? 'DOOR: OPEN' : 'DOOR: LOCKED') : 'OFFLINE');
+      T(18, 188, 10, '#CBD5E1', s.n4_on ? `Auth: ${s.n4_auth || 'IDLE'} | Fails: ${s.n4_fails || 0}` : 'Waiting Node 4...');
     }
-    T(160, 224, 10, '#94A3B8', `<  Page ${vt.page + 1}/3 · Smart TV in ${Math.max(0, Math.ceil((10000 - (now - vt.lastBtn)) / 1000))}s  >`, 'center');
+    T(10, 224, 9, s.alarm ? '#EF4444' : '#4ADE80', s.alarm ? (s.muted ? 'ALARM(MUTE)' : 'ALARM!') : 'Normal');
+    T(310, 224, 9, '#93C5FD', vt.page === 0 ? '[OK: TV]' : vt.page === 1 ? '[OK: MODE]' : vt.page === 2 ? '[OK: LED]' : '[OK: HOME]', 'right');
   }
 
   // ============================ DRAG & DROP ============================
@@ -1703,24 +1949,8 @@
       if (scBtn) { applyScene(scBtn.dataset.scene); return; }
       const vb = e.target.closest('[data-vbtn]');
       if (vb) { vPress(Number(vb.dataset.vbtn)); return; }
-      if (e.target.closest('[data-tv-toggle]')) {
-        vt.tv = !vt.tv;
-        vt.lastBtn = Date.now();
-        if (vt.tv) vt.chStart = Date.now();
-        renderPadHint();
-        refreshWidgetValues();
-        return;
-      }
-      if (e.target.closest('[data-tv-next]')) {
-        vt.tv = true;
-        vt.ch = pickRandomTvChannel(vt.ch);
-        vt.chStart = Date.now();
-        vt.lastBtn = Date.now();
-        renderPadHint();
-        refreshWidgetValues();
-        toast(`Switched Smart TV to ${TV_CHANNELS[vt.ch].tag}`, 'info', 1400);
-        return;
-      }
+      if (e.target.closest('[data-tv-toggle]')) { sendCmd('tv', 'toggle'); return; }
+      if (e.target.closest('[data-tv-next]')) { sendCmd('tv_ch', 'random'); return; }
       const sw = e.target.closest('[data-swatch]');
       if (sw) { sendCmd('led_color', sw.dataset.swatch); return; }
       const rsz = e.target.closest('[data-resize]');
@@ -1755,6 +1985,7 @@
     document.addEventListener('change', (e) => {
       if (e.target.matches('[data-bright-slider]')) { app.sliderBusy = false; sendCmd('led_bright', e.target.value); }
       else if (e.target.matches('[data-n2-br-slider]')) sendCmd('bed_led1_br', e.target.value);
+      else if (e.target.matches('[data-tv-ch-select]')) sendCmd('tv_ch', e.target.value);
       else if (e.target.matches('[data-color-picker]')) sendCmd('led_color', e.target.value.toUpperCase());
       else if (e.target.matches('[data-json-mac]')) {
         const w = app.home.widgets.find((x) => x.uid === e.target.dataset.jsonMac);

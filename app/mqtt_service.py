@@ -1,4 +1,4 @@
-"""Per-home Live MQTT bridge (paho-mqtt), hybrid v9.2 Master-Slave simulator, and WebSocket broadcaster."""
+"""Per-home Live MQTT bridge (paho-mqtt), hybrid v9.3 Master-Slave simulator, and WebSocket broadcaster."""
 
 from __future__ import annotations
 
@@ -29,6 +29,9 @@ EMPTY_BASE_STATE = {
     "mode": "auto",
     "alarm": 0,
     "muted": 0,
+    "page": 0,
+    "tv": 0,
+    "tvCh": 0,
     # Node 2 - Bedroom
     "n2_on": 0,
     "n2_ldr": None,
@@ -41,7 +44,7 @@ EMPTY_BASE_STATE = {
     "n2_led1Br": 128,
     "n2_led2": 0,
     "n2_alarmEn": 0,
-    # Node 3 - Kitchen Master
+    # Node 3 - Kitchen Slave
     "n3_on": 0,
     "n3_pir": 0,
     "n3_lux": None,
@@ -155,7 +158,7 @@ class HomeRuntime:
             self.board_online = True
             self._init_sim_state()
             self._sim_task = asyncio.create_task(self._sim_loop())
-            await self.log_async("ok", "Server-side v9.2 Star Simulation started (Kitchen Master N3 + 3 Slaves).")
+            await self.log_async("ok", "Server-side v9.3 Star Simulation started (Living Room Master M1 + 3 Slaves).")
         elif mode == "live":
             home = self.db.get_home(self.home_id)
             raw_home = self.db.get_home_raw(self.home_id)
@@ -268,6 +271,15 @@ class HomeRuntime:
         self.base_state["mode"] = "auto" if str(self.base_state.get("mode", "")).lower() == "auto" else "manual"
         lm = self.base_state.get("ledMode")
         self.base_state["ledMode"] = lm if lm in LED_NAMES else "OFF"
+        try:
+            self.base_state["page"] = int(_clamp(int(self.base_state.get("page") or 0), 0, 4))
+        except (TypeError, ValueError):
+            self.base_state["page"] = 0
+        self.base_state["tv"] = 1 if self.base_state.get("tv") else 0
+        try:
+            self.base_state["tvCh"] = int(_clamp(int(self.base_state.get("tvCh") or 0), 0, 11))
+        except (TypeError, ValueError):
+            self.base_state["tvCh"] = 0
         self.has_state = True
         self.last_state_at = int(time.time() * 1000)
 
@@ -400,6 +412,9 @@ class HomeRuntime:
             "manualBright": 200,
             "ledColor": "#FFFFFF",
             "muted": False,
+            "page": 0,
+            "tvMode": False,
+            "tvChannel": 0,
             "remoteAlarm": False,
             "remoteAlarmAt": 0.0,
             "remoteDoorAlert": False,
@@ -542,6 +557,64 @@ class HomeRuntime:
             pass
         elif topic.endswith("/cmd/mute"):
             v["muted"] = s in ("1", "on")
+        elif topic.endswith("/cmd/btn"):
+            btn = {"left": 0, "0": 0, "ok": 1, "1": 1, "right": 2, "2": 2}.get(s, -1)
+            if btn >= 0:
+                if v["out"].get("alarm") and not v["muted"]:
+                    v["muted"] = True
+                elif v["tvMode"]:
+                    if btn == 1:
+                        v["tvMode"] = False
+                    else:
+                        v["tvChannel"] = (v["tvChannel"] + (1 if btn == 2 else 11)) % 12
+                elif btn == 1:
+                    if v["page"] == 0:
+                        v["tvMode"] = True
+                    elif v["page"] == 1:
+                        v["autoMode"] = not v["autoMode"]
+                    elif v["page"] == 2:
+                        v["autoMode"] = False
+                        v["manualLedMode"] = (v["manualLedMode"] + 1) % 5
+                    else:
+                        v["page"] = 0
+                else:
+                    v["page"] = (v["page"] + (1 if btn == 2 else 4)) % 5
+        elif topic.endswith("/cmd/tft_page") or topic.endswith("/cmd/page"):
+            named = {"home": 0, "sensors": 1, "led": 2, "kitchen": 3, "rooms": 4}
+            if s in named:
+                v["page"] = named[s]
+            else:
+                try:
+                    v["page"] = int(_clamp(int(s), 0, 4))
+                except ValueError:
+                    pass
+            v["tvMode"] = False
+        elif topic.endswith("/cmd/tv"):
+            if s == "toggle":
+                v["tvMode"] = not v["tvMode"]
+            else:
+                v["tvMode"] = s in ("1", "on", "true")
+        elif topic.endswith("/cmd/tv_ch"):
+            v["tvMode"] = True
+            if s in ("prev", "left", "-1"):
+                v["tvChannel"] = (v["tvChannel"] + 11) % 12
+            elif s in ("next", "right"):
+                v["tvChannel"] = (v["tvChannel"] + 1) % 12
+            elif s in ("random", "rand"):
+                nxt = random.randint(0, 11)
+                if nxt == v["tvChannel"]:
+                    nxt = (nxt + 1) % 12
+                v["tvChannel"] = nxt
+            elif s.startswith("ch"):
+                try:
+                    v["tvChannel"] = int(_clamp(int(s[2:]) - 1, 0, 11))
+                except ValueError:
+                    pass
+            else:
+                try:
+                    v["tvChannel"] = int(_clamp(int(s), 0, 11))
+                except ValueError:
+                    pass
         self._apply_sim_logic(now)
 
     def _apply_sim_logic(self, now: float) -> None:
@@ -608,7 +681,7 @@ class HomeRuntime:
             if not v["remoteAlarm"] and not v["vibAlarm"] and not v["remoteDoorAlert"] and v["muted"]:
                 v["muted"] = False
 
-        # Cross-room v9.2 cascades (Kitchen Master N3 <-> Slaves)
+        # Cross-room v9.3 cascades (Living Room Master M1 <-> Slaves)
         n3["gasAlarm"] = 1 if (n3["gas"] >= 1600 or n3["gasTest"] or v["scen"]["gas"]) else 0
         n3["tempAlarm"] = 1 if n3["temp"] >= 45.0 else 0
         n3["fan"] = 1 if (n3["gasAlarm"] or n3["temp"] >= 40.0 or n3["fanManual"] or v["airAlarmLatched"]) else 0
@@ -709,6 +782,9 @@ class HomeRuntime:
             "mode": "auto" if v["autoMode"] else "manual",
             "alarm": v["out"]["alarm"],
             "muted": 1 if v["muted"] else 0,
+            "page": v["page"],
+            "tv": 1 if v["tvMode"] else 0,
+            "tvCh": v["tvChannel"],
             "n2_on": 1,
             "n2_ldr": round(v["n2"]["ldr"]),
             "n2_temp": round(v["n2"]["temp"], 1),

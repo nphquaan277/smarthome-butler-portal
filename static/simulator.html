@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Smart Home v9.2 · Full-House ESP-NOW Simulator &amp; 14-Test Suite</title>
+<title>Smart Home v9.3 · Full-House ESP-NOW Simulator &amp; 14-Test Suite</title>
 <style>
   :root {
     --bg: #F3F7FC;
@@ -246,10 +246,10 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <div class="brand-badge">v9.2</div>
+      <div class="brand-badge">v9.3</div>
       <div>
-        <h1>Smart Home v9.2 · Full-House ESP-NOW Simulator &amp; Test Suite</h1>
-        <p>Kitchen Master (Node 3) &harr; Living Room (Node 1) · Bedroom (Node 2) · Front Door Lock (Node 4)</p>
+        <h1>Smart Home v9.3 · Full-House ESP-NOW Simulator &amp; Test Suite</h1>
+        <p>Living Room Master (Node 1) &harr; Kitchen (Node 3) · Bedroom (Node 2) · Front Door Lock (Node 4)</p>
       </div>
     </div>
     <div class="top-actions">
@@ -268,7 +268,7 @@
   <section class="card">
     <div class="card-accent acc-blue"></div>
     <div class="card-head">
-      <h2>ESP-NOW Star Topology &amp; 58-Byte Master Relay Inspector</h2>
+      <h2>ESP-NOW Star Topology &amp; 59-Byte Master Relay Inspector</h2>
       <div class="btn-group">
         <span id="global-link-pill" class="pill ok">3/3 Slaves Linked</span>
         <span id="pkt-counter-pill" class="pill">0 broadcasts</span>
@@ -277,29 +277,29 @@
     <div class="card-body topo-grid">
       <div>
         <div class="topo-svg-wrap">
-          <svg viewBox="0 0 640 280" aria-label="ESP-NOW Star Topology">
-            <!-- Links -->
-            <line id="link-n1" x1="150" y1="74" x2="320" y2="140" stroke="#2563EB" stroke-width="3.5" class="link-active" />
+          <svg viewBox="0 0 640 280" aria-label="ESP-NOW Star Topology v9.3">
+            <!-- Links to Living Room Master M1 -->
+            <line id="link-n3" x1="150" y1="74" x2="320" y2="140" stroke="#EA580C" stroke-width="3.5" class="link-active" />
             <line id="link-n2" x1="490" y1="74" x2="320" y2="140" stroke="#7C3AED" stroke-width="3.5" class="link-active" />
             <line id="link-n4" x1="320" y1="226" x2="320" y2="140" stroke="#0891B2" stroke-width="3.5" class="link-active" />
 
             <!-- Link Labels -->
-            <rect x="172" y="83" width="96" height="22" rx="6" fill="#fff" stroke="#BFDBFE" />
-            <text x="220" y="98" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1D4ED8">16B &harr; 58B</text>
+            <rect x="172" y="83" width="96" height="22" rx="6" fill="#fff" stroke="#FDBA74" />
+            <text x="220" y="98" text-anchor="middle" font-size="10.5" font-weight="700" fill="#C2410C">22B &harr; 59B</text>
             <rect x="372" y="83" width="96" height="22" rx="6" fill="#fff" stroke="#DDD6FE" />
-            <text x="420" y="98" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6D28D9">16B &harr; 58B</text>
+            <text x="420" y="98" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6D28D9">16B &harr; 59B</text>
             <rect x="336" y="176" width="88" height="22" rx="6" fill="#fff" stroke="#A5F3FC" />
-            <text x="380" y="191" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0E7490">5B &harr; 58B</text>
+            <text x="380" y="191" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0E7490">5B &harr; 59B</text>
 
-            <!-- Node 1: Living Room -->
-            <g id="svg-n1">
-              <rect x="28" y="34" width="166" height="68" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" />
-              <text x="111" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A">Living Room · N1</text>
-              <text x="111" y="73" text-anchor="middle" font-size="10" font-weight="700" fill="#1D4ED8">SLAVE · 28:84:85:50:B3:48</text>
-              <text id="svg-n1-sub" x="111" y="90" text-anchor="middle" font-size="10.5" fill="#475569">Light 62% · Air 20%</text>
+            <!-- Node 3: Kitchen SLAVE -->
+            <g id="svg-n3">
+              <rect x="28" y="34" width="166" height="68" rx="14" fill="#FFF7ED" stroke="#EA580C" stroke-width="2" />
+              <text x="111" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A">Kitchen · N3</text>
+              <text x="111" y="73" text-anchor="middle" font-size="10" font-weight="700" fill="#C2410C">SLAVE · 28:84:85:B5:F7:CC</text>
+              <text id="svg-n3-sub" x="111" y="90" text-anchor="middle" font-size="10.5" fill="#475569">Gas 420 · 30.0°C · Fan OFF</text>
             </g>
 
-            <!-- Node 2: Bedroom -->
+            <!-- Node 2: Bedroom SLAVE -->
             <g id="svg-n2">
               <rect x="446" y="34" width="166" height="68" rx="14" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2" />
               <text x="529" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A">Bedroom · N2</text>
@@ -307,15 +307,15 @@
               <text id="svg-n2-sub" x="529" y="90" text-anchor="middle" font-size="10.5" fill="#475569">26.0°C · 58%</text>
             </g>
 
-            <!-- Node 3: Kitchen MASTER -->
-            <g id="svg-n3">
-              <rect x="220" y="98" width="200" height="78" rx="16" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.6" />
-              <text x="320" y="122" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">Kitchen · N3 MASTER</text>
-              <text x="320" y="139" text-anchor="middle" font-size="10" font-weight="700" fill="#C2410C">28:84:85:B5:F7:CC · HUB</text>
-              <text id="svg-n3-sub" x="320" y="158" text-anchor="middle" font-size="10.5" fill="#475569">Gas 420 · 30.0°C · Fan OFF</text>
+            <!-- Node 1: Living Room MASTER -->
+            <g id="svg-n1">
+              <rect x="214" y="98" width="212" height="78" rx="16" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.6" />
+              <text x="320" y="122" text-anchor="middle" font-size="14" font-weight="800" fill="#0F172A">Living Room · M1 MASTER</text>
+              <text x="320" y="139" text-anchor="middle" font-size="10" font-weight="700" fill="#1D4ED8">28:84:85:50:B3:48 · HUB + MQTT</text>
+              <text id="svg-n1-sub" x="320" y="158" text-anchor="middle" font-size="10.5" fill="#475569">Light 62% · Air 20%</text>
             </g>
 
-            <!-- Node 4: Front Door -->
+            <!-- Node 4: Front Door SLAVE -->
             <g id="svg-n4">
               <rect x="234" y="202" width="172" height="66" rx="14" fill="#ECFEFF" stroke="#0891B2" stroke-width="2" />
               <text x="320" y="224" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A">Front Door · N4</text>
@@ -325,8 +325,8 @@
           </svg>
         </div>
         <div class="node-toggles">
-          <button class="node-toggle" id="tog-n3" type="button"><i class="dot"></i>Kitchen Master (N3): ON</button>
-          <button class="node-toggle" id="tog-n1" type="button"><i class="dot"></i>Living Room (N1): ON</button>
+          <button class="node-toggle" id="tog-n1" type="button"><i class="dot"></i>Living Master (M1): ON</button>
+          <button class="node-toggle" id="tog-n3" type="button"><i class="dot"></i>Kitchen (N3): ON</button>
           <button class="node-toggle" id="tog-n2" type="button"><i class="dot"></i>Bedroom (N2): ON</button>
           <button class="node-toggle" id="tog-n4" type="button"><i class="dot"></i>Front Door (N4): ON</button>
           <button class="btn btn-amber btn-xs" id="btn-fast-11s" type="button">Advance +11s (Timeout Check)</button>
@@ -335,17 +335,17 @@
 
       <div>
         <div class="pkt-tabs">
-          <button class="pkt-tab active" data-pkt="home" type="button">HomeStatePacket (58B)</button>
-          <button class="pkt-tab" data-pkt="n1" type="button">Node1Packet (16B)</button>
+          <button class="pkt-tab active" data-pkt="home" type="button">HomeStatePacket (59B)</button>
+          <button class="pkt-tab" data-pkt="n3" type="button">Node3Packet (22B)</button>
           <button class="pkt-tab" data-pkt="n2" type="button">Node2Packet (16B)</button>
           <button class="pkt-tab" data-pkt="n4" type="button">Node4Packet (5B)</button>
         </div>
         <pre id="pkt-json" class="pkt-pre"></pre>
         <div class="relay-summary">
-          <div class="relay-mini"><b>Master N3 aggregates:</b> N1 (16B) + N2 (16B) + N4 (5B) + local N3 &rarr; broadcasts 58B</div>
-          <div class="relay-mini"><b>N1 receives missing 3 rooms:</b> N3 Kitchen, N2 Bedroom, N4 Door</div>
-          <div class="relay-mini"><b>N2 receives missing 3 rooms:</b> N3 Kitchen, N1 Living, N4 Door</div>
-          <div class="relay-mini"><b>N4 receives missing 3 rooms:</b> N3 Kitchen, N1 Living, N2 Bedroom</div>
+          <div class="relay-mini"><b>Master M1 aggregates:</b> Local N1 + N3 (22B) + N2 (16B) + N4 (5B) &rarr; broadcasts 59B</div>
+          <div class="relay-mini"><b>N3 receives missing 3 rooms:</b> M1 Living, N2 Bedroom, N4 Door</div>
+          <div class="relay-mini"><b>N2 receives missing 3 rooms:</b> M1 Living, N3 Kitchen, N4 Door</div>
+          <div class="relay-mini"><b>N4 receives missing 3 rooms:</b> M1 Living, N3 Kitchen, N2 Bedroom</div>
         </div>
       </div>
     </div>
@@ -354,11 +354,11 @@
   <!-- SECTION 2: 4 ROOM SIMULATORS (2x2) -->
   <section class="rooms-grid">
 
-    <!-- ROOM 1: KITCHEN MASTER (NODE 3) -->
+    <!-- ROOM 1: KITCHEN SLAVE (NODE 3) -->
     <article class="card">
       <div class="card-accent acc-amber"></div>
       <div class="card-head">
-        <h3>Kitchen <span class="tag-role role-master">Master · Node 3</span></h3>
+        <h3>Kitchen <span class="tag-role role-slave">Slave · Node 3</span></h3>
         <div class="io-strip" id="n3-io"></div>
       </div>
       <div class="card-body room-layout">
@@ -386,7 +386,7 @@
             </div>
           </div>
           <div class="ctrl-box">
-            <div class="ctrl-title">Thresholds (nhabep.ino v9.2)</div>
+            <div class="ctrl-title">Thresholds (nhabep.ino v9.3)</div>
             <div style="font-size:11.6px;color:var(--muted)">
               MQ-2: ON <code>&ge;1600</code> / OFF <code>&le;1400</code> &nbsp;|&nbsp;
               Fan Temp: ON <code>40°C</code> / OFF <code>37°C</code><br />
@@ -399,11 +399,11 @@
       </div>
     </article>
 
-    <!-- ROOM 2: LIVING ROOM (NODE 1) -->
+    <!-- ROOM 2: LIVING ROOM MASTER (NODE 1) -->
     <article class="card">
       <div class="card-accent acc-blue"></div>
       <div class="card-head">
-        <h3>Living Room <span class="tag-role role-slave">Slave · Node 1</span></h3>
+        <h3>Living Room <span class="tag-role role-master">Master · Node 1</span></h3>
         <div class="io-strip" id="n1-io"></div>
       </div>
       <div class="card-body room-layout">
@@ -582,7 +582,7 @@
     type: 10,
     n1Online: 0, n1LightAO: -1, n1LightPct: 0, n1AirRaw: -1, n1AirPct: 0, n1AirLevel: 0, n1AirBad: 0, n1VibLevel: 0, n1VibAlarm: 0,
     n2Online: 0, n2LightAO: -1, n2Temp: NaN, n2Hum: NaN, n2Dark: 0, n2EnvAlert: 0, n2AlarmRing: 0,
-    n3Motion: 0, n3Lux: NaN, n3Temp: NaN, n3Hum: NaN, n3Gas: -1, n3GasAlarm: 0, n3TempAlarm: 0, n3FanOn: 0, n3LightOn: 0,
+    n3Online: 0, n3Motion: 0, n3Lux: NaN, n3Temp: NaN, n3Hum: NaN, n3Gas: -1, n3GasAlarm: 0, n3TempAlarm: 0, n3FanOn: 0, n3LightOn: 0,
     n4Online: 0, n4DoorOpen: 0, n4AccessAlert: 0, n4AuthMethod: 0, n4FailCount: 0
   });
 
@@ -613,9 +613,10 @@
         heatFan: false, tempHigh: false, fanManual: false, fanOn: false,
         lightMode: 'AUTO', whiteOn: false, muted: false, mutedAt: 0,
         alerts: 0, realAlerts: 0, page: 0,
-        n1Online: false, n2Online: false, n4Online: false,
-        lastN1Rx: 0, lastN2Rx: 0, lastN4Rx: 0,
+        masterOnline: false, n1Online: false, n2Online: false, n4Online: false,
+        lastMasterRx: 0,
         peerN1: null, peerN2: null, peerN4: null,
+        lastTxPkt: null,
         lastHomeState: EMPTY_HOME_STATE()
       },
       n1: {
@@ -629,7 +630,9 @@
         page: 0, tvMode: false, tvChannel: 0,
         prevKitchenAlarm: false, prevDoorOpen: false, prevDoorAlert: false,
         chimeCount: 0,
-        node3Online: false, node2Online: false, node4Online: false, lastMasterRx: 0,
+        node3Online: false, node2Online: false, node4Online: false,
+        lastN3Rx: 0, lastN2Rx: 0, lastN4Rx: 0, lastMasterRx: 0,
+        peerN3: null, peerN2: null, peerN4: null,
         homeState: EMPTY_HOME_STATE(),
         lastTxPkt: null
       },
@@ -641,7 +644,7 @@
         led1On: false, led2Man: false, potVol: false, br1: 128, gain: 0.25,
         alarmEn: false, alarmRing: false, snoozeAt: 0,
         remoteAlertMask: 0, remoteMuted: false, page: 0,
-        masterOnline: false, node1Online: false, node4Online: false, lastMasterRx: 0,
+        masterOnline: false, node1Online: false, node3Online: false, node4Online: false, lastMasterRx: 0,
         homeState: EMPTY_HOME_STATE(),
         lastTxPkt: null
       },
@@ -656,7 +659,7 @@
         servoAngle: 0, doorCloseAt: 0, alertClearAt: 0,
         emergencyActive: false, emergencyMuted: false,
         lastMsg: 'Ready', lastColor: '#22C55E',
-        masterOnline: false, node1Online: false, node2Online: false, lastMasterRx: 0,
+        masterOnline: false, node1Online: false, node2Online: false, node3Online: false, lastMasterRx: 0,
         homeState: EMPTY_HOME_STATE(),
         lastTxPkt: null
       }
@@ -668,7 +671,7 @@
     logs.length = 0;
     syncInputsFromState();
     for (let i = 0; i < 4; i++) stepSim(0.25);
-    logEvt('ok', 'Full-Home v9.2 simulation reset to calm baseline.');
+    logEvt('ok', 'Full-Home v9.3 simulation reset to calm baseline (Living Room Master M1).');
     renderAll();
   }
 
@@ -687,6 +690,22 @@
       airBad: (n1.airLevel >= 2 || n1.airAlarmLatched) ? 1 : 0,
       vibLevel: n1.vibLevel,
       vibAlarm: n1.vibAlarm ? 1 : 0
+    };
+  }
+
+  function buildNode3Pkt() {
+    const n3 = sim.n3;
+    return {
+      type: 3,
+      motion: n3.pir ? 1 : 0,
+      lux: Math.round(n3.lux),
+      temp: Number(n3.temp.toFixed(1)),
+      hum: Math.round(n3.hum),
+      gas: Math.round(n3.gasRaw),
+      gasAlarm: (n3.gasHigh || n3.gasTest) ? 1 : 0,
+      tempAlarm: n3.tempHigh ? 1 : 0,
+      fanOn: n3.fanOn ? 1 : 0,
+      lightOn: n3.whiteOn ? 1 : 0
     };
   }
 
@@ -826,97 +845,105 @@
     evalN2Logic();
     evalN3Logic();
 
-    // 2. Slaves -> Master (Node1Packet 16B, Node2Packet 16B, Node4Packet 5B)
+    // 2. Slaves -> Master M1 (Node3Packet 22B, Node2Packet 16B, Node4Packet 5B)
     const p1 = buildNode1Pkt();
     const p2 = buildNode2Pkt();
+    const p3 = buildNode3Pkt();
     const p4 = buildNode4Pkt();
     n1.lastTxPkt = p1;
     n2.lastTxPkt = p2;
+    n3.lastTxPkt = p3;
     n4.lastTxPkt = p4;
 
-    if (link.n3) {
-      if (link.n1) { n3.peerN1 = p1; n3.n1Online = true; n3.lastN1Rx = sim.t; }
-      else if (n3.n1Online && sim.t - n3.lastN1Rx >= 11.0) { n3.n1Online = false; n3.peerN1 = null; }
+    if (link.n1) {
+      if (link.n3) { n1.peerN3 = p3; n1.node3Online = true; n1.lastN3Rx = sim.t; }
+      else if (n1.node3Online && sim.t - n1.lastN3Rx >= 11.0) { n1.node3Online = false; n1.peerN3 = null; }
 
-      if (link.n2) { n3.peerN2 = p2; n3.n2Online = true; n3.lastN2Rx = sim.t; }
-      else if (n3.n2Online && sim.t - n3.lastN2Rx >= 11.0) { n3.n2Online = false; n3.peerN2 = null; }
+      if (link.n2) { n1.peerN2 = p2; n1.node2Online = true; n1.lastN2Rx = sim.t; }
+      else if (n1.node2Online && sim.t - n1.lastN2Rx >= 11.0) { n1.node2Online = false; n1.peerN2 = null; }
 
-      if (link.n4) { n3.peerN4 = p4; n3.n4Online = true; n3.lastN4Rx = sim.t; }
-      else if (n3.n4Online && sim.t - n3.lastN4Rx >= 11.0) { n3.n4Online = false; n3.peerN4 = null; }
+      if (link.n4) { n1.peerN4 = p4; n1.node4Online = true; n1.lastN4Rx = sim.t; }
+      else if (n1.node4Online && sim.t - n1.lastN4Rx >= 11.0) { n1.node4Online = false; n1.peerN4 = null; }
 
-      // Re-evaluate Master with fresh slave alerts
-      evalN3Logic();
-
-      // 3. Master builds 58B HomeStatePacket and broadcasts to all slaves
+      // 3. Master M1 builds 59B HomeStatePacket and broadcasts to all slaves
       const hs = {
         type: 10,
-        n1Online: n3.n1Online ? 1 : 0,
-        n1LightAO: n3.peerN1 ? n3.peerN1.lightAO : -1,
-        n1LightPct: n3.peerN1 ? n3.peerN1.lightPct : 0,
-        n1AirRaw: n3.peerN1 ? n3.peerN1.airQuality : -1,
-        n1AirPct: n3.peerN1 ? n3.peerN1.airPct : 0,
-        n1AirLevel: n3.peerN1 ? n3.peerN1.airLevel : 0,
-        n1AirBad: n3.peerN1 ? n3.peerN1.airBad : 0,
-        n1VibLevel: n3.peerN1 ? n3.peerN1.vibLevel : 0,
-        n1VibAlarm: n3.peerN1 ? n3.peerN1.vibAlarm : 0,
-        n2Online: n3.n2Online ? 1 : 0,
-        n2LightAO: n3.peerN2 ? n3.peerN2.lightAO : -1,
-        n2Temp: n3.peerN2 ? n3.peerN2.temp : NaN,
-        n2Hum: n3.peerN2 ? n3.peerN2.hum : NaN,
-        n2Dark: n3.peerN2 ? n3.peerN2.dark : 0,
-        n2EnvAlert: n3.peerN2 ? n3.peerN2.envAlert : 0,
-        n2AlarmRing: n3.peerN2 ? n3.peerN2.alarmRing : 0,
-        n3Motion: n3.pir ? 1 : 0,
-        n3Lux: Math.round(n3.lux),
-        n3Temp: Number(n3.temp.toFixed(1)),
-        n3Hum: Math.round(n3.hum),
-        n3Gas: Math.round(n3.gasRaw),
-        n3GasAlarm: (n3.gasHigh || n3.gasTest) ? 1 : 0,
-        n3TempAlarm: n3.tempHigh ? 1 : 0,
-        n3FanOn: n3.fanOn ? 1 : 0,
-        n3LightOn: n3.whiteOn ? 1 : 0,
-        n4Online: n3.n4Online ? 1 : 0,
-        n4DoorOpen: n3.peerN4 ? n3.peerN4.doorOpen : 0,
-        n4AccessAlert: n3.peerN4 ? n3.peerN4.accessAlert : 0,
-        n4AuthMethod: n3.peerN4 ? n3.peerN4.authMethod : 0,
-        n4FailCount: n3.peerN4 ? n3.peerN4.failCount : 0
+        n1Online: 1,
+        n1LightAO: p1.lightAO,
+        n1LightPct: p1.lightPct,
+        n1AirRaw: p1.airQuality,
+        n1AirPct: p1.airPct,
+        n1AirLevel: p1.airLevel,
+        n1AirBad: p1.airBad,
+        n1VibLevel: p1.vibLevel,
+        n1VibAlarm: p1.vibAlarm,
+        n2Online: n1.node2Online ? 1 : 0,
+        n2LightAO: n1.peerN2 ? n1.peerN2.lightAO : -1,
+        n2Temp: n1.peerN2 ? n1.peerN2.temp : NaN,
+        n2Hum: n1.peerN2 ? n1.peerN2.hum : NaN,
+        n2Dark: n1.peerN2 ? n1.peerN2.dark : 0,
+        n2EnvAlert: n1.peerN2 ? n1.peerN2.envAlert : 0,
+        n2AlarmRing: n1.peerN2 ? n1.peerN2.alarmRing : 0,
+        n3Online: n1.node3Online ? 1 : 0,
+        n3Motion: n1.peerN3 ? n1.peerN3.motion : 0,
+        n3Lux: n1.peerN3 ? n1.peerN3.lux : NaN,
+        n3Temp: n1.peerN3 ? n1.peerN3.temp : NaN,
+        n3Hum: n1.peerN3 ? n1.peerN3.hum : NaN,
+        n3Gas: n1.peerN3 ? n1.peerN3.gas : -1,
+        n3GasAlarm: n1.peerN3 ? n1.peerN3.gasAlarm : 0,
+        n3TempAlarm: n1.peerN3 ? n1.peerN3.tempAlarm : 0,
+        n3FanOn: n1.peerN3 ? n1.peerN3.fanOn : 0,
+        n3LightOn: n1.peerN3 ? n1.peerN3.lightOn : 0,
+        n4Online: n1.node4Online ? 1 : 0,
+        n4DoorOpen: n1.peerN4 ? n1.peerN4.doorOpen : 0,
+        n4AccessAlert: n1.peerN4 ? n1.peerN4.accessAlert : 0,
+        n4AuthMethod: n1.peerN4 ? n1.peerN4.authMethod : 0,
+        n4FailCount: n1.peerN4 ? n1.peerN4.failCount : 0
       };
-      n3.lastHomeState = hs;
+      n1.homeState = hs;
+      n1.lastMasterRx = sim.t;
       sim.broadcasts++;
 
-      // Deliver 58B packet to online slaves
-      if (link.n1) {
-        n1.homeState = Object.assign({}, hs);
-        n1.lastMasterRx = sim.t;
-        n1.node3Online = true;
-        n1.node2Online = hs.n2Online === 1;
-        n1.node4Online = hs.n4Online === 1;
+      // Master M1 reacts locally to Kitchen & Door alerts
+      const kAl = n1.node3Online && (hs.n3GasAlarm !== 0 || hs.n3TempAlarm !== 0);
+      if (kAl && !n1.prevKitchenAlarm) { n1.muted = false; n1.remoteKitchenAlarm = true; logEvt('danger', 'Master M1 received Kitchen Alarm (N3) -> Breaking Alert + Siren!'); }
+      else if (!kAl && n1.prevKitchenAlarm) { n1.remoteKitchenAlarm = false; }
+      n1.prevKitchenAlarm = kAl;
 
-        const kAl = hs.n3GasAlarm !== 0 || hs.n3TempAlarm !== 0;
-        if (kAl && !n1.prevKitchenAlarm) { n1.muted = false; n1.remoteKitchenAlarm = true; logEvt('danger', 'N1 received Kitchen Alarm via Master M3 -> Breaking Alert + Siren!'); }
-        else if (!kAl && n1.prevKitchenAlarm) { n1.remoteKitchenAlarm = false; }
-        n1.prevKitchenAlarm = kAl;
+      const dOpen = n1.node4Online && hs.n4DoorOpen === 1;
+      if (dOpen && !n1.prevDoorOpen) {
+        n1.chimeCount++;
+        n1.forceLedActive = true;
+        n1.forceLedUntil = sim.t + 30.0;
+        logEvt('ok', 'Master M1 detected Door Open (N4) -> Chime + 30s Welcome Light!');
+      }
+      n1.prevDoorOpen = dOpen;
 
-        const dOpen = n1.node4Online && hs.n4DoorOpen === 1;
-        if (dOpen && !n1.prevDoorOpen) {
-          n1.chimeCount++;
-          n1.forceLedActive = true;
-          n1.forceLedUntil = sim.t + 30.0;
-          logEvt('ok', 'N1 detected Door Open (N4) -> Chime + 30s Welcome Light!');
-        }
-        n1.prevDoorOpen = dOpen;
+      const dAl = n1.node4Online && hs.n4AccessAlert === 1;
+      if (dAl && !n1.prevDoorAlert) { n1.muted = false; n1.remoteDoorAlert = true; logEvt('danger', 'Master M1 received Door Access Alert (N4) -> Siren!'); }
+      else if (!dAl && n1.prevDoorAlert) { n1.remoteDoorAlert = false; }
+      n1.prevDoorAlert = dAl;
 
-        const dAl = n1.node4Online && hs.n4AccessAlert === 1;
-        if (dAl && !n1.prevDoorAlert) { n1.muted = false; n1.remoteDoorAlert = true; logEvt('danger', 'N1 received Door Access Alert (N4) -> Siren!'); }
-        else if (!dAl && n1.prevDoorAlert) { n1.remoteDoorAlert = false; }
-        n1.prevDoorAlert = dAl;
+      // Deliver 59B packet to online slaves
+      if (link.n3) {
+        n3.lastHomeState = Object.assign({}, hs);
+        n3.lastMasterRx = sim.t;
+        n3.masterOnline = true;
+        n3.n1Online = true;
+        n3.n2Online = hs.n2Online === 1;
+        n3.n4Online = hs.n4Online === 1;
+        n3.peerN1 = p1;
+        n3.peerN2 = n3.n2Online ? n1.peerN2 : null;
+        n3.peerN4 = n3.n4Online ? n1.peerN4 : null;
+        evalN3Logic();
       }
 
       if (link.n2) {
         n2.homeState = Object.assign({}, hs);
         n2.lastMasterRx = sim.t;
         n2.masterOnline = true;
-        n2.node1Online = hs.n1Online === 1;
+        n2.node1Online = true;
+        n2.node3Online = hs.n3Online === 1;
         n2.node4Online = hs.n4Online === 1;
         const mask = computeN2RemoteMask(hs);
         if (mask & ~n2.remoteAlertMask) n2.remoteMuted = false;
@@ -928,30 +955,30 @@
         n4.homeState = Object.assign({}, hs);
         n4.lastMasterRx = sim.t;
         n4.masterOnline = true;
-        n4.node1Online = hs.n1Online === 1;
+        n4.node1Online = true;
         n4.node2Online = hs.n2Online === 1;
+        n4.node3Online = hs.n3Online === 1;
       }
     }
 
-    // Timeout checks for slaves if Master offline
-    if (n1.node3Online && sim.t - n1.lastMasterRx >= 11.0) {
-      n1.node3Online = n1.node2Online = n1.node4Online = false;
-      n1.remoteKitchenAlarm = n1.remoteDoorAlert = false;
-      n1.prevKitchenAlarm = n1.prevDoorOpen = n1.prevDoorAlert = false;
-      n1.homeState = EMPTY_HOME_STATE();
+    // Timeout checks for slaves if Master M1 offline
+    if (n3.masterOnline && sim.t - n3.lastMasterRx >= 11.0) {
+      n3.masterOnline = n3.n1Online = n3.n2Online = n3.n4Online = false;
+      n3.peerN1 = n3.peerN2 = n3.peerN4 = null;
+      n3.lastHomeState = EMPTY_HOME_STATE();
     }
     if (n2.masterOnline && sim.t - n2.lastMasterRx >= 11.0) {
-      n2.masterOnline = n2.node1Online = n2.node4Online = false;
+      n2.masterOnline = n2.node1Online = n2.node3Online = n2.node4Online = false;
       n2.remoteAlertMask = 0; n2.remoteMuted = false;
       n2.homeState = EMPTY_HOME_STATE();
     }
     if (n4.masterOnline && sim.t - n4.lastMasterRx >= 11.0) {
-      n4.masterOnline = n4.node1Online = n4.node2Online = false;
+      n4.masterOnline = n4.node1Online = n4.node2Online = n4.node3Online = false;
       n4.homeState = EMPTY_HOME_STATE();
     }
 
     // Node 4 Emergency Escape Interlock
-    const kDanger = n4.masterOnline && (n4.homeState.n3GasAlarm !== 0 || n4.homeState.n3TempAlarm !== 0);
+    const kDanger = n4.masterOnline && n4.node3Online && (n4.homeState.n3GasAlarm !== 0 || n4.homeState.n3TempAlarm !== 0);
     if (kDanger && !n4.emergencyActive) {
       n4.emergencyActive = true;
       n4.emergencyMuted = false;
@@ -1000,11 +1027,11 @@
     ctx.fillStyle = '#0B1523'; ctx.fillRect(0, 0, 320, 240);
     if (!sim.link.n3) {
       ctx.fillStyle = '#F43F5E'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-      ctx.fillText('KITCHEN MASTER OFFLINE', 160, 120); return;
+      ctx.fillText('KITCHEN SLAVE OFFLINE', 160, 120); return;
     }
     ctx.fillStyle = '#132336'; ctx.fillRect(0, 0, 320, 40);
     ctx.fillStyle = '#5BDFBE'; ctx.fillRect(0, 0, 320, 3);
-    ctx.textAlign = 'left'; ctx.font = 'bold 10px monospace'; ctx.fillText('BEP IOT [MASTER]', 12, 14);
+    ctx.textAlign = 'left'; ctx.font = 'bold 10px monospace'; ctx.fillText('BEP IOT [SLAVE N3]', 12, 14);
     ctx.fillStyle = '#F1F8FF'; ctx.font = 'bold 16px monospace';
     ctx.fillText(['Overview', 'System', 'Slave Rooms'][n3.page], 12, 34);
     ctx.fillStyle = '#20374C'; ctx.fillRect(210, 9, 100, 22);
@@ -1050,7 +1077,7 @@
     } else {
       const hs = n3.lastHomeState;
       const rooms = [
-        ['NODE 1 - LIVING ROOM', n3.n1Online, '#76BDFF', hs.n1AirBad || hs.n1VibAlarm,
+        ['MASTER M1 - LIVING ROOM', n3.masterOnline, '#76BDFF', hs.n1AirBad || hs.n1VibAlarm,
           `Air:${hs.n1AirPct}% (Lv${hs.n1AirLevel}) | Light:${hs.n1LightPct}%`, `Vib:${['QUIET','LIGHT','STRONG!'][hs.n1VibLevel]}`],
         ['NODE 2 - BEDROOM', n3.n2Online, '#C1AAFF', hs.n2EnvAlert || hs.n2AlarmRing,
           `T:${isNum(hs.n2Temp)?hs.n2Temp.toFixed(1):'--'}C | H:${isNum(hs.n2Hum)?hs.n2Hum:'--'}% | ${hs.n2Dark?'DARK':'BRIGHT'}`, `Status:${BED_ALERTS[hs.n2EnvAlert]} | Alarm:${hs.n2AlarmRing?'ON':'OFF'}`],
@@ -1076,7 +1103,7 @@
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 320, 240);
     if (!sim.link.n1) {
       ctx.fillStyle = '#F43F5E'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-      ctx.fillText('LIVING ROOM SLAVE OFFLINE', 160, 120); return;
+      ctx.fillText('LIVING MASTER OFFLINE', 160, 120); return;
     }
     if (n1.tvMode) {
       ctx.strokeStyle = '#528A8A'; ctx.strokeRect(2, 2, 316, 236);
@@ -1107,14 +1134,14 @@
       }
       ctx.fillStyle = '#001040'; ctx.fillRect(8, 194, 304, 22);
       ctx.fillStyle = '#fff'; ctx.font = '10px monospace'; ctx.textAlign = 'left';
-      ctx.fillText(`L:${n1.lightPct}% A:${n1.airPct}% | M3:${n1.node3Online?'ON':'OFF'} N2:${n1.node2Online?'ON':'OFF'} N4:${n1.node4Online?'ON':'OFF'}`, 14, 209);
+      ctx.fillText(`L:${n1.lightPct}% A:${n1.airPct}% | N3:${n1.node3Online?'ON':'OFF'} N2:${n1.node2Online?'ON':'OFF'} N4:${n1.node4Online?'ON':'OFF'}`, 14, 209);
       ctx.fillStyle = '#94A3B8'; ctx.font = '9.5px monospace'; ctx.textAlign = 'center';
       ctx.fillText('< / > Channel (12 CH)   |   [OK] Exit Smart TV', 160, 232);
       return;
     }
 
     ctx.fillStyle = '#012D5E'; ctx.fillRect(0, 0, 320, 32);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'left'; ctx.fillText('LIVING ROOM v9.2', 10, 21);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'left'; ctx.fillText('LIVING M1 v9.3', 10, 21);
     ctx.fillStyle = n1.sirenActive ? '#EF4444' : '#34D399'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
     ctx.fillText(n1.sirenActive ? 'ALARM!' : n1.autoMode ? 'AUTO' : 'MANUAL', 310, 21); ctx.textAlign = 'left';
 
@@ -1160,10 +1187,10 @@
       ctx.fillStyle = '#94A3B8'; ctx.font = '10px monospace'; ctx.fillText(`Lit: ${n1.ledCountOut}/10 · Bright: ${n1.ledOutBright}/255`, 14, 198);
     } else if (n1.page === 3) {
       ctx.fillStyle = '#102030'; ctx.fillRect(10, 42, 300, 168);
-      ctx.fillStyle = '#FB923C'; ctx.font = 'bold 12px monospace'; ctx.fillText('KITCHEN (NODE 3 - MASTER)', 18, 64);
+      ctx.fillStyle = '#FB923C'; ctx.font = 'bold 12px monospace'; ctx.fillText('KITCHEN (NODE 3 - SLAVE)', 18, 64);
       ctx.fillStyle = '#fff'; ctx.font = '12px monospace';
       ctx.fillText(n1.node3Online ? `Temp: ${hs.n3Temp}C | Hum: ${hs.n3Hum}%` : 'OFFLINE', 18, 96);
-      ctx.fillText(n1.node3Online ? `Gas: ${hs.n3Gas} (${hs.n3GasAlarm ? 'ALARM!' : 'SAFE'})` : 'Waiting M3...', 18, 124);
+      ctx.fillText(n1.node3Online ? `Gas: ${hs.n3Gas} (${hs.n3GasAlarm ? 'ALARM!' : 'SAFE'})` : 'Waiting N3...', 18, 124);
       ctx.fillText(n1.node3Online ? `Fan: ${hs.n3FanOn ? 'ON' : 'OFF'} | Light: ${hs.n3LightOn ? 'ON' : 'OFF'}` : '', 18, 152);
     } else {
       ctx.fillStyle = '#102030'; ctx.fillRect(10, 42, 300, 80);
@@ -1204,8 +1231,8 @@
       ctx.fillStyle = '#012D5E'; ctx.fillRect(0, 0, 320, 28);
       ctx.fillStyle = '#fff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left'; ctx.fillText('OTHER ROOMS (ESP-NOW) 2/2', 10, 19);
       const r = [
-        ['KITCHEN (M3)', n2.masterOnline, '#FB923C', `T:${hs.n3Temp}C Gas:${hs.n3Gas} ${hs.n3GasAlarm?'GAS!':'OK'}`],
-        ['LIVING (N1)', n2.node1Online, '#22D3EE', `Air:${hs.n1AirPct}% Light:${hs.n1LightPct}% Vib:${hs.n1VibLevel}`],
+        ['LIVING (M1)', n2.masterOnline, '#22D3EE', `Air:${hs.n1AirPct}% Light:${hs.n1LightPct}% Vib:${hs.n1VibLevel}`],
+        ['KITCHEN (N3)', n2.node3Online, '#FB923C', `T:${hs.n3Temp}C Gas:${hs.n3Gas} ${hs.n3GasAlarm?'GAS!':'OK'}`],
         ['DOOR (N4)', n2.node4Online, '#E879F9', `${hs.n4AccessAlert?'ALERT!':hs.n4DoorOpen?'OPEN':'LOCKED'} Fails:${hs.n4FailCount}`]
       ];
       r.forEach(([nm, on, col, txt], i) => {
@@ -1214,14 +1241,14 @@
         ctx.strokeStyle = col; ctx.strokeRect(10, y, 300, 52);
         ctx.fillStyle = col; ctx.font = 'bold 10.5px monospace'; ctx.fillText(nm, 18, y + 18);
         ctx.fillStyle = on ? '#4ADE80' : '#F87171'; ctx.textAlign = 'right'; ctx.fillText(on ? '[ONLINE]' : '[OFFLINE]', 302, y + 18); ctx.textAlign = 'left';
-        ctx.fillStyle = '#fff'; ctx.font = '10.5px monospace'; ctx.fillText(on ? txt : 'Waiting Master M3...', 18, y + 38);
+        ctx.fillStyle = '#fff'; ctx.font = '10.5px monospace'; ctx.fillText(on ? txt : 'Waiting Master M1...', 18, y + 38);
       });
       return;
     }
     ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = 'bold 28px monospace';
     ctx.fillText(`${String(n2.hour).padStart(2,'0')}:00:00`, 12, 34);
     ctx.fillStyle = n2.masterOnline ? '#4ADE80' : '#F87171'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
-    ctx.fillText(n2.masterOnline ? 'M3:ONLINE' : 'M3:OFFLINE', 310, 22); ctx.textAlign = 'left';
+    ctx.fillText(n2.masterOnline ? 'M1:ONLINE' : 'M1:OFFLINE', 310, 22); ctx.textAlign = 'left';
     ctx.fillStyle = '#fff'; ctx.font = '13px monospace';
     ctx.fillText(`Pot: ${n2.potVol ? 'VOLUME ' + Math.round(n2.gain*100)+'%' : 'LED1 ' + Math.round(n2.br1*100/255)+'%'}`, 12, 66);
     ctx.fillText(`Temp: ${n2.temp.toFixed(1)} C   Hum: ${Math.round(n2.hum)} %`, 12, 92);
@@ -1230,7 +1257,7 @@
     ctx.fillStyle = n2.alarmRing ? '#FDE047' : '#38BDF8';
     ctx.fillText(n2.alarmRing ? '!!! ALARM CLOCK RINGING !!!' : `Night Window: ${n2.nF}:00 - ${n2.nT}:00`, 12, 174);
     ctx.fillStyle = '#94A3B8'; ctx.font = '10px monospace';
-    ctx.fillText(`NODES: M3:${n2.masterOnline?'ON':'OFF'} N1:${n2.node1Online?'ON':'OFF'} N4:${n2.node4Online?'ON':'OFF'}`, 12, 224);
+    ctx.fillText(`NODES: M1:${n2.masterOnline?'ON':'OFF'} N3:${n2.node3Online?'ON':'OFF'} N4:${n2.node4Online?'ON':'OFF'}`, 12, 224);
   }
 
   function drawTftN4() {
@@ -1275,7 +1302,7 @@
 
     if (n4.mode === 'HOME') {
       ctx.font = '10px monospace';
-      ctx.fillStyle = n4.masterOnline ? '#4ADE80' : '#F87171'; ctx.fillText(`M3:${n4.masterOnline?'ON':'OFF'}  N1:${n4.node1Online?'ON':'OFF'}  N2:${n4.node2Online?'ON':'OFF'}`, 120, 56);
+      ctx.fillStyle = n4.masterOnline ? '#4ADE80' : '#F87171'; ctx.fillText(`M1:${n4.masterOnline?'ON':'OFF'}  N3:${n4.node3Online?'ON':'OFF'}  N2:${n4.node2Online?'ON':'OFF'}`, 120, 56);
       HOME_MENU.forEach((lbl, i) => {
         const y = 76 + i * 48, sel = i === n4.homeIdx;
         ctx.fillStyle = sel ? '#0369A1' : '#0F172A'; ctx.fillRect(14, y, 212, 39);
@@ -1287,8 +1314,8 @@
     } else if (n4.mode === 'ROOMS') {
       const hs = n4.homeState;
       const cards = [
-        ['KITCHEN (M3)', n4.masterOnline, '#FB923C', `T:${hs.n3Temp}C G:${hs.n3Gas}`],
-        ['LIVING (N1)', n4.node1Online, '#22D3EE', `Air:${hs.n1AirPct}% Vib:${hs.n1VibLevel}`],
+        ['LIVING (M1)', n4.masterOnline, '#22D3EE', `Air:${hs.n1AirPct}% Vib:${hs.n1VibLevel}`],
+        ['KITCHEN (N3)', n4.node3Online, '#FB923C', `T:${hs.n3Temp}C G:${hs.n3Gas}`],
         ['BEDROOM (N2)', n4.node2Online, '#C084FC', `T:${hs.n2Temp}C ${BED_ALERTS[hs.n2EnvAlert]}`]
       ];
       cards.forEach(([nm, on, col, val], i) => {
@@ -1343,31 +1370,31 @@
 
   function renderTopologyAndPackets() {
     const { n1, n2, n3, n4, link } = sim;
-    const cnt = (n3.n1Online?1:0) + (n3.n2Online?1:0) + (n3.n4Online?1:0);
-    $('#global-link-pill').textContent = link.n3 ? `${cnt}/3 Slaves Linked` : 'Master Offline';
-    $('#global-link-pill').className = 'pill ' + (link.n3 && cnt === 3 ? 'ok' : link.n3 ? 'warn' : 'danger');
+    const cnt = (n1.node3Online?1:0) + (n1.node2Online?1:0) + (n1.node4Online?1:0);
+    $('#global-link-pill').textContent = link.n1 ? `${cnt}/3 Slaves Linked` : 'Master Offline';
+    $('#global-link-pill').className = 'pill ' + (link.n1 && cnt === 3 ? 'ok' : link.n1 ? 'warn' : 'danger');
     $('#pkt-counter-pill').textContent = `${sim.broadcasts} broadcasts`;
     $('#sim-clock').textContent = `t = ${sim.t.toFixed(1)}s`;
 
-    ['n1','n2','n4'].forEach((k) => {
+    ['n3','n2','n4'].forEach((k) => {
       const l = $('#link-' + k);
-      const up = link.n3 && link[k];
+      const up = link.n1 && link[k];
       l.setAttribute('class', up ? 'link-active' : 'link-off');
-      l.setAttribute('stroke', up ? (k==='n1'?'#2563EB':k==='n2'?'#7C3AED':'#0891B2') : '#CBD5E1');
+      l.setAttribute('stroke', up ? (k==='n3'?'#EA580C':k==='n2'?'#7C3AED':'#0891B2') : '#CBD5E1');
     });
     $('#svg-n1-sub').textContent = link.n1 ? `Light ${n1.lightPct}% · Air ${n1.airPct}%` : 'OFFLINE';
     $('#svg-n2-sub').textContent = link.n2 ? `${n2.temp.toFixed(1)}°C · ${Math.round(n2.hum)}%` : 'OFFLINE';
     $('#svg-n3-sub').textContent = link.n3 ? `Gas ${Math.round(n3.gasRaw)} · ${n3.temp.toFixed(1)}°C · Fan ${n3.fanOn?'ON':'OFF'}` : 'OFFLINE';
     $('#svg-n4-sub').textContent = link.n4 ? `${n4.doorOpen?'OPEN':'LOCKED'} (${n4.servoAngle}°) · Fails ${n4.failCount}` : 'OFFLINE';
 
-    const map = { n3: 'Kitchen Master (N3)', n1: 'Living Room (N1)', n2: 'Bedroom (N2)', n4: 'Front Door (N4)' };
-    ['n3','n1','n2','n4'].forEach((k) => {
+    const map = { n1: 'Living Master (M1)', n3: 'Kitchen (N3)', n2: 'Bedroom (N2)', n4: 'Front Door (N4)' };
+    ['n1','n3','n2','n4'].forEach((k) => {
       const b = $('#tog-' + k);
       b.classList.toggle('offline', !link[k]);
       b.innerHTML = `<i class="dot"></i>${map[k]}: ${link[k] ? 'ON' : 'OFF'}`;
     });
 
-    const src = activePktTab === 'home' ? n3.lastHomeState : activePktTab === 'n1' ? n1.lastTxPkt : activePktTab === 'n2' ? n2.lastTxPkt : n4.lastTxPkt;
+    const src = activePktTab === 'home' ? n1.homeState : activePktTab === 'n3' ? n3.lastTxPkt : activePktTab === 'n2' ? n2.lastTxPkt : n4.lastTxPkt;
     $('#pkt-json').textContent = JSON.stringify(src, (k, v) => Number.isNaN(v) ? 'NaN' : v, 2);
   }
 
@@ -1432,27 +1459,27 @@
 
   const TESTS = [
     {
-      id: 'T01', name: 'ESP-NOW Star Sync (3 Slaves -> Master -> 58B Broadcast)',
-      desc: 'Verifies Master receives N1(16B)/N2(16B)/N4(5B) and broadcasts HomeStatePacket so every slave sees the 3 rooms it lacks.',
+      id: 'T01', name: 'ESP-NOW v9.3 Star Sync (3 Slaves -> M1 Master -> 59B Broadcast)',
+      desc: 'Verifies Master M1 receives N3(22B)/N2(16B)/N4(5B) and broadcasts 59B HomeStatePacket so every slave sees the 3 rooms it lacks.',
       run(tr) {
         stepSim(0.5);
-        assert(sim.n3.n1Online && sim.n3.n2Online && sim.n3.n4Online, 'Master sees all 3 slaves ONLINE', tr);
-        assert(sim.n1.node3Online && sim.n1.node2Online && sim.n1.node4Online, 'N1 sees N3, N2, N4 via Master', tr);
-        assert(sim.n2.masterOnline && sim.n2.node1Online && sim.n2.node4Online, 'N2 sees N3, N1, N4 via Master', tr);
-        assert(sim.n4.masterOnline && sim.n4.node1Online && sim.n4.node2Online, 'N4 sees N3, N1, N2 via Master', tr);
+        assert(sim.n1.node3Online && sim.n1.node2Online && sim.n1.node4Online, 'Master M1 sees all 3 slaves ONLINE', tr);
+        assert(sim.n3.masterOnline && sim.n3.n2Online && sim.n3.n4Online, 'N3 sees M1, N2, N4 via Master M1', tr);
+        assert(sim.n2.masterOnline && sim.n2.node3Online && sim.n2.node4Online, 'N2 sees M1, N3, N4 via Master M1', tr);
+        assert(sim.n4.masterOnline && sim.n4.node3Online && sim.n4.node2Online, 'N4 sees M1, N3, N2 via Master M1', tr);
       }
     },
     {
       id: 'T02', name: 'Node Offline Timeout (11s) & Reconnect Recovery',
-      desc: 'Disconnecting N2 marks it offline after 11s across Master & peer slaves; reconnecting restores it immediately.',
+      desc: 'Disconnecting N2 marks it offline after 11s across Master M1 & peer slaves; reconnecting restores it immediately.',
       run(tr) {
         sim.link.n2 = false;
         stepSim(11.5);
-        assert(!sim.n3.n2Online, 'Master marked N2 offline after 11s', tr);
-        assert(!sim.n1.node2Online && !sim.n4.node2Online, 'N1 and N4 updated N2=OFFLINE', tr);
+        assert(!sim.n1.node2Online, 'Master M1 marked N2 offline after 11s', tr);
+        assert(!sim.n3.n2Online && !sim.n4.node2Online, 'N3 and N4 updated N2=OFFLINE', tr);
         sim.link.n2 = true;
         stepSim(0.5);
-        assert(sim.n3.n2Online && sim.n1.node2Online && sim.n4.node2Online, 'All nodes recovered N2=ONLINE', tr);
+        assert(sim.n1.node2Online && sim.n3.n2Online && sim.n4.node2Online, 'All nodes recovered N2=ONLINE', tr);
       }
     },
     {
@@ -1505,7 +1532,7 @@
     },
     {
       id: 'T07', name: 'Living Room MQ-135 Air Danger (>65% 3s) -> Kitchen Fan ON',
-      desc: 'Air >65% latches after 3s on N1, relays via Master M3 to turn ON Kitchen Exhaust Fan & alert N2.',
+      desc: 'Air >65% latches after 3s on Master M1, broadcasts via 59B HomeStatePacket to turn ON Kitchen Exhaust Fan & alert N2.',
       run(tr) {
         sim.n1.airPct = 74;
         for (let i = 0; i < 8; i++) stepSim(0.5);
@@ -1560,7 +1587,7 @@
       run(tr) {
         n4Deny(2, 'Unregistered RFID');
         assert(sim.n4.accessAlert === 1 && sim.n4.failCount >= 1, 'N4 raised accessAlert & incremented failCount', tr);
-        assert((sim.n3.realAlerts & 4) !== 0 && sim.n1.remoteDoorAlert && (sim.n2.remoteAlertMask & 16) !== 0, 'Access alert reached M3, N1, and N2', tr);
+        assert((sim.n3.realAlerts & 4) !== 0 && sim.n1.remoteDoorAlert && (sim.n2.remoteAlertMask & 16) !== 0, 'Access alert reached M1, N3, and N2', tr);
         stepSim(5.5);
         assert(sim.n4.accessAlert === 0 && !sim.n1.remoteDoorAlert, 'Access alert cleared after 5s', tr);
       }

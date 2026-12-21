@@ -225,6 +225,7 @@ class Database:
                     not cur_widgets
                     or "espnow-peers" not in cur_types
                     or "bedroom-door" in cur_types
+                    or "v9.2" in str(existing_home.get("location") or "")
                 )
                 self.execute(
                     "UPDATE homes SET name = ?, location = ?, broker_host = ?, broker_port = ?, widgets_json = ? WHERE id = ?",

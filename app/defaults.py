@@ -1,13 +1,34 @@
-"""Default hardware MAC definitions, 5 pre-seeded accounts, and widget presets matching v9.2 ESP-NOW firmwares."""
+"""Default hardware MAC definitions, 5 pre-seeded accounts, and widget presets matching v9.3 ESP-NOW firmwares (Living Room Master M1)."""
 
-DEMO_FIRMWARE_VERSION = "v9.2"
+DEMO_FIRMWARE_VERSION = "v9.3"
 DEMO_PRIMARY_MAC = "02:01:02:03:04:FF"
-DEMO_HOME_LOCATION = "Kitchen Master (N3) · 4 ESP-NOW Nodes · v9.2"
+DEMO_HOME_LOCATION = "Living Room Master (M1) · 4 ESP-NOW Nodes · v9.3"
 
 DEFAULT_MACS = [
     {
+        "id": "mac_living",
+        "name": "Living Room Master (Node 1 · LDR + MQ-135 + SW-420 + 3.2\" TFT)",
+        "mac": "28:84:85:50:B3:48",
+        "stateTopic": "nhom01/smarthome/phongkhach/state",
+        "onlineTopic": "nhom01/smarthome/phongkhach/online",
+        "cmdTopic": "nhom01/smarthome/phongkhach/cmd",
+        "fields": [
+            {"key": "light", "label": "Living Room Light", "unit": "%", "type": "number", "warn": None, "danger": None},
+            {"key": "air", "label": "MQ-135 Air Quality", "unit": "%", "type": "number", "warn": 40, "danger": 65},
+            {"key": "airLevel", "label": "Air Alert Level", "unit": "lv", "type": "number", "warn": 1, "danger": 2},
+            {"key": "vibLevel", "label": "SW-420 Vibration", "unit": "lv", "type": "number", "warn": 1, "danger": 2},
+            {"key": "vibAlarm", "label": "Vibration Alarm", "unit": "", "type": "boolean", "warn": 1, "danger": 1},
+            {"key": "ledCount", "label": "Active LEDs", "unit": "px", "type": "number", "warn": None, "danger": None},
+            {"key": "bright", "label": "LED Brightness", "unit": "", "type": "number", "warn": None, "danger": None},
+            {"key": "page", "label": "TFT Page (0-4)", "unit": "", "type": "number", "warn": None, "danger": None},
+            {"key": "tv", "label": "Smart TV Mode", "unit": "", "type": "boolean", "warn": None, "danger": None},
+            {"key": "tvCh", "label": "Smart TV Channel", "unit": "", "type": "number", "warn": None, "danger": None},
+            {"key": "alarm", "label": "System Alarm", "unit": "", "type": "boolean", "warn": 1, "danger": 1},
+        ],
+    },
+    {
         "id": "mac_kitchen",
-        "name": "Kitchen Master (Node 3 · MQ-2 + DHT20 + BH1750 + PIR)",
+        "name": "Kitchen Slave (Node 3 · MQ-2 + DHT20 + BH1750 + PIR)",
         "mac": "28:84:85:B5:F7:CC",
         "stateTopic": "nhom01/smarthome/phongkhach/state",
         "onlineTopic": "",
@@ -22,24 +43,6 @@ DEFAULT_MACS = [
             {"key": "n3_tempAlarm", "label": "Kitchen Temp Alarm", "unit": "", "type": "boolean", "warn": 1, "danger": 1},
             {"key": "n3_fan", "label": "Exhaust Fan", "unit": "", "type": "boolean", "warn": None, "danger": None},
             {"key": "n3_light", "label": "Kitchen White LED", "unit": "", "type": "boolean", "warn": None, "danger": None},
-        ],
-    },
-    {
-        "id": "mac_living",
-        "name": "Living Room Slave (Node 1 · LDR + MQ-135 + SW-420 + 10-LED)",
-        "mac": "28:84:85:50:B3:48",
-        "stateTopic": "nhom01/smarthome/phongkhach/state",
-        "onlineTopic": "nhom01/smarthome/phongkhach/online",
-        "cmdTopic": "nhom01/smarthome/phongkhach/cmd",
-        "fields": [
-            {"key": "light", "label": "Living Room Light", "unit": "%", "type": "number", "warn": None, "danger": None},
-            {"key": "air", "label": "MQ-135 Air Quality", "unit": "%", "type": "number", "warn": 40, "danger": 65},
-            {"key": "airLevel", "label": "Air Alert Level", "unit": "lv", "type": "number", "warn": 1, "danger": 2},
-            {"key": "vibLevel", "label": "SW-420 Vibration", "unit": "lv", "type": "number", "warn": 1, "danger": 2},
-            {"key": "vibAlarm", "label": "Vibration Alarm", "unit": "", "type": "boolean", "warn": 1, "danger": 1},
-            {"key": "ledCount", "label": "Active LEDs", "unit": "px", "type": "number", "warn": None, "danger": None},
-            {"key": "bright", "label": "LED Brightness", "unit": "", "type": "number", "warn": None, "danger": None},
-            {"key": "alarm", "label": "System Alarm", "unit": "", "type": "boolean", "warn": 1, "danger": 1},
         ],
     },
     {
@@ -74,10 +77,11 @@ DEFAULT_MACS = [
 ]
 
 WHOLE_HOME_WIDGETS = [
-    {"uid": "w_relay", "type": "espnow-peers", "title": "ESP-NOW Master-Slave Relay (All 4 Rooms)", "span": 3, "config": {"selfRoom": "all"}},
-    {"uid": "w_k", "type": "kitchen-node", "title": "Kitchen Master Controls (Node 3)", "span": 1, "config": {}},
-    {"uid": "w_led", "type": "led-studio", "title": "10-LED RGB Strip Studio (Node 1)", "span": 2, "config": {}},
-    {"uid": "w_kp", "type": "living-keypad", "title": "Living Room Keypad & Mode", "span": 1, "config": {}},
+    {"uid": "w_relay", "type": "espnow-peers", "title": "ESP-NOW v9.3 Master-Slave Relay (M1 Hub)", "span": 3, "config": {"selfRoom": "all"}},
+    {"uid": "w_tv", "type": "tft-log", "title": '3.2" ILI9341 TFT & 12-CH Smart TV Remote', "span": 2, "config": {}},
+    {"uid": "w_kp", "type": "living-keypad", "title": "Living Room Master Keypad & Mode", "span": 1, "config": {}},
+    {"uid": "w_led", "type": "led-studio", "title": "10-LED RGB Strip Studio (Master N1)", "span": 2, "config": {}},
+    {"uid": "w_k", "type": "kitchen-node", "title": "Kitchen Slave Controls (Node 3)", "span": 1, "config": {}},
     {"uid": "w_bed", "type": "bedroom-control", "title": "Bedroom Comfort & Lights (Node 2)", "span": 1, "config": {}},
     {"uid": "w_door", "type": "door-lock", "title": "Front Door Smart Lock (Node 4)", "span": 1, "config": {}},
     {"uid": "w_lg", "type": "living-gauges", "title": "Living Room Sensors", "span": 1, "config": {}},
@@ -88,31 +92,30 @@ WHOLE_HOME_WIDGETS = [
     {"uid": "w_cc", "type": "climate-chart", "title": "Multi-Room Climate Chart", "span": 1, "config": {}},
     {"uid": "w_sc", "type": "scenes-security", "title": "Scenes & Security Shield", "span": 1, "config": {}},
     {"uid": "w_rj", "type": "raw-json", "title": "Live Raw JSON Stream Monitor", "span": 1, "config": {"macId": "all"}},
-    {"uid": "w_tv", "type": "tft-log", "title": '3.2" TFT / 12-CH Smart TV & Log', "span": 2, "config": {}},
-]
-
-KITCHEN_WIDGETS = [
-    {"uid": "wk_main", "type": "kitchen-node", "title": "Kitchen Master Controls (Node 3)", "span": 2, "config": {}},
-    {"uid": "wk_peers", "type": "espnow-peers", "title": "Other 3 Rooms (Live via Master N3)", "span": 1, "config": {"selfRoom": "kitchen"}},
-    {"uid": "wk_clim", "type": "climate-chart", "title": "Kitchen & Bedroom Climate Trend", "span": 1, "config": {}},
-    {"uid": "wk_bar", "type": "bar-chart", "title": "Multi-Room Metric Bar Chart", "span": 2, "config": {}},
-    {"uid": "wk_dn", "type": "donut-chart", "title": "Home Health Donut", "span": 1, "config": {}},
-    {"uid": "wk_raw", "type": "raw-json", "title": "Kitchen Master JSON Stream", "span": 2, "config": {"macId": "mac_kitchen"}},
 ]
 
 LIVING_WIDGETS = [
-    {"uid": "wl_kp", "type": "living-keypad", "title": "Living Room Keypad & Mode", "span": 1, "config": {}},
-    {"uid": "wl_led", "type": "led-studio", "title": "10-LED RGB Strip Studio (Node 1)", "span": 2, "config": {}},
+    {"uid": "wl_tv", "type": "tft-log", "title": '3.2" ILI9341 TFT & 12-CH Smart TV Remote', "span": 2, "config": {}},
+    {"uid": "wl_kp", "type": "living-keypad", "title": "Living Room Master Keypad & Mode", "span": 1, "config": {}},
+    {"uid": "wl_led", "type": "led-studio", "title": "10-LED RGB Strip Studio (Master N1)", "span": 2, "config": {}},
     {"uid": "wl_g", "type": "living-gauges", "title": "Living Room Sensors (LDR / MQ-135 / SW-420)", "span": 1, "config": {}},
-    {"uid": "wl_peers", "type": "espnow-peers", "title": "Other 3 Rooms (via Kitchen Master M3)", "span": 2, "config": {"selfRoom": "livingroom"}},
+    {"uid": "wl_peers", "type": "espnow-peers", "title": "3 Slave Rooms Linked to Master M1", "span": 2, "config": {"selfRoom": "livingroom"}},
+    {"uid": "wl_raw", "type": "raw-json", "title": "Living Room Master JSON Stream", "span": 1, "config": {"macId": "mac_living"}},
     {"uid": "wl_lc", "type": "living-chart", "title": "Light & Air Quality Trend", "span": 2, "config": {}},
-    {"uid": "wl_raw", "type": "raw-json", "title": "Living Room JSON Stream", "span": 1, "config": {"macId": "mac_living"}},
-    {"uid": "wl_tv", "type": "tft-log", "title": '3.2" TFT / 12-CH Smart TV & Log', "span": 2, "config": {}},
+]
+
+KITCHEN_WIDGETS = [
+    {"uid": "wk_main", "type": "kitchen-node", "title": "Kitchen Slave Controls (Node 3)", "span": 2, "config": {}},
+    {"uid": "wk_peers", "type": "espnow-peers", "title": "Other 3 Rooms (Live via Master M1)", "span": 1, "config": {"selfRoom": "kitchen"}},
+    {"uid": "wk_clim", "type": "climate-chart", "title": "Kitchen & Bedroom Climate Trend", "span": 1, "config": {}},
+    {"uid": "wk_bar", "type": "bar-chart", "title": "Multi-Room Metric Bar Chart", "span": 2, "config": {}},
+    {"uid": "wk_dn", "type": "donut-chart", "title": "Home Health Donut", "span": 1, "config": {}},
+    {"uid": "wk_raw", "type": "raw-json", "title": "Kitchen Slave JSON Stream", "span": 2, "config": {"macId": "mac_kitchen"}},
 ]
 
 BEDROOM_WIDGETS = [
     {"uid": "wb_main", "type": "bedroom-control", "title": "Bedroom Comfort, Lights & Alarm (Node 2)", "span": 2, "config": {}},
-    {"uid": "wb_peers", "type": "espnow-peers", "title": "Other 3 Rooms (via Kitchen Master M3)", "span": 1, "config": {"selfRoom": "bedroom"}},
+    {"uid": "wb_peers", "type": "espnow-peers", "title": "Other 3 Rooms (via Master M1)", "span": 1, "config": {"selfRoom": "bedroom"}},
     {"uid": "wb_clim", "type": "climate-chart", "title": "Bedroom & Kitchen Climate Chart", "span": 2, "config": {}},
     {"uid": "wb_dn", "type": "donut-chart", "title": "Home Health Donut", "span": 1, "config": {}},
     {"uid": "wb_raw", "type": "raw-json", "title": "Bedroom JSON Stream", "span": 2, "config": {"macId": "mac_bedroom"}},
@@ -120,7 +123,7 @@ BEDROOM_WIDGETS = [
 
 DOOR_WIDGETS = [
     {"uid": "wd_main", "type": "door-lock", "title": "Front Door Smart Lock (Node 4)", "span": 2, "config": {}},
-    {"uid": "wd_peers", "type": "espnow-peers", "title": "Other 3 Rooms (via Kitchen Master M3)", "span": 1, "config": {"selfRoom": "frontdoor"}},
+    {"uid": "wd_peers", "type": "espnow-peers", "title": "Other 3 Rooms (via Master M1)", "span": 1, "config": {"selfRoom": "frontdoor"}},
     {"uid": "wd_sec", "type": "scenes-security", "title": "Security Shield & Quick Scenes", "span": 1, "config": {}},
     {"uid": "wd_bar", "type": "bar-chart", "title": "Multi-Room Metric Bar Chart", "span": 2, "config": {}},
     {"uid": "wd_raw", "type": "raw-json", "title": "Front Door JSON Stream", "span": 2, "config": {"macId": "mac_door"}},
@@ -137,28 +140,28 @@ SEED_ACCOUNTS = [
         "primary_mac": "02:01:02:03:04:FF",
         "home_id": "home_owner_main",
         "home_name": "Whole Home Dashboard (All 4 Rooms)",
-        "home_location": "Kitchen Master (N3) · All 4 ESP-NOW Nodes · v9.2",
+        "home_location": "Living Room Master (M1) · All 4 ESP-NOW Nodes · v9.3",
         "widgets": WHOLE_HOME_WIDGETS,
-    },
-    {
-        "id": "acc_kitchen",
-        "username": "kitchen",
-        "display_name": "Kitchen (Master N3)",
-        "primary_mac": "28:84:85:B5:F7:CC",
-        "home_id": "home_kitchen_main",
-        "home_name": "Kitchen · Master Hub (Node 3)",
-        "home_location": "Master ESP-NOW Hub · Relays N1, N2 & N4 · v9.2",
-        "widgets": KITCHEN_WIDGETS,
     },
     {
         "id": "acc_livingroom",
         "username": "livingroom",
-        "display_name": "Living Room (Node 1)",
+        "display_name": "Living Room (Master M1)",
         "primary_mac": "28:84:85:50:B3:48",
         "home_id": "home_living_main",
-        "home_name": "Living Room · Slave (Node 1)",
-        "home_location": "Controls N1 · Views N3, N2 & N4 via Master · v9.2",
+        "home_name": "Living Room · Master Hub (Node 1)",
+        "home_location": "Master ESP-NOW Hub · Controls 3.2\" TFT & Relays N2/N3/N4 · v9.3",
         "widgets": LIVING_WIDGETS,
+    },
+    {
+        "id": "acc_kitchen",
+        "username": "kitchen",
+        "display_name": "Kitchen (Node 3)",
+        "primary_mac": "28:84:85:B5:F7:CC",
+        "home_id": "home_kitchen_main",
+        "home_name": "Kitchen · Slave (Node 3)",
+        "home_location": "Controls N3 · Views M1, N2 & N4 via Master · v9.3",
+        "widgets": KITCHEN_WIDGETS,
     },
     {
         "id": "acc_bedroom",
@@ -167,7 +170,7 @@ SEED_ACCOUNTS = [
         "primary_mac": "68:EE:8F:4E:3D:14",
         "home_id": "home_bedroom_main",
         "home_name": "Bedroom · Slave (Node 2)",
-        "home_location": "Controls N2 · Views N3, N1 & N4 via Master · v9.2",
+        "home_location": "Controls N2 · Views M1, N3 & N4 via Master · v9.3",
         "widgets": BEDROOM_WIDGETS,
     },
     {
@@ -177,7 +180,7 @@ SEED_ACCOUNTS = [
         "primary_mac": "68:EE:8F:4F:87:50",
         "home_id": "home_door_main",
         "home_name": "Front Door Lock · Slave (Node 4)",
-        "home_location": "Controls N4 · Views N3, N1 & N2 via Master · v9.2",
+        "home_location": "Controls N4 · Views M1, N3 & N2 via Master · v9.3",
         "widgets": DOOR_WIDGETS,
     },
 ]
