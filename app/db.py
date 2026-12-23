@@ -226,6 +226,7 @@ class Database:
                     or "espnow-peers" not in cur_types
                     or "bedroom-door" in cur_types
                     or "v9.2" in str(existing_home.get("location") or "")
+                    or "Live 4-Node Mesh" not in str(existing_home.get("location") or "")
                 )
                 self.execute(
                     "UPDATE homes SET name = ?, location = ?, broker_host = ?, broker_port = ?, widgets_json = ? WHERE id = ?",
@@ -251,7 +252,7 @@ class Database:
                     self.execute(
                         """
                         UPDATE mac_devices
-                           SET name = ?, mac = ?, state_topic = ?, online_topic = ?, cmd_topic = ?, fields_json = ?
+                           SET name = ?, mac = ?, state_topic = ?, online_topic = ?, cmd_topic = ?, fields_json = ?, created_at = ?
                          WHERE id = ? AND home_id = ?
                         """,
                         (
@@ -261,6 +262,7 @@ class Database:
                             m.get("onlineTopic", ""),
                             m.get("cmdTopic", ""),
                             json.dumps(m["fields"]),
+                            now + idx,
                             existing_mac["id"],
                             home_id,
                         ),

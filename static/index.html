@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Smart Home Butler — Simple Remote Home Control</title>
   <meta name="description" content="Simple, colorful, intuitive Smart Home dashboard powered by FastAPI, WebSockets, and MQTT" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261221d" />
-  <script defer src="/static/icons.js?v=20261221d"></script>
-  <script defer src="/static/charts.js?v=20261221d"></script>
-  <script defer src="/static/app.js?v=20261221d"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=20261224a" />
+  <script defer src="/static/icons.js?v=20261224a"></script>
+  <script defer src="/static/charts.js?v=20261224a"></script>
+  <script defer src="/static/app.js?v=20261224a"></script>
 </head>
 <body class="conn-off">
 
@@ -96,14 +96,14 @@
             <div class="demo-box demo-box-multi">
               <div class="demo-head">
                 <b>5 Demo Accounts (ESP-NOW v9.3 · Pass: <code>smarthome123</code>)</b>
-                <small>Pick the whole home or any individual room (Living Room is Master hub).</small>
+                <small>All 4 rooms connected via Living Room Master M1. Pick Whole Home or any Node (1-4).</small>
               </div>
               <div class="demo-accounts-grid">
                 <button class="demo-pill dp-blue" data-demo-user="owner" type="button"><span data-ico="home"></span>Whole Home</button>
-                <button class="demo-pill dp-amber" data-demo-user="livingroom" type="button"><span data-ico="sofa"></span>Living Room (M)</button>
-                <button class="demo-pill dp-teal" data-demo-user="kitchen" type="button"><span data-ico="kitchen"></span>Kitchen</button>
-                <button class="demo-pill dp-violet" data-demo-user="bedroom" type="button"><span data-ico="bed"></span>Bedroom</button>
-                <button class="demo-pill dp-mint" data-demo-user="frontdoor" type="button"><span data-ico="door"></span>Front Door</button>
+                <button class="demo-pill dp-amber" data-demo-user="livingroom" type="button"><span data-ico="sofa"></span>Living Room (M1)</button>
+                <button class="demo-pill dp-violet" data-demo-user="bedroom" type="button"><span data-ico="bed"></span>Bedroom (N2)</button>
+                <button class="demo-pill dp-teal" data-demo-user="kitchen" type="button"><span data-ico="kitchen"></span>Kitchen (N3)</button>
+                <button class="demo-pill dp-mint" data-demo-user="frontdoor" type="button"><span data-ico="door"></span>Front Door (N4)</button>
               </div>
             </div>
             <p class="auth-footer-note">New here? <button id="go-register" class="link-btn" type="button">Create a homeowner account</button></p>

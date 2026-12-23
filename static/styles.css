@@ -857,3 +857,11 @@ input[type="range"] { flex: 1; accent-color: var(--blue); }
   background: var(--amber-bg); border: 1px solid #FCD34D; color: #92400E;
   font-size: 11px; line-height: 1.4; font-weight: 600;
 }
+body.conn-sim .live-only-ctl { display: none !important; }
+body:not(.conn-sim) .sim-only-ctl { display: none !important; }
+.room-live-pills {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; margin-bottom: 4px;
+}
+.room-live-note {
+  margin: 6px 0 0; font-size: 11px; color: var(--muted); line-height: 1.35;
+}

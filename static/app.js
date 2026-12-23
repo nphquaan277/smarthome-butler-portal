@@ -375,7 +375,7 @@
     const h = app.home;
     $('#ws-title').textContent = h.name;
     $('#ws-subtitle').textContent = `${h.location} · ${h.macs.length} Device(s)`;
-    const onlineCnt = h.macs.filter((m) => app.telemetryByMac[m.id] && app.telemetryByMac[m.id].updatedAt).length;
+    const onlineCnt = h.macs.filter((m) => app.telemetryByMac[m.id] && app.telemetryByMac[m.id].online).length;
     $('#dev-dot').className = 'dot-mini ' + (app.conn === 'off' ? 'off' : '');
     $('#dev-count-text').textContent = app.conn === 'off'
       ? `${h.macs.length} Device(s) Registered`
@@ -643,12 +643,24 @@
             <div class="stat st-mint" data-n3-pir-box><span>${iconHtml('walk', 'ico-sm')}Motion</span><b data-n3-pir>--</b></div>
             <div class="stat" data-n3-gas-box style="grid-column:span 2"><span>${iconHtml('flame', 'ico-sm')}MQ-2 Gas Sensor</span><b data-n3-gas>--</b> <em data-n3-gas-state></em></div>
           </div>
-          <div class="room-control-row">
+          <div class="room-live-pills">
+            <span class="badge badge-off" data-n3-fan-pill>Fan: --</span>
+            <span class="badge badge-off" data-n3-led-pill>White LED: --</span>
+          </div>
+          <div class="room-control-row sim-only-ctl">
             <button class="ctl btn btn-ghost btn-xs" data-cmd="kitchen_fan" data-val="1" data-n3-fan-on type="button">Fan ON</button>
             <button class="ctl btn btn-ghost btn-xs" data-cmd="kitchen_fan" data-val="0" type="button">Fan OFF</button>
             <button class="ctl btn btn-ghost btn-xs" data-cmd="kitchen_light" data-val="cycle" data-n3-light-btn type="button">Light: AUTO</button>
             <button class="ctl btn btn-ghost btn-xs" data-cmd="kitchen_gas_test" data-val="toggle" type="button">${iconHtml('siren', 'ico-sm')}Gas Test</button>
             <button class="ctl btn btn-ghost btn-xs" data-cmd="kitchen_mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute</button>
+          </div>
+          <div class="live-only-ctl">
+            <div class="room-control-row">
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="gas" data-val="1" type="button">${iconHtml('siren', 'ico-sm')}Gas Alert → M1</button>
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="gas" data-val="0" type="button">Clear Alert</button>
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute M1 Siren</button>
+            </div>
+            <p class="room-live-note">ESP-NOW Slave → Master M1 · Local fan/light RPC via ThingsBoard</p>
           </div>`;
         break;
 
@@ -661,15 +673,27 @@
             <div class="stat st-amber"><span>${iconHtml('sun', 'ico-sm')}LDR</span><b data-n2-ldr>--</b> <em data-n2-dark></em></div>
             <div class="stat st-mint" data-n2-alert-box><span>${iconHtml('shield', 'ico-sm')}Comfort</span><b data-n2-alert>--</b></div>
           </div>
-          <div class="room-control-row">
-            <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_led1" data-val="toggle" data-n2-led1-btn type="button">${iconHtml('bulb', 'ico-sm')}LED1</button>
-            <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_led2" data-val="toggle" data-n2-led2-btn type="button">${iconHtml('moon', 'ico-sm')}LED2 Night</button>
-            <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_alarm" data-val="ring" type="button">${iconHtml('bell', 'ico-sm')}Test Alarm</button>
-            <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_alarm" data-val="stop" type="button">Stop Alarm</button>
+          <div class="room-live-pills">
+            <span class="badge badge-off" data-n2-ring-pill>Alarm Clock: --</span>
+            <span class="badge badge-off" data-n2-dark-pill>Room Light: --</span>
           </div>
-          <label class="field" style="margin-top:6px"><span>LED1 Brightness</span>
-            <span class="range-row"><input type="range" data-n2-br-slider class="ctl" min="0" max="255" step="5" value="128" /><output data-n2-br-out>128</output></span>
-          </label>`;
+          <div class="sim-only-ctl">
+            <div class="room-control-row">
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_led1" data-val="toggle" data-n2-led1-btn type="button">${iconHtml('bulb', 'ico-sm')}LED1</button>
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_led2" data-val="toggle" data-n2-led2-btn type="button">${iconHtml('moon', 'ico-sm')}LED2 Night</button>
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_alarm" data-val="ring" type="button">${iconHtml('bell', 'ico-sm')}Test Alarm</button>
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_alarm" data-val="stop" type="button">Stop Alarm</button>
+            </div>
+            <label class="field" style="margin-top:6px"><span>LED1 Brightness</span>
+              <span class="range-row"><input type="range" data-n2-br-slider class="ctl" min="0" max="255" step="5" value="128" /><output data-n2-br-out>128</output></span>
+            </label>
+          </div>
+          <div class="live-only-ctl">
+            <div class="room-control-row">
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute M1 Siren</button>
+            </div>
+            <p class="room-live-note">ESP-NOW Slave → Master M1 · Audio &amp; alarm config on Node 2 Web (port 80)</p>
+          </div>`;
         break;
 
       case 'door-lock':
@@ -689,12 +713,19 @@
               <span data-n4-emerg-lbl>Normal Security</span>
             </div>
           </div>
-          <div class="room-control-row" style="margin-top:10px">
+          <div class="room-control-row sim-only-ctl" style="margin-top:10px">
             <button class="ctl btn btn-mint btn-xs" data-cmd="door_unlock" data-val="pin" type="button">${iconHtml('key', 'ico-sm')}Unlock PIN</button>
             <button class="ctl btn btn-mint btn-xs" data-cmd="door_unlock" data-val="rfid" type="button">Unlock RFID</button>
             <button class="ctl btn btn-mint btn-xs" data-cmd="door_unlock" data-val="finger" type="button">Finger #1</button>
             <button class="ctl btn btn-ghost btn-xs" data-cmd="door_deny" data-val="pin" type="button">${iconHtml('siren', 'ico-sm')}Wrong Key</button>
             <button class="ctl btn btn-ghost btn-xs" data-cmd="door_lock" data-val="1" type="button">${iconHtml('lock', 'ico-sm')}Lock</button>
+          </div>
+          <div class="live-only-ctl">
+            <div class="room-control-row" style="margin-top:10px">
+              <button class="ctl btn btn-mint btn-xs" data-cmd="door" data-val="open" type="button">${iconHtml('bell', 'ico-sm')}Welcome Chime (M1)</button>
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute M1 Siren</button>
+            </div>
+            <p class="room-live-note">ESP-NOW Slave → Master M1 · PIN/RFID/AS608 on Door Keypad · Auto 90° Escape</p>
           </div>`;
         break;
 
@@ -883,13 +914,17 @@
     $$('[data-n3-gas-state]').forEach((el) => { el.textContent = on3 ? (s.n3_gasAlarm ? '· GAS ALERT!' : `· Fan ${s.n3_fan ? 'ON' : 'OFF'}`) : ''; });
     $$('[data-n3-gas-box]').forEach((el) => el.classList.toggle('alert', on3 && !!s.n3_gasAlarm));
     $$('[data-n3-fan-on]').forEach((el) => el.classList.toggle('btn-mint', on3 && !!s.n3_fan));
-    $$('[data-n3-light-btn]').forEach((el) => { el.textContent = `Light: ${s.n3_lightMode || 'AUTO'}${s.n3_light ? ' (ON)' : ''}`; });
+    $$('[data-n3-fan-pill]').forEach((b) => setBadge(b, !on3 ? 'Fan: --' : (s.n3_fan ? 'Fan: ON' : 'Fan: OFF'), !on3 ? 'off' : (s.n3_fan ? 'ok' : 'off')));
+    $$('[data-n3-led-pill]').forEach((b) => setBadge(b, !on3 ? 'White LED: --' : (s.n3_light ? 'White LED: ON' : 'White LED: OFF'), !on3 ? 'off' : (s.n3_light ? 'warn' : 'off')));
+    $$('[data-n3-light-btn]').forEach((el) => { el.textContent = `Light: ${s.n3_lightMode || (s.n3_light ? 'ON' : 'OFF')}${s.n3_lightMode && s.n3_light ? ' (ON)' : ''}`; });
 
     $$('[data-n2-badge]').forEach((b) => setBadge(b, !has ? '—' : on2 ? (s.n2_alert ? BED_ALERT_NAMES[s.n2_alert] || 'Alert' : 'Online') : 'Offline', !has || !on2 ? 'off' : (s.n2_alert ? 'warn' : 'ok')));
     $$('[data-n2-temp]').forEach((el) => { el.textContent = on2 ? fmt(s.n2_temp) : '--'; });
     $$('[data-n2-hum]').forEach((el) => { el.textContent = on2 ? fmt(s.n2_hum) : '--'; });
     $$('[data-n2-ldr]').forEach((el) => { el.textContent = on2 && isNum(s.n2_ldr) ? fmtInt(s.n2_ldr) : '--'; });
     $$('[data-n2-dark]').forEach((el) => { el.textContent = on2 ? (s.n2_dark ? '· Dark' : '· Bright') : ''; });
+    $$('[data-n2-ring-pill]').forEach((b) => setBadge(b, !on2 ? 'Alarm Clock: --' : (s.n2_ring ? 'Alarm Clock: RINGING!' : 'Alarm Clock: Quiet'), !on2 ? 'off' : (s.n2_ring ? 'danger' : 'ok')));
+    $$('[data-n2-dark-pill]').forEach((b) => setBadge(b, !on2 ? 'Room Light: --' : (s.n2_dark ? 'Room Light: Dark' : 'Room Light: Bright'), !on2 ? 'off' : (s.n2_dark ? 'warn' : 'ok')));
     $$('[data-n2-alert]').forEach((el) => { el.textContent = on2 ? (s.n2_ring ? 'ALARM!' : (BED_ALERT_NAMES[s.n2_alert] || 'Normal')) : '--'; });
     $$('[data-n2-alert-box]').forEach((el) => el.classList.toggle('alert', on2 && (!!s.n2_alert || !!s.n2_ring)));
     $$('[data-n2-led1-btn]').forEach((el) => el.classList.toggle('btn-amber', on2 && !!s.n2_led1));
@@ -923,7 +958,7 @@
           text: on3 ? `${fmt(s.n3_temp)}°C · ${fmt(s.n3_hum, 0)}% · Gas ${fmtInt(s.n3_gas)} · Fan ${s.n3_fan ? 'ON' : 'OFF'}` : 'Waiting Slave N3...'
         },
         {
-          id: 'bedroom', cls: 'pc-bed', icon: 'bed', title: 'Bedroom (Node 2)', role: 'SLAVE', mac: '68:EE:8F:4E:3D:14',
+          id: 'bedroom', cls: 'pc-bed', icon: 'bed', title: 'Bedroom (Node 2)', role: 'SLAVE', mac: '9C:96:D5:E9:39:DC',
           online: on2, alert: on2 && (s.n2_alert > 0 || s.n2_ring),
           text: on2 ? `${fmt(s.n2_temp)}°C · ${fmt(s.n2_hum, 0)}% · ${s.n2_dark ? 'Dark' : 'Bright'} · ${BED_ALERT_NAMES[s.n2_alert] || 'Normal'}` : 'Waiting Slave N2...'
         },
@@ -1068,9 +1103,9 @@
             obj[m.mac] = { device: m.name, topic: m.stateTopic, packets: tel ? tel.packets : 0, payload: tel ? tel.data : null };
           });
         } else {
-          const m = app.home.macs.find((x) => x.id === selId);
-          const tel = app.telemetryByMac[selId];
-          obj = m ? { device: m.name, mac: m.mac, topic: m.stateTopic, packets: tel ? tel.packets : 0, payload: tel ? tel.data : null } : { info: 'Select a device' };
+          const m = app.home.macs.find((x) => x.id === selId || x.id.endsWith('_' + selId));
+          const tel = m ? app.telemetryByMac[m.id] : null;
+          obj = m ? { device: m.name, mac: m.mac, topic: m.stateTopic, online: tel ? !!tel.online : false, packets: tel ? tel.packets : 0, payload: tel ? tel.data : null } : { info: 'Select a device' };
         }
         const pre = $('[data-json-pre]', card);
         if (pre) pre.innerHTML = syntaxHighlightJson(obj);

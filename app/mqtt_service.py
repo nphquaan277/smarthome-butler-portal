@@ -230,23 +230,34 @@ class HomeRuntime:
             if not h_now:
                 return
             matched = False
+            parsed_obj: dict[str, Any] | None = None
+            base_ingested = False
             for m in h_now["macs"]:
                 if m.get("onlineTopic") == topic:
                     tel = self.telemetry_by_mac.setdefault(m["id"], {"data": {}, "updatedAt": 0, "online": True, "packets": 0})
-                    tel["online"] = payload == "1"
-                    if m == h_now["macs"][0]:
-                        self.board_online = tel["online"]
+                    is_on = payload == "1"
+                    tel["online"] = is_on
+                    self.board_online = is_on
+                    if not is_on and topic == "nhom01/smarthome/phongkhach/online":
+                        for peer in h_now["macs"]:
+                            if peer.get("stateTopic") == "nhom01/smarthome/phongkhach/state":
+                                ptel = self.telemetry_by_mac.setdefault(peer["id"], {"data": {}, "updatedAt": 0, "online": False, "packets": 0})
+                                ptel["online"] = False
                     matched = True
                 if m.get("stateTopic") == topic:
-                    try:
-                        obj = json.loads(payload)
-                        if isinstance(obj, dict):
-                            self._ingest_mac_packet(m, obj)
-                            if "light" in obj and "air" in obj:
-                                self._ingest_base_state(obj)
-                            matched = True
-                    except Exception:
-                        pass
+                    if parsed_obj is None:
+                        try:
+                            cand = json.loads(payload)
+                            if isinstance(cand, dict):
+                                parsed_obj = cand
+                        except Exception:
+                            parsed_obj = None
+                    if parsed_obj is not None:
+                        if not base_ingested and "light" in parsed_obj and "air" in parsed_obj:
+                            self._ingest_base_state(parsed_obj)
+                            base_ingested = True
+                        self._ingest_mac_packet(m, parsed_obj)
+                        matched = True
             if matched:
                 self._maybe_record_history(h_now)
                 asyncio.run_coroutine_threadsafe(self.broadcast({"type": "snapshot", **self.status_payload()}), self.loop)
@@ -261,9 +272,25 @@ class HomeRuntime:
     def _ingest_mac_packet(self, mac_obj: dict, obj: dict) -> None:
         now_ms = int(time.time() * 1000)
         tel = self.telemetry_by_mac.setdefault(mac_obj["id"], {"data": {}, "updatedAt": 0, "online": True, "packets": 0})
-        tel["data"] = obj
+        mid = str(mac_obj.get("id") or "")
+        if mac_obj.get("stateTopic") == "nhom01/smarthome/phongkhach/state" and "light" in obj:
+            if mid.endswith("mac_bedroom"):
+                tel["online"] = bool(obj.get("n2_on"))
+                room_data = {k: v for k, v in obj.items() if k.startswith("n2_")}
+            elif mid.endswith("mac_kitchen"):
+                tel["online"] = bool(obj.get("n3_on"))
+                room_data = {k: v for k, v in obj.items() if k.startswith("n3_")}
+            elif mid.endswith("mac_door"):
+                tel["online"] = bool(obj.get("n4_on"))
+                room_data = {k: v for k, v in obj.items() if k.startswith("n4_")}
+            else:
+                tel["online"] = True
+                room_data = {k: v for k, v in obj.items() if not k.startswith(("n2_", "n3_", "n4_"))}
+            tel["data"] = room_data
+        else:
+            tel["data"] = obj
+            tel["online"] = True
         tel["updatedAt"] = now_ms
-        tel["online"] = True
         tel["packets"] += 1
         self.last_state_at = now_ms
         self.has_state = True
@@ -292,6 +319,22 @@ class HomeRuntime:
             self.base_state["page"] = 0
             self.base_state["tv"] = 0
             self.base_state["tvCh"] = 0
+        if "n4_emergency" not in obj:
+            self.base_state["n4_emergency"] = (
+                1
+                if (
+                    self.base_state.get("n4_on")
+                    and self.base_state.get("n3_on")
+                    and (self.base_state.get("n3_gasAlarm") or self.base_state.get("n3_tempAlarm"))
+                )
+                else 0
+            )
+        if "n4_servoAngle" not in obj:
+            self.base_state["n4_servoAngle"] = (
+                90 if (self.base_state.get("n4_open") or self.base_state.get("n4_emergency")) else 0
+            )
+        if "n3_lightMode" not in obj:
+            self.base_state["n3_lightMode"] = ""
         self.has_state = True
         self.last_state_at = int(time.time() * 1000)
 
