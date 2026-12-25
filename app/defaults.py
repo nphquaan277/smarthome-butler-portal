@@ -1,7 +1,7 @@
 """Default hardware MAC definitions, 5 pre-seeded accounts, and clean homeowner widget presets."""
 
 DEMO_FIRMWARE_VERSION = "1.0"
-DEMO_PRIMARY_MAC = "02:01:02:03:04:FF"
+DEMO_PRIMARY_MAC = "28:84:85:50:B3:48"
 DEMO_HOME_LOCATION = "All 4 Rooms · Living Room, Bedroom, Kitchen & Front Door"
 
 DEFAULT_MACS = [
@@ -95,15 +95,17 @@ WHOLE_HOME_WIDGETS = [
     {"uid": "w_kp", "type": "living-keypad", "title": "Living Room Controls & Modes", "span": 1, "config": {}},
     {"uid": "w_led", "type": "led-studio", "title": "Living Room RGB Lighting", "span": 2, "config": {}},
     {"uid": "w_lg", "type": "living-gauges", "title": "Living Room Sensors", "span": 1, "config": {}},
-    {"uid": "w_bed", "type": "bedroom-control", "title": "Bedroom Lights, Music & Alarm", "span": 2, "config": {}},
+    {"uid": "w_bed", "type": "bedroom-control", "title": "Bedroom Sensors & Lights", "span": 1, "config": {}},
+    {"uid": "w_bmus", "type": "bedroom-music", "title": "Bedroom I2S Music Speaker", "span": 1, "config": {}},
+    {"uid": "w_balm", "type": "bedroom-alarm", "title": "Bedroom Alarm & Limits", "span": 1, "config": {}},
     {"uid": "w_k", "type": "kitchen-node", "title": "Kitchen Safety & Controls", "span": 1, "config": {}},
     {"uid": "w_door", "type": "door-lock", "title": "Front Door Smart Lock", "span": 1, "config": {}},
+    {"uid": "w_sc", "type": "scenes-security", "title": "Scenes & Security Shield", "span": 1, "config": {}},
     {"uid": "w_lc", "type": "living-chart", "title": "Light & Air Quality Trend", "span": 2, "config": {}},
+    {"uid": "w_cc", "type": "climate-chart", "title": "Multi-Room Climate Chart", "span": 1, "config": {}},
     {"uid": "w_bar", "type": "bar-chart", "title": "Multi-Room Metric Bar Chart", "span": 2, "config": {}},
     {"uid": "w_dn", "type": "donut-chart", "title": "Home Health Donut", "span": 1, "config": {}},
     {"uid": "w_hm", "type": "heatmap", "title": "Sensor Activity Heatmap", "span": 2, "config": {}},
-    {"uid": "w_cc", "type": "climate-chart", "title": "Multi-Room Climate Chart", "span": 1, "config": {}},
-    {"uid": "w_sc", "type": "scenes-security", "title": "Scenes & Security Shield", "span": 1, "config": {}},
     {"uid": "w_rj", "type": "raw-json", "title": "Live JSON Stream", "span": 1, "config": {"macId": "all"}},
 ]
 
@@ -113,24 +115,30 @@ LIVING_WIDGETS = [
     {"uid": "wl_led", "type": "led-studio", "title": "Living Room RGB Lighting", "span": 2, "config": {}},
     {"uid": "wl_g", "type": "living-gauges", "title": "Living Room Sensors", "span": 1, "config": {}},
     {"uid": "wl_peers", "type": "espnow-peers", "title": "Connected Rooms Overview", "span": 2, "config": {"selfRoom": "livingroom"}},
-    {"uid": "wl_raw", "type": "raw-json", "title": "Living Room Data Stream", "span": 1, "config": {"macId": "livingroom_mac_living"}},
+    {"uid": "wl_sc", "type": "scenes-security", "title": "Scenes & Security Shield", "span": 1, "config": {}},
     {"uid": "wl_lc", "type": "living-chart", "title": "Light & Air Quality Trend", "span": 2, "config": {}},
+    {"uid": "wl_dn", "type": "donut-chart", "title": "Home Health Donut", "span": 1, "config": {}},
+    {"uid": "wl_raw", "type": "raw-json", "title": "Living Room Data Stream", "span": 1, "config": {"macId": "livingroom_mac_living"}},
 ]
 
 BEDROOM_WIDGETS = [
-    {"uid": "wb_main", "type": "bedroom-control", "title": "Bedroom Lights, Music & Alarm", "span": 2, "config": {}},
-    {"uid": "wb_peers", "type": "espnow-peers", "title": "Other Connected Rooms", "span": 1, "config": {"selfRoom": "bedroom"}},
-    {"uid": "wb_clim", "type": "climate-chart", "title": "Bedroom & Kitchen Climate", "span": 2, "config": {}},
+    {"uid": "wb_main", "type": "bedroom-control", "title": "Bedroom Sensors & Lights", "span": 1, "config": {}},
+    {"uid": "wb_mus", "type": "bedroom-music", "title": "Bedroom I2S Music Speaker", "span": 1, "config": {}},
+    {"uid": "wb_alm", "type": "bedroom-alarm", "title": "Bedroom Alarm & Limits", "span": 1, "config": {}},
+    {"uid": "wb_peers", "type": "espnow-peers", "title": "Other Connected Rooms", "span": 2, "config": {"selfRoom": "bedroom"}},
     {"uid": "wb_dn", "type": "donut-chart", "title": "Home Health Donut", "span": 1, "config": {}},
+    {"uid": "wb_clim", "type": "climate-chart", "title": "Bedroom & Kitchen Climate", "span": 2, "config": {}},
+    {"uid": "wb_bar", "type": "bar-chart", "title": "Multi-Room Metric Bar Chart", "span": 1, "config": {}},
     {"uid": "wb_raw", "type": "raw-json", "title": "Bedroom Data Stream", "span": 2, "config": {"macId": "bedroom_mac_bedroom"}},
 ]
 
 KITCHEN_WIDGETS = [
     {"uid": "wk_main", "type": "kitchen-node", "title": "Kitchen Safety & Controls", "span": 2, "config": {}},
     {"uid": "wk_peers", "type": "espnow-peers", "title": "Other Connected Rooms", "span": 1, "config": {"selfRoom": "kitchen"}},
-    {"uid": "wk_clim", "type": "climate-chart", "title": "Kitchen & Bedroom Climate", "span": 1, "config": {}},
-    {"uid": "wk_bar", "type": "bar-chart", "title": "Multi-Room Metric Bar Chart", "span": 2, "config": {}},
+    {"uid": "wk_clim", "type": "climate-chart", "title": "Kitchen & Bedroom Climate", "span": 2, "config": {}},
     {"uid": "wk_dn", "type": "donut-chart", "title": "Home Health Donut", "span": 1, "config": {}},
+    {"uid": "wk_bar", "type": "bar-chart", "title": "Multi-Room Metric Bar Chart", "span": 2, "config": {}},
+    {"uid": "wk_hm", "type": "heatmap", "title": "Sensor Activity Heatmap", "span": 1, "config": {}},
     {"uid": "wk_raw", "type": "raw-json", "title": "Kitchen Data Stream", "span": 2, "config": {"macId": "kitchen_mac_kitchen"}},
 ]
 
@@ -139,6 +147,7 @@ DOOR_WIDGETS = [
     {"uid": "wd_peers", "type": "espnow-peers", "title": "Other Connected Rooms", "span": 1, "config": {"selfRoom": "frontdoor"}},
     {"uid": "wd_sec", "type": "scenes-security", "title": "Security Shield & Quick Scenes", "span": 1, "config": {}},
     {"uid": "wd_bar", "type": "bar-chart", "title": "Multi-Room Metric Bar Chart", "span": 2, "config": {}},
+    {"uid": "wd_dn", "type": "donut-chart", "title": "Home Health Donut", "span": 1, "config": {}},
     {"uid": "wd_raw", "type": "raw-json", "title": "Front Door Data Stream", "span": 2, "config": {"macId": "frontdoor_mac_door"}},
 ]
 
@@ -150,7 +159,7 @@ SEED_ACCOUNTS = [
         "id": "acc_owner",
         "username": "owner",
         "display_name": "Whole Home",
-        "primary_mac": "02:01:02:03:04:FF",
+        "primary_mac": "28:84:85:50:B3:48",
         "home_id": "home_owner_main",
         "home_name": "Whole Home Dashboard",
         "home_location": "All 4 Rooms · Living Room, Bedroom, Kitchen & Front Door",

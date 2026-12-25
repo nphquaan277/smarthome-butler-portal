@@ -86,7 +86,7 @@ class Database:
                 username TEXT NOT NULL,
                 username_lower TEXT NOT NULL UNIQUE,
                 display_name TEXT NOT NULL,
-                primary_mac TEXT NOT NULL UNIQUE,
+                primary_mac TEXT NOT NULL,
                 password_hash TEXT NOT NULL,
                 created_at BIGINT NOT NULL
             )
@@ -167,19 +167,49 @@ class Database:
         for s in stmts:
             self.execute(s)
 
+        # Safe migration: allow owner & livingroom to share the real Master ESP32-S3 MAC
+        if self.is_pg:
+            try:
+                self.execute("ALTER TABLE users DROP CONSTRAINT IF EXISTS users_primary_mac_key")
+            except Exception:
+                pass
+        else:
+            with self._lock:
+                conn = self._connect()
+                try:
+                    row = conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'").fetchone()
+                    tbl_sql = (row["sql"] if row else "") or ""
+                    if "primary_mac TEXT NOT NULL UNIQUE" in tbl_sql:
+                        conn.execute("PRAGMA foreign_keys = OFF")
+                        conn.execute(
+                            """
+                            CREATE TABLE users_new (
+                                id TEXT PRIMARY KEY,
+                                username TEXT NOT NULL,
+                                username_lower TEXT NOT NULL UNIQUE,
+                                display_name TEXT NOT NULL,
+                                primary_mac TEXT NOT NULL,
+                                password_hash TEXT NOT NULL,
+                                created_at BIGINT NOT NULL
+                            )
+                            """
+                        )
+                        conn.execute(
+                            "INSERT INTO users_new (id, username, username_lower, display_name, primary_mac, password_hash, created_at) "
+                            "SELECT id, username, username_lower, display_name, primary_mac, password_hash, created_at FROM users"
+                        )
+                        conn.execute("DROP TABLE users")
+                        conn.execute("ALTER TABLE users_new RENAME TO users")
+                        conn.execute("PRAGMA foreign_keys = ON")
+                        conn.commit()
+                finally:
+                    conn.close()
+
     def seed_defaults(self) -> None:
         now = int(time.time() * 1000)
         pw_hash = hash_password("smarthome123")
 
-        # Step 1: Migrate legacy acc_owner primary_mac FIRST so acc_livingroom can claim 28:84:85:50:B3:48
-        owner_row = self.execute("SELECT * FROM users WHERE username_lower = ?", ("owner",), fetch="one")
-        if owner_row and owner_row.get("primary_mac") != "02:01:02:03:04:FF":
-            self.execute(
-                "UPDATE users SET primary_mac = ? WHERE id = ?",
-                ("02:01:02:03:04:FF", owner_row["id"]),
-            )
-
-        # Step 2: Upsert all 5 v9.2 accounts (owner + kitchen + livingroom + bedroom + frontdoor)
+        # Upsert all 5 accounts (owner shares the real Master MAC 28:84:85:50:B3:48 with livingroom)
         for a_idx, acc in enumerate(SEED_ACCOUNTS):
             user = self.execute("SELECT * FROM users WHERE username_lower = ?", (acc["username"].lower(),), fetch="one")
             if not user:
@@ -244,9 +274,10 @@ class Database:
                 cur_types = {w.get("type") for w in cur_widgets}
                 cur_wstr = str(existing_home.get("widgets_json") or "")
                 cur_loc = str(existing_home.get("location") or "")
+                target_types = {w.get("type") for w in acc["widgets"]}
                 needs_preset_upgrade = (
                     not cur_widgets
-                    or "espnow-peers" not in cur_types
+                    or not target_types.issubset(cur_types)
                     or "bedroom-door" in cur_types
                     or "v9." in cur_loc
                     or "Live 4-Node Mesh" in cur_loc

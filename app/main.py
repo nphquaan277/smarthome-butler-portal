@@ -46,7 +46,8 @@ async def add_cache_control(request: Request, call_next):
     response = await call_next(request)
     p = request.url.path
     if p == "/" or p.startswith("/static/") or p.startswith("/login") or p.startswith("/homes") or p.startswith("/simulator"):
-        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
     return response
 
 

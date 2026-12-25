@@ -50,7 +50,9 @@
     { type: 'custom-control',  name: 'Custom MQTT Switch',         icon: 'power',       tone: 'teal',   group: 'controls', span: 1, custom: 'control', desc: 'Send custom ON/OFF commands to any registered MAC board.' },
     { type: 'living-gauges',   name: 'Living Room Sensors',        icon: 'leaf',        tone: 'mint',   group: 'rooms',    span: 1, custom: false, desc: 'Ambient light, MQ-135 air quality, vibration level, and outdoor weather.' },
     { type: 'kitchen-node',    name: 'Kitchen Safety & Controls',  icon: 'kitchen',     tone: 'coral',  group: 'rooms',    span: 1, custom: false, desc: 'MQ-2 gas alert, DHT20 climate, lux, PIR motion, exhaust fan, and light controls.' },
-    { type: 'bedroom-control', name: 'Bedroom Lights, Music & Alarm', icon: 'bed',      tone: 'violet', group: 'rooms',    span: 2, custom: false, desc: 'DHT11 comfort sensors, LED lights, I2S music player/upload/download, and alarm clock.' },
+    { type: 'bedroom-control', name: 'Bedroom Sensors & Lights',   icon: 'bed',         tone: 'violet', group: 'rooms',    span: 1, custom: false, desc: 'DHT11 temp/humidity, LDR light, Home/Away mode, chandelier LED1, and nightlight LED2.' },
+    { type: 'bedroom-music',   name: 'Bedroom I2S Music Speaker',  icon: 'speaker',     tone: 'violet', group: 'rooms',    span: 1, custom: false, desc: 'Choose audio or Demo Melody, play/pause, download 44.1 kHz WAV, and stream to I2S speaker.' },
+    { type: 'bedroom-alarm',   name: 'Bedroom Alarm & Limits',     icon: 'bell',        tone: 'amber',  group: 'rooms',    span: 1, custom: false, desc: 'Alarm clock HH:MM, auto nightlight hours, and DHT11 temperature/humidity alert limits.' },
     { type: 'door-lock',       name: 'Front Door Smart Lock',      icon: 'door',        tone: 'teal',   group: 'rooms',    span: 1, custom: false, desc: 'Servo 0°/90° lock, PIN/RFID/fingerprint status, fail counter, and emergency escape.' },
     { type: 'tft-log',         name: 'Living Room Display & Smart TV', icon: 'tv',      tone: 'violet', group: 'controls', span: 2, custom: false, desc: 'Remote control for the Living Room display (Pages 1-5 & 13-CH Smart TV) plus event log.' },
     { type: 'bar-chart',       name: 'Multi-Room Bar Chart',       icon: 'barChart',    tone: 'blue',   group: 'charts',   span: 2, custom: false, desc: 'Colorful normalized bar comparison across all live sensors in your home.' },
@@ -700,97 +702,103 @@
 
       case 'bedroom-control': {
         const bs = app.bedSettings;
+        body.innerHTML = `
+          <div class="node-head"><h4>${iconHtml('bed', 'ico-sm')}Bedroom Comfort &amp; Lights</h4><span class="badge badge-off" data-n2-badge>—</span></div>
+          <div class="stat-grid">
+            <div class="stat st-coral"><span>${iconHtml('thermometer', 'ico-sm')}Temp (DHT11)</span><b data-n2-temp>--</b><em>°C</em></div>
+            <div class="stat st-blue"><span>${iconHtml('droplet', 'ico-sm')}Humidity</span><b data-n2-hum>--</b><em>%</em></div>
+            <div class="stat st-amber"><span>${iconHtml('sun', 'ico-sm')}Light (LDR)</span><b data-n2-ldr>--</b> <em data-n2-dark></em></div>
+            <div class="stat st-mint" data-n2-alert-box><span>${iconHtml('shield', 'ico-sm')}Comfort</span><b data-n2-alert>--</b></div>
+          </div>
+          <div class="room-live-pills">
+            <span class="badge badge-off" data-n2-ring-pill>Alarm: --</span>
+            <span class="badge badge-off" data-n2-dark-pill>Light: --</span>
+            <span class="badge badge-off" data-n2-away-pill>${bs.away ? 'Away Mode' : 'At Home'}</span>
+          </div>
+          <div class="room-control-row">
+            <button class="btn btn-ghost btn-xs" data-bed-cmd="home" data-bed-val="1" data-bed-home-btn type="button">${iconHtml('home', 'ico-sm')}At Home</button>
+            <button class="btn btn-ghost btn-xs" data-bed-cmd="away" data-bed-val="1" data-bed-away-btn type="button">${iconHtml('shield', 'ico-sm')}Away</button>
+            <button class="btn btn-ghost btn-xs" data-bed-cmd="l1" data-bed-val="${bs.led1 ? '0' : '1'}" data-n2-led1-btn type="button">${iconHtml('bulb', 'ico-sm')}Chandelier: ${bs.led1 ? 'ON' : 'OFF'}</button>
+            <button class="btn btn-ghost btn-xs" data-bed-cmd="stop" data-bed-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Stop Alarm</button>
+          </div>
+          <div class="living-extra-row" style="flex-direction:column;align-items:stretch;gap:7px;margin-top:8px">
+            <span class="range-row"><span>Chandelier</span><input type="range" data-n2-br-slider min="0" max="100" step="5" value="${bs.led1Br}" /><output data-n2-br-out>${bs.led1Br}%</output></span>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <span style="font-size:11.5px;font-weight:700;color:var(--muted)">Nightlight</span>
+              <div class="bed-seg3" data-n2-l2-seg>
+                <button data-bed-cmd="l2" data-bed-val="0" class="${bs.led2Mode === 0 ? 'is-active' : ''}" type="button">Auto</button>
+                <button data-bed-cmd="l2" data-bed-val="1" class="${bs.led2Mode === 1 ? 'is-active' : ''}" type="button">On</button>
+                <button data-bed-cmd="l2" data-bed-val="2" class="${bs.led2Mode === 2 ? 'is-active' : ''}" type="button">Off</button>
+              </div>
+            </div>
+          </div>`;
+        break;
+      }
+
+      case 'bedroom-music': {
+        const bs = app.bedSettings;
+        const ba = app.bedAudio;
+        body.innerHTML = `
+          <div class="bed-music-box">
+            <div class="bed-music-top">
+              <div class="bed-vinyl ${ba.playing || ba.streaming ? 'is-playing' : ''}" data-bed-vinyl></div>
+              <div class="bed-track-meta">
+                <b data-bed-track-name>${esc(ba.fileName)}</b>
+                <small data-bed-audio-status>${esc(ba.status)}</small>
+              </div>
+            </div>
+            <div class="bed-progress-wrap">
+              <span data-bed-cur>${fmtSec(ba.cur)}</span>
+              <div class="bed-progress" data-bed-seek><i data-bed-prog-bar style="width:${ba.dur > 0 ? Math.round(ba.cur / ba.dur * 100) : 0}%"></i></div>
+              <span data-bed-dur>${fmtSec(ba.dur)}</span>
+            </div>
+            <div class="room-control-row">
+              <label class="btn btn-primary btn-xs bed-file-label">${iconHtml('plus', 'ico-sm')}Choose Audio<input type="file" accept="audio/*" data-bed-file /></label>
+              <button class="btn btn-ghost btn-xs" data-bed-demo type="button">${iconHtml('sparkles', 'ico-sm')}Demo Melody</button>
+              <button class="btn btn-mint btn-xs" data-bed-play type="button">${iconHtml(ba.playing || ba.streaming ? 'pause' : 'play', 'ico-sm')}${ba.playing || ba.streaming ? 'Pause' : 'Play'}</button>
+              <button class="btn btn-ghost btn-xs" data-bed-stop type="button">Stop</button>
+              <button class="btn btn-ghost btn-xs" data-bed-download type="button">${iconHtml('download', 'ico-sm')}WAV</button>
+            </div>
+            <div class="living-extra-row">
+              <span class="range-row"><span>${iconHtml('speaker', 'ico-sm')} Vol</span><input type="range" data-n2-vol-slider min="0" max="100" step="5" value="${bs.volume}" /><output data-n2-vol-out>${bs.volume}%</output></span>
+            </div>
+            <div class="bed-target-row">
+              <select data-bed-target aria-label="Audio output target">
+                <option value="browser" ${ba.target === 'browser' ? 'selected' : ''}>Browser Preview</option>
+                <option value="lan" ${ba.target === 'lan' ? 'selected' : ''}>Bedroom Speaker (LAN)</option>
+              </select>
+              <input type="text" data-bed-url value="${esc(bs.node2Url)}" placeholder="http://phongngu.local" ${ba.target === 'lan' ? '' : 'hidden'} />
+            </div>
+          </div>`;
+        break;
+      }
+
+      case 'bedroom-alarm': {
+        const bs = app.bedSettings;
         const ba = app.bedAudio;
         const ah = `${pad2(bs.alarmH)}:${pad2(bs.alarmM)}`;
         body.innerHTML = `
-          <div class="node-head"><h4>${iconHtml('bed', 'ico-sm')}Bedroom Comfort, Music &amp; Alarm</h4><span class="badge badge-off" data-n2-badge>—</span></div>
-          <div class="bed-tabs" role="tablist">
-            <button class="bed-tab ${app.bedTab === 'room' ? 'is-active' : ''}" data-bed-tab="room" type="button">${iconHtml('bulb', 'ico-sm')}Room &amp; Lights</button>
-            <button class="bed-tab ${app.bedTab === 'music' ? 'is-active' : ''}" data-bed-tab="music" type="button">${iconHtml('speaker', 'ico-sm')}Music Speaker</button>
-            <button class="bed-tab ${app.bedTab === 'alarm' ? 'is-active' : ''}" data-bed-tab="alarm" type="button">${iconHtml('bell', 'ico-sm')}Alarm &amp; Limits</button>
-          </div>
-
-          <div class="bed-pane" data-bed-pane="room" ${app.bedTab === 'room' ? '' : 'hidden'}>
-            <div class="stat-grid">
-              <div class="stat st-coral"><span>${iconHtml('thermometer', 'ico-sm')}Temp (DHT11)</span><b data-n2-temp>--</b><em>°C</em></div>
-              <div class="stat st-blue"><span>${iconHtml('droplet', 'ico-sm')}Humidity</span><b data-n2-hum>--</b><em>%</em></div>
-              <div class="stat st-amber"><span>${iconHtml('sun', 'ico-sm')}Light (LDR)</span><b data-n2-ldr>--</b> <em data-n2-dark></em></div>
-              <div class="stat st-mint" data-n2-alert-box><span>${iconHtml('shield', 'ico-sm')}Comfort</span><b data-n2-alert>--</b></div>
-            </div>
-            <div class="room-live-pills">
-              <span class="badge badge-off" data-n2-ring-pill>Alarm Clock: --</span>
-              <span class="badge badge-off" data-n2-dark-pill>Room Light: --</span>
-              <span class="badge badge-off" data-n2-away-pill>${bs.away ? 'Away Mode' : 'At Home'}</span>
-            </div>
-            <div class="room-control-row">
-              <button class="btn btn-ghost btn-xs" data-bed-cmd="home" data-bed-val="1" data-bed-home-btn type="button">${iconHtml('home', 'ico-sm')}At Home</button>
-              <button class="btn btn-ghost btn-xs" data-bed-cmd="away" data-bed-val="1" data-bed-away-btn type="button">${iconHtml('shield', 'ico-sm')}Away Mode</button>
-              <button class="btn btn-ghost btn-xs" data-bed-cmd="l1" data-bed-val="${bs.led1 ? '0' : '1'}" data-n2-led1-btn type="button">${iconHtml('bulb', 'ico-sm')}Chandelier: ${bs.led1 ? 'ON' : 'OFF'}</button>
-              <button class="btn btn-ghost btn-xs" data-bed-cmd="stop" data-bed-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Stop Alarm</button>
-            </div>
-            <div class="living-extra-row" style="justify-content:space-between">
-              <span class="range-row" style="min-width:170px"><span>Chandelier</span><input type="range" data-n2-br-slider min="0" max="100" step="5" value="${bs.led1Br}" /><output data-n2-br-out>${bs.led1Br}%</output></span>
-              <div style="display:flex;align-items:center;gap:6px">
-                <span style="font-size:11.5px;font-weight:700;color:var(--muted)">Nightlight:</span>
-                <div class="bed-seg3" data-n2-l2-seg>
-                  <button data-bed-cmd="l2" data-bed-val="0" class="${bs.led2Mode === 0 ? 'is-active' : ''}" type="button">Auto</button>
-                  <button data-bed-cmd="l2" data-bed-val="1" class="${bs.led2Mode === 1 ? 'is-active' : ''}" type="button">On</button>
-                  <button data-bed-cmd="l2" data-bed-val="2" class="${bs.led2Mode === 2 ? 'is-active' : ''}" type="button">Off</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="bed-pane" data-bed-pane="music" ${app.bedTab === 'music' ? '' : 'hidden'}>
-            <div class="bed-music-box">
-              <div class="bed-music-top">
-                <div class="bed-vinyl ${ba.playing || ba.streaming ? 'is-playing' : ''}" data-bed-vinyl></div>
-                <div class="bed-track-meta">
-                  <b data-bed-track-name>${esc(ba.fileName)}</b>
-                  <small data-bed-audio-status>${esc(ba.status)}</small>
-                </div>
-              </div>
-              <div class="bed-progress-wrap">
-                <span data-bed-cur>${fmtSec(ba.cur)}</span>
-                <div class="bed-progress" data-bed-seek><i data-bed-prog-bar style="width:${ba.dur > 0 ? Math.round(ba.cur / ba.dur * 100) : 0}%"></i></div>
-                <span data-bed-dur>${fmtSec(ba.dur)}</span>
-              </div>
-              <div class="room-control-row">
-                <label class="btn btn-primary btn-xs bed-file-label">${iconHtml('plus', 'ico-sm')}Choose Audio<input type="file" accept="audio/*" data-bed-file /></label>
-                <button class="btn btn-mint btn-xs" data-bed-play type="button">${iconHtml(ba.playing || ba.streaming ? 'pause' : 'play', 'ico-sm')}${ba.playing || ba.streaming ? 'Pause' : 'Play'}</button>
-                <button class="btn btn-ghost btn-xs" data-bed-stop type="button">Stop</button>
-                <button class="btn btn-ghost btn-xs" data-bed-download type="button">${iconHtml('download', 'ico-sm')}Download WAV</button>
-              </div>
-              <div class="living-extra-row">
-                <span class="range-row"><span>${iconHtml('speaker', 'ico-sm')} Speaker Vol</span><input type="range" data-n2-vol-slider min="0" max="100" step="5" value="${bs.volume}" /><output data-n2-vol-out>${bs.volume}%</output></span>
-              </div>
-              <div class="bed-target-row">
-                <select data-bed-target aria-label="Audio output target">
-                  <option value="browser" ${ba.target === 'browser' ? 'selected' : ''}>Browser Preview</option>
-                  <option value="lan" ${ba.target === 'lan' ? 'selected' : ''}>Bedroom Speaker (LAN)</option>
-                </select>
-                <input type="text" data-bed-url value="${esc(bs.node2Url)}" placeholder="http://phongngu.local" ${ba.target === 'lan' ? '' : 'hidden'} />
-              </div>
-            </div>
-          </div>
-
-          <div class="bed-pane" data-bed-pane="alarm" ${app.bedTab === 'alarm' ? '' : 'hidden'}>
+          <div class="bed-alarm-panel">
             <div class="bed-form-grid">
               <div class="bed-alarm-row">
-                <label class="chk"><input type="checkbox" data-bs-ae ${bs.alarmEn ? 'checked' : ''} /> Enable Alarm Clock</label>
+                <label class="chk"><input type="checkbox" data-bs-ae ${bs.alarmEn ? 'checked' : ''} /> Alarm Clock</label>
                 <input type="time" data-bs-time value="${ah}" style="padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:#fff" />
               </div>
-              <label class="field"><span>Nightlight From (Hour)</span><input type="number" min="0" max="23" data-bs-nf value="${bs.nightFrom}" /></label>
-              <label class="field"><span>Nightlight To (Hour)</span><input type="number" min="0" max="23" data-bs-nt value="${bs.nightTo}" /></label>
+              <label class="field"><span>Nightlight From</span><input type="number" min="0" max="23" data-bs-nf value="${bs.nightFrom}" /></label>
+              <label class="field"><span>Nightlight To</span><input type="number" min="0" max="23" data-bs-nt value="${bs.nightTo}" /></label>
               <label class="field"><span>Temp Min (°C)</span><input type="number" step="0.5" data-bs-tn value="${bs.tempMin}" /></label>
               <label class="field"><span>Temp Max (°C)</span><input type="number" step="0.5" data-bs-tx value="${bs.tempMax}" /></label>
               <label class="field"><span>Humidity Min (%)</span><input type="number" step="1" data-bs-hn value="${bs.humMin}" /></label>
               <label class="field"><span>Humidity Max (%)</span><input type="number" step="1" data-bs-hx value="${bs.humMax}" /></label>
             </div>
-            <div class="room-control-row" style="justify-content:space-between">
-              <label class="chk"><input type="checkbox" data-bs-push ${ba.target === 'lan' ? 'checked' : ''} /> Sync to Bedroom Speaker (LAN)</label>
-              <button class="btn btn-primary btn-xs" data-bs-save type="button">${iconHtml('check', 'ico-sm')}Save Settings</button>
+            <div class="room-control-row" style="justify-content:space-between;margin-top:8px">
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_alarm" data-val="ring" type="button">${iconHtml('bell', 'ico-sm')}Test Alarm</button>
+                <button class="btn btn-ghost btn-xs" data-bed-cmd="stop" data-bed-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Stop</button>
+              </div>
+              <button class="btn btn-primary btn-xs" data-bs-save type="button">${iconHtml('check', 'ico-sm')}Save</button>
             </div>
+            <label class="chk" style="margin-top:6px;font-size:11.5px"><input type="checkbox" data-bs-push ${ba.target === 'lan' ? 'checked' : ''} /> Sync to Bedroom Speaker (LAN)</label>
             <div class="bed-status-note" data-bs-status></div>
           </div>`;
         break;
@@ -1377,8 +1385,12 @@
     }
     if (macs.length) recs.push({ type: 'raw-json', reason: `Inspect live data from ${macs[0].name}` });
     if (hasLiving) {
-      recs.push({ type: 'led-studio', reason: 'Control 10-LED RGB colors & brightness' });
+      recs.push({ type: 'led-studio', reason: 'Control 11 RGB lighting effects & brightness' });
       recs.push({ type: 'scenes-security', reason: 'One-tap room scenes & safety shield' });
+    }
+    if (macs.some((m) => m.mac === '9C:96:D5:E9:39:DC')) {
+      recs.push({ type: 'bedroom-music', reason: 'Play music, Demo Melody & export WAV 44.1 kHz' });
+      recs.push({ type: 'bedroom-alarm', reason: 'Alarm clock, nightlight hours & DHT11 limits' });
     }
     if (!recs.length) { box.innerHTML = '<p class="hint">Add a MAC device first to unlock smart recommendations.</p>'; return; }
     box.innerHTML = recs.slice(0, 6).map((r) => {
@@ -2180,6 +2192,7 @@
         sendBedroomCmd(bCmd.dataset.bedCmd, bCmd.dataset.bedVal);
         return;
       }
+      if (e.target.closest('[data-bed-demo]')) { loadBedroomDemoMelody(); return; }
       if (e.target.closest('[data-bed-play]')) { toggleBedroomAudio(); return; }
       if (e.target.closest('[data-bed-stop]')) { stopBedroomAudio(); return; }
       if (e.target.closest('[data-bed-download]')) { downloadBedroomAudio(); return; }
@@ -2284,8 +2297,9 @@
     const tVal = ($('[data-bs-time]', body)?.value || '07:00').split(':');
     const push = !!($('[data-bs-push]', body)?.checked);
     const note = $('[data-bs-status]', body);
+    const urlInput = $('[data-bed-url]');
     const req = {
-      node2Url: ($('[data-bed-url]', body)?.value || app.bedSettings.node2Url || 'http://phongngu.local').trim(),
+      node2Url: (urlInput?.value || app.bedSettings.node2Url || 'http://phongngu.local').trim(),
       alarmEn: !!($('[data-bs-ae]', body)?.checked),
       alarmH: clamp(parseInt(tVal[0], 10) || 0, 0, 23),
       alarmM: clamp(parseInt(tVal[1], 10) || 0, 0, 59),
@@ -2329,6 +2343,39 @@
     $$('[data-bed-cur]').forEach((el) => { el.textContent = fmtSec(ba.cur); });
     $$('[data-bed-dur]').forEach((el) => { el.textContent = fmtSec(ba.dur); });
     $$('[data-bed-prog-bar]').forEach((el) => { el.style.width = `${ba.dur > 0 ? Math.min(100, (ba.cur / ba.dur) * 100) : 0}%`; });
+  }
+
+  function loadBedroomDemoMelody() {
+    stopBedroomAudio();
+    const ba = app.bedAudio;
+    const sr = 44100;
+    const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 659.25, 587.33, 523.25];
+    const noteSec = 0.45;
+    const total = Math.floor(sr * notes.length * noteSec);
+    const pcm = new Int16Array(total);
+    for (let i = 0; i < total; i++) {
+      const idx = Math.min(notes.length - 1, Math.floor(i / (sr * noteSec)));
+      const localT = (i - idx * sr * noteSec) / sr;
+      const env = Math.min(1, localT * 40) * Math.exp(-localT * 4.5);
+      const s = Math.sin(2 * Math.PI * notes[idx] * localT) * 0.72 + Math.sin(4 * Math.PI * notes[idx] * localT) * 0.18;
+      pcm[i] = Math.round(clamp(s * env, -1, 1) * 0x7000);
+    }
+    const blob = encodeWavFromInt16(pcm, sr);
+    if (ba.url) { try { URL.revokeObjectURL(ba.url); } catch (e) { /* ignore */ } }
+    ba.file = new File([blob], 'bedroom_chime_demo.wav', { type: 'audio/wav' });
+    ba.fileName = 'Bedroom Chime Demo (44.1 kHz)';
+    ba.pcmBuffer = pcm;
+    ba.url = URL.createObjectURL(blob);
+    ba.el = new Audio(ba.url);
+    ba.el.volume = clamp((app.bedSettings.volume || 70) / 100, 0, 1);
+    ba.el.addEventListener('loadedmetadata', () => { ba.dur = ba.el.duration || (total / sr); updateBedroomAudioUI(); });
+    ba.el.addEventListener('timeupdate', () => { ba.cur = ba.el.currentTime || 0; updateBedroomAudioUI(); });
+    ba.el.addEventListener('ended', () => { ba.playing = false; ba.cur = 0; ba.status = 'Finished'; updateBedroomAudioUI(); });
+    ba.dur = total / sr;
+    ba.cur = 0;
+    ba.status = 'Demo melody loaded — tap Play or WAV!';
+    updateBedroomAudioUI();
+    toast('Demo melody ready (44.1 kHz WAV)!', 'ok', 1800);
   }
 
   function handleBedroomFileSelect(file) {
