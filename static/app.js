@@ -16,8 +16,13 @@
   const uid = (p) => (p || 'w') + '_' + Math.random().toString(36).slice(2, 9);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 
-  const LED_NAMES = ['OFF', 'WHITE', 'UV', '3S RGB', '10-COLOR'];
-  const LED_LABEL = { 'OFF': 'Off', 'WHITE': 'White Light', 'UV': 'UV Purple', '3S RGB': '3s Color Cycle', '10-COLOR': '10-Color Rainbow' };
+  const LED_NAMES = ['OFF', 'WHITE', 'UV', 'CUSTOM', '3S RGB', 'RAINBOW', 'STATUS', 'CANDLE', 'CHASE', 'SUNRISE', 'POMODORO'];
+  const LED_KEYS = ['off', 'white', 'uv', 'custom', 'cycle', 'rainbow', 'status', 'candle', 'chase', 'sunrise', 'pomodoro'];
+  const LED_LABEL = {
+    'OFF': 'Off', 'WHITE': 'White', 'UV': 'UV Purple', 'CUSTOM': 'Custom',
+    '3S RGB': '3s Cycle', 'RAINBOW': 'Rainbow', 'STATUS': 'Status',
+    'CANDLE': 'Candle', 'CHASE': 'Chase', 'SUNRISE': 'Sunrise', 'POMODORO': 'Pomodoro'
+  };
   const CYCLE = ['#EF4444', '#F97316', '#FACC15', '#10B981', '#06B6D4', '#3B82F6', '#EC4899'];
   const RAINBOW = ['#EF4444', '#F97316', '#F59E0B', '#EAB308', '#84CC16', '#10B981', '#14B8A6', '#06B6D4', '#3B82F6', '#A855F7'];
   const TV_CHANNELS = [
@@ -32,39 +37,41 @@
     { tag: 'CH09 CONCERT',  title: 'LIVE CONCERT STAGE · LED SYNC',    bg: '#1D0926', accent: '#22D3EE', badge: 'CONCERT' },
     { tag: 'CH10 DORAEMON', title: 'DORAEMON TV · 4D POCKET FUN',      bg: '#0C4A6E', accent: '#38BDF8', badge: '4D POCKET' },
     { tag: 'CH11 PIKACHU',  title: 'PIKACHU SHOW · PIKA-PIKA!',        bg: '#0B1B40', accent: '#FACC15', badge: 'THUNDER' },
-    { tag: 'CH12 SHOPPING', title: 'HOME SHOPPING 24/7 · MEGA SALE',   bg: '#2E0922', accent: '#F472B6', badge: '50% OFF' }
+    { tag: 'CH12 SHOPPING', title: 'HOME SHOPPING 24/7 · MEGA SALE',   bg: '#2E0922', accent: '#F472B6', badge: '50% OFF' },
+    { tag: 'CH13 WEATHER',  title: 'HO CHI MINH CITY · LIVE WEATHER',  bg: '#0B2545', accent: '#38BDF8', badge: 'WEATHER' }
   ];
   const SERIES_COLORS = ['#3B82F6', '#F43F5E', '#F59E0B', '#10B981', '#8B5CF6'];
 
   const CATALOG = [
-    { type: 'espnow-peers',    name: 'ESP-NOW Master-Slave Relay', icon: 'wifi',        tone: 'blue',   group: 'rooms',    span: 2, custom: false, desc: 'Living Room Master (M1) live 59B broadcast showing peer rooms each slave receives.' },
-    { type: 'living-keypad',   name: 'Quick Controls & Buttons',   icon: 'sliders',     tone: 'blue',   group: 'controls', span: 1, custom: false, desc: 'Switch Auto/Manual, press 3 real wall buttons over MQTT, chime doorbell, or mute siren.' },
-    { type: 'led-studio',      name: '10-LED RGB Strip Studio',    icon: 'bulb',        tone: 'amber',  group: 'controls', span: 2, custom: false, desc: 'Live 10-LED strip preview with 5 color modes, brightness slider, and color swatches.' },
+    { type: 'espnow-peers',    name: 'Connected Rooms Overview',   icon: 'wifi',        tone: 'blue',   group: 'rooms',    span: 2, custom: false, desc: 'Live overview of all 4 rooms linked through the Living Room hub.' },
+    { type: 'living-keypad',   name: 'Living Room Controls',       icon: 'sliders',     tone: 'blue',   group: 'controls', span: 1, custom: false, desc: 'Auto/Manual, wall buttons, night quiet mode, speaker volume, and Pomodoro timer.' },
+    { type: 'led-studio',      name: 'Living Room RGB Lighting',   icon: 'bulb',        tone: 'amber',  group: 'controls', span: 2, custom: false, desc: 'Live 10-LED preview with 11 lighting effects, brightness slider, and color swatches.' },
     { type: 'scenes-security', name: 'Home Scenes & Safety',       icon: 'shield',      tone: 'violet', group: 'controls', span: 1, custom: false, desc: 'One-tap Welcome, Away, Night, and Rainbow presets plus safety summary.' },
     { type: 'custom-control',  name: 'Custom MQTT Switch',         icon: 'power',       tone: 'teal',   group: 'controls', span: 1, custom: 'control', desc: 'Send custom ON/OFF commands to any registered MAC board.' },
-    { type: 'living-gauges',   name: 'Living Room Sensors',        icon: 'leaf',        tone: 'mint',   group: 'rooms',    span: 1, custom: false, desc: 'Easy visual meters for ambient light, MQ-135 air quality, and vibration.' },
-    { type: 'kitchen-node',    name: 'Kitchen Slave (Node 3)',     icon: 'kitchen',     tone: 'coral',  group: 'rooms',    span: 1, custom: false, desc: 'Slave room with MQ-2 gas, DHT20, BH1750, PIR, exhaust fan, and light controls.' },
-    { type: 'bedroom-control', name: 'Bedroom Comfort & Lights',   icon: 'bed',         tone: 'violet', group: 'rooms',    span: 1, custom: false, desc: 'DHT22 comfort alerts, LDR dark flag, LED1/LED2 lights, and alarm clock.' },
-    { type: 'door-lock',       name: 'Front Door Smart Lock',      icon: 'door',        tone: 'teal',   group: 'rooms',    span: 1, custom: false, desc: 'Servo 0°/90° lock, PIN/RFID/AS608 status, fail counter, and emergency escape.' },
-    { type: 'tft-log',         name: '3.2" TFT & 12-CH TV Remote', icon: 'tv',          tone: 'violet', group: 'controls', span: 2, custom: false, desc: 'Remote control for physical ILI9341 TFT (Pages 1-5 & 12-CH Smart TV) plus event log.' },
-    { type: 'bar-chart',       name: 'Multi-Room Bar Chart',      icon: 'barChart',    tone: 'blue',   group: 'charts',   span: 2, custom: false, desc: 'Colorful normalized bar comparison across all live sensors in your home.' },
-    { type: 'donut-chart',     name: 'Home Health Donut',         icon: 'pieChart',    tone: 'mint',   group: 'charts',   span: 1, custom: false, desc: 'At-a-glance pie ring of healthy, warning, and alert sensors.' },
-    { type: 'heatmap',         name: 'Sensor Activity Heatmap',   icon: 'grid',        tone: 'amber',  group: 'charts',   span: 2, custom: false, desc: 'Color-coded timeline matrix highlighting spikes from sky blue to coral.' },
-    { type: 'living-chart',    name: 'Light & Air Trend Line',    icon: 'lineChart',   tone: 'blue',   group: 'charts',   span: 2, custom: false, desc: 'Real-time Light & Air Quality graph with thresholds and CSV export.' },
-    { type: 'climate-chart',   name: 'Room Climate Chart',        icon: 'thermometer', tone: 'coral',  group: 'charts',   span: 1, custom: false, desc: 'Bedroom and Kitchen temperature and humidity curves over time.' },
-    { type: 'raw-json',        name: 'Live JSON Monitor',         icon: 'terminal',    tone: 'violet', group: 'charts',   span: 1, custom: 'raw', desc: 'Syntax-colored live JSON stream per MAC device with pause and copy.' },
-    { type: 'custom-kpi',      name: 'Single Sensor KPI Card',    icon: 'activity',    tone: 'mint',   group: 'charts',   span: 1, custom: 'single', desc: 'Pin any JSON sensor from any MAC with large number, min/max, and sparkline.' },
-    { type: 'custom-gauge',    name: 'Custom Radial Meter',       icon: 'gauge',       tone: 'amber',  group: 'charts',   span: 1, custom: 'single', desc: 'Bind any numeric JSON field from any MAC to a colorful arc gauge.' },
-    { type: 'custom-line',     name: 'Custom Multi-Line Chart',   icon: 'lineChart',   tone: 'teal',   group: 'charts',   span: 2, custom: 'multi', desc: 'Plot up to 4 custom JSON fields from any connected MAC boards.' }
+    { type: 'living-gauges',   name: 'Living Room Sensors',        icon: 'leaf',        tone: 'mint',   group: 'rooms',    span: 1, custom: false, desc: 'Ambient light, MQ-135 air quality, vibration level, and outdoor weather.' },
+    { type: 'kitchen-node',    name: 'Kitchen Safety & Controls',  icon: 'kitchen',     tone: 'coral',  group: 'rooms',    span: 1, custom: false, desc: 'MQ-2 gas alert, DHT20 climate, lux, PIR motion, exhaust fan, and light controls.' },
+    { type: 'bedroom-control', name: 'Bedroom Lights, Music & Alarm', icon: 'bed',      tone: 'violet', group: 'rooms',    span: 2, custom: false, desc: 'DHT11 comfort sensors, LED lights, I2S music player/upload/download, and alarm clock.' },
+    { type: 'door-lock',       name: 'Front Door Smart Lock',      icon: 'door',        tone: 'teal',   group: 'rooms',    span: 1, custom: false, desc: 'Servo 0°/90° lock, PIN/RFID/fingerprint status, fail counter, and emergency escape.' },
+    { type: 'tft-log',         name: 'Living Room Display & Smart TV', icon: 'tv',      tone: 'violet', group: 'controls', span: 2, custom: false, desc: 'Remote control for the Living Room display (Pages 1-5 & 13-CH Smart TV) plus event log.' },
+    { type: 'bar-chart',       name: 'Multi-Room Bar Chart',       icon: 'barChart',    tone: 'blue',   group: 'charts',   span: 2, custom: false, desc: 'Colorful normalized bar comparison across all live sensors in your home.' },
+    { type: 'donut-chart',     name: 'Home Health Donut',          icon: 'pieChart',    tone: 'mint',   group: 'charts',   span: 1, custom: false, desc: 'At-a-glance pie ring of healthy, warning, and alert sensors.' },
+    { type: 'heatmap',         name: 'Sensor Activity Heatmap',    icon: 'grid',        tone: 'amber',  group: 'charts',   span: 2, custom: false, desc: 'Color-coded timeline matrix highlighting spikes from sky blue to coral.' },
+    { type: 'living-chart',    name: 'Light & Air Trend Line',     icon: 'lineChart',   tone: 'blue',   group: 'charts',   span: 2, custom: false, desc: 'Real-time Light & Air Quality graph with thresholds and CSV export.' },
+    { type: 'climate-chart',   name: 'Room Climate Chart',         icon: 'thermometer', tone: 'coral',  group: 'charts',   span: 1, custom: false, desc: 'Bedroom and Kitchen temperature and humidity curves over time.' },
+    { type: 'raw-json',        name: 'Live JSON Monitor',          icon: 'terminal',    tone: 'violet', group: 'charts',   span: 1, custom: 'raw', desc: 'Syntax-colored live JSON stream per MAC device with pause and copy.' },
+    { type: 'custom-kpi',      name: 'Single Sensor KPI Card',     icon: 'activity',    tone: 'mint',   group: 'charts',   span: 1, custom: 'single', desc: 'Pin any JSON sensor from any MAC with large number, min/max, and sparkline.' },
+    { type: 'custom-gauge',    name: 'Custom Radial Meter',        icon: 'gauge',       tone: 'amber',  group: 'charts',   span: 1, custom: 'single', desc: 'Bind any numeric JSON field from any MAC to a colorful arc gauge.' },
+    { type: 'custom-line',     name: 'Custom Multi-Line Chart',    icon: 'lineChart',   tone: 'teal',   group: 'charts',   span: 2, custom: 'multi', desc: 'Plot up to 4 custom JSON fields from any connected MAC boards.' }
   ];
 
   const BED_ALERT_NAMES = ['Normal', 'High Temp!', 'Low Temp!', 'High Hum!', 'Low Hum!'];
 
   const EMPTY_STATE = {
     light: null, air: null, airLevel: 0, warmup: 0, vibLevel: 0, vibAlarm: 0,
-    led: 0, ledMode: 'OFF', ledCount: 0, bright: 0, mode: 'auto', alarm: 0, muted: 0,
-    page: 0, tv: 0, tvCh: 0, tftSynced: 0,
-    n2_on: 0, n2_ldr: null, n2_temp: null, n2_hum: null, n2_dark: 0, n2_alert: 0, n2_ring: 0, n2_led1: 0, n2_led1Br: 128, n2_led2: 0, n2_alarmEn: 0,
+    led: 0, ledMode: 'OFF', ledCount: 0, bright: 0, mode: 'auto', night: 0, vol: 70, out_temp: null, out_rain: 0, pomodoro: 0,
+    alarm: 0, muted: 0, page: 0, tv: 0, tvCh: 0, tftSynced: 0,
+    n2_on: 0, n2_ldr: null, n2_temp: null, n2_hum: null, n2_dark: 0, n2_alert: 0, n2_ring: 0,
+    n2_led1: 0, n2_led1Br: 50, n2_led2: 0, n2_led2Mode: 0, n2_away: 0, n2_vol: 70, n2_alarmEn: 0,
     n3_on: 0, n3_pir: 0, n3_lux: null, n3_temp: null, n3_hum: null, n3_gas: null, n3_gasAlarm: 0, n3_tempAlarm: 0, n3_fan: 0, n3_fanManual: 0, n3_light: 0, n3_lightMode: 'AUTO', n3_gasTest: 0, n3_muted: 0,
     n4_on: 0, n4_open: 0, n4_alert: 0, n4_auth: 'IDLE', n4_fails: 0, n4_emergency: 0, n4_servoAngle: 0
   };
@@ -91,7 +98,20 @@
     sliderBusy: false,
     chartInstances: new Map(),
     tftCtx: null,
-    pixelEls: []
+    pixelEls: [],
+    bedTab: 'room',
+    bedSettings: {
+      node2Url: 'http://phongngu.local',
+      alarmEn: false, alarmH: 7, alarmM: 0,
+      nightFrom: 22, nightTo: 6,
+      tempMax: 36, tempMin: 18, humMax: 70, humMin: 30,
+      volume: 70, led1: false, led1Br: 50, led2Mode: 0, away: false
+    },
+    bedAudio: {
+      target: 'browser', file: null, fileName: 'No track selected',
+      url: '', el: null, playing: false, streaming: false,
+      cur: 0, dur: 0, pcmBuffer: null, abort: false, status: 'Ready'
+    }
   };
 
   async function api(method, path, body) {
@@ -292,6 +312,7 @@
       app.eventLogs = data.logs || [];
       applyRuntimeSnapshot(data.runtime, false);
       renderWorkspaceHeader();
+      await loadBedroomSettings();
       renderWidgets();
       updateConnUI();
       setView('workspace', pushUrl ? `/homes/${homeId}` : null);
@@ -453,9 +474,12 @@
               <button class="ctl qbtn q-violet" data-cmd="led" data-val="toggle" type="button">${iconHtml('rainbow', 'ico-sm')}Next Mode</button>
               <button class="ctl qbtn q-mint" data-cmd="door" data-val="open" type="button">${iconHtml('door', 'ico-sm')}Welcome 30s</button>
               <button class="ctl qbtn" data-cmd="speaker" data-val="chime" type="button">${iconHtml('bell', 'ico-sm')}Door Chime</button>
-              <button class="ctl qbtn" data-cmd="speaker" data-val="beep" type="button">${iconHtml('speaker', 'ico-sm')}Beep</button>
-              <button class="ctl qbtn q-coral" data-cmd="speaker" data-val="alarm" type="button">${iconHtml('siren', 'ico-sm')}Test Siren</button>
+              <button class="ctl qbtn" data-cmd="pomodoro" data-val="25" type="button">${iconHtml('activity', 'ico-sm')}Pomodoro 25m</button>
+              <button class="ctl qbtn q-coral" data-cmd="night" data-val="toggle" data-night-btn type="button">${iconHtml('moon', 'ico-sm')}Night Quiet</button>
               <button class="ctl qbtn" data-cmd="mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute Siren</button>
+            </div>
+            <div class="living-extra-row" style="margin-top:8px">
+              <span class="range-row"><span>${iconHtml('speaker', 'ico-sm')} Vol</span><input type="range" data-vol-slider class="ctl" min="0" max="100" step="5" value="70" /><output data-vol-out>70%</output></span>
             </div>
           </div>`;
         break;
@@ -472,12 +496,18 @@
           <div class="led-modes">
             <button class="ctl lm" data-cmd="led_mode" data-val="off" data-name="OFF" type="button"><i class="sw sw-off"></i>Off</button>
             <button class="ctl lm" data-cmd="led_mode" data-val="white" data-name="WHITE" type="button"><i class="sw sw-white"></i>White</button>
-            <button class="ctl lm" data-cmd="led_mode" data-val="uv" data-name="UV" type="button"><i class="sw sw-uv"></i>UV Purple</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="uv" data-name="UV" type="button"><i class="sw sw-uv"></i>UV</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="custom" data-name="CUSTOM" type="button"><i class="sw sw-custom"></i>Custom</button>
             <button class="ctl lm" data-cmd="led_mode" data-val="cycle" data-name="3S RGB" type="button"><i class="sw sw-cycle"></i>3s Cycle</button>
-            <button class="ctl lm" data-cmd="led_mode" data-val="rainbow" data-name="10-COLOR" type="button"><i class="sw sw-rainbow"></i>Rainbow</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="rainbow" data-name="RAINBOW" type="button"><i class="sw sw-rainbow"></i>Rainbow</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="status" data-name="STATUS" type="button"><i class="sw sw-status"></i>Status</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="candle" data-name="CANDLE" type="button"><i class="sw sw-candle"></i>Candle</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="chase" data-name="CHASE" type="button"><i class="sw sw-chase"></i>Chase</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="sunrise" data-name="SUNRISE" type="button"><i class="sw sw-sunrise"></i>Sunrise</button>
+            <button class="ctl lm" data-cmd="led_mode" data-val="pomodoro" data-name="POMODORO" type="button"><i class="sw sw-pomodoro"></i>Pomodoro</button>
           </div>
           <div class="led-controls">
-            <label class="field"><span>Brightness (HW cap 180)</span>
+            <label class="field"><span>Brightness</span>
               <span class="range-row"><input type="range" data-bright-slider class="ctl" min="0" max="255" step="5" value="200" /><output data-bright-out>200</output></span>
             </label>
             <div class="field"><span>Custom Tint</span>
@@ -499,6 +529,10 @@
           <div class="vib-row" data-vib-row data-level="0">
             <div><span class="w-label">${iconHtml('activity', 'ico-sm')}Vibration Sensor</span><b data-vib-text>—</b></div>
             <div class="vib-bars"><i></i><i></i><i></i></div>
+          </div>
+          <div class="living-extra-row" style="justify-content:space-between">
+            <span class="weather-pill" data-weather-pill>${iconHtml('sun', 'ico-sm')}Outside: --°C</span>
+            <span class="badge badge-off" data-night-pill>Day Mode</span>
           </div>`;
         break;
 
@@ -635,7 +669,7 @@
 
       case 'kitchen-node':
         body.innerHTML = `
-          <div class="node-head"><h4>${iconHtml('kitchen', 'ico-sm')}Kitchen Slave (Node 3)</h4><span class="badge badge-off" data-n3-badge>—</span></div>
+          <div class="node-head"><h4>${iconHtml('kitchen', 'ico-sm')}Kitchen Safety &amp; Controls</h4><span class="badge badge-off" data-n3-badge>—</span></div>
           <div class="stat-grid">
             <div class="stat st-coral" data-n3-temp-box><span>${iconHtml('thermometer', 'ico-sm')}Temp</span><b data-n3-temp>--</b><em>°C</em></div>
             <div class="stat st-blue"><span>${iconHtml('droplet', 'ico-sm')}Humidity</span><b data-n3-hum>--</b><em>%</em></div>
@@ -656,49 +690,115 @@
           </div>
           <div class="live-only-ctl">
             <div class="room-control-row">
-              <button class="ctl btn btn-ghost btn-xs" data-cmd="gas" data-val="1" type="button">${iconHtml('siren', 'ico-sm')}Gas Alert → M1</button>
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="gas" data-val="1" type="button">${iconHtml('siren', 'ico-sm')}Trigger Gas Alert</button>
               <button class="ctl btn btn-ghost btn-xs" data-cmd="gas" data-val="0" type="button">Clear Alert</button>
-              <button class="ctl btn btn-ghost btn-xs" data-cmd="mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute M1 Siren</button>
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute Siren</button>
             </div>
-            <p class="room-live-note">ESP-NOW Slave → Master M1 · Local fan/light RPC via ThingsBoard</p>
+            <p class="room-live-note">Synced live with the Living Room hub · Local fan &amp; light rules run on the Kitchen board.</p>
           </div>`;
         break;
 
-      case 'bedroom-control':
+      case 'bedroom-control': {
+        const bs = app.bedSettings;
+        const ba = app.bedAudio;
+        const ah = `${pad2(bs.alarmH)}:${pad2(bs.alarmM)}`;
         body.innerHTML = `
-          <div class="node-head"><h4>${iconHtml('bed', 'ico-sm')}Bedroom (Node 2)</h4><span class="badge badge-off" data-n2-badge>—</span></div>
-          <div class="stat-grid">
-            <div class="stat st-coral"><span>${iconHtml('thermometer', 'ico-sm')}Temp</span><b data-n2-temp>--</b><em>°C</em></div>
-            <div class="stat st-blue"><span>${iconHtml('droplet', 'ico-sm')}Humidity</span><b data-n2-hum>--</b><em>%</em></div>
-            <div class="stat st-amber"><span>${iconHtml('sun', 'ico-sm')}LDR</span><b data-n2-ldr>--</b> <em data-n2-dark></em></div>
-            <div class="stat st-mint" data-n2-alert-box><span>${iconHtml('shield', 'ico-sm')}Comfort</span><b data-n2-alert>--</b></div>
+          <div class="node-head"><h4>${iconHtml('bed', 'ico-sm')}Bedroom Comfort, Music &amp; Alarm</h4><span class="badge badge-off" data-n2-badge>—</span></div>
+          <div class="bed-tabs" role="tablist">
+            <button class="bed-tab ${app.bedTab === 'room' ? 'is-active' : ''}" data-bed-tab="room" type="button">${iconHtml('bulb', 'ico-sm')}Room &amp; Lights</button>
+            <button class="bed-tab ${app.bedTab === 'music' ? 'is-active' : ''}" data-bed-tab="music" type="button">${iconHtml('speaker', 'ico-sm')}Music Speaker</button>
+            <button class="bed-tab ${app.bedTab === 'alarm' ? 'is-active' : ''}" data-bed-tab="alarm" type="button">${iconHtml('bell', 'ico-sm')}Alarm &amp; Limits</button>
           </div>
-          <div class="room-live-pills">
-            <span class="badge badge-off" data-n2-ring-pill>Alarm Clock: --</span>
-            <span class="badge badge-off" data-n2-dark-pill>Room Light: --</span>
-          </div>
-          <div class="sim-only-ctl">
-            <div class="room-control-row">
-              <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_led1" data-val="toggle" data-n2-led1-btn type="button">${iconHtml('bulb', 'ico-sm')}LED1</button>
-              <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_led2" data-val="toggle" data-n2-led2-btn type="button">${iconHtml('moon', 'ico-sm')}LED2 Night</button>
-              <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_alarm" data-val="ring" type="button">${iconHtml('bell', 'ico-sm')}Test Alarm</button>
-              <button class="ctl btn btn-ghost btn-xs" data-cmd="bed_alarm" data-val="stop" type="button">Stop Alarm</button>
+
+          <div class="bed-pane" data-bed-pane="room" ${app.bedTab === 'room' ? '' : 'hidden'}>
+            <div class="stat-grid">
+              <div class="stat st-coral"><span>${iconHtml('thermometer', 'ico-sm')}Temp (DHT11)</span><b data-n2-temp>--</b><em>°C</em></div>
+              <div class="stat st-blue"><span>${iconHtml('droplet', 'ico-sm')}Humidity</span><b data-n2-hum>--</b><em>%</em></div>
+              <div class="stat st-amber"><span>${iconHtml('sun', 'ico-sm')}Light (LDR)</span><b data-n2-ldr>--</b> <em data-n2-dark></em></div>
+              <div class="stat st-mint" data-n2-alert-box><span>${iconHtml('shield', 'ico-sm')}Comfort</span><b data-n2-alert>--</b></div>
             </div>
-            <label class="field" style="margin-top:6px"><span>LED1 Brightness</span>
-              <span class="range-row"><input type="range" data-n2-br-slider class="ctl" min="0" max="255" step="5" value="128" /><output data-n2-br-out>128</output></span>
-            </label>
-          </div>
-          <div class="live-only-ctl">
-            <div class="room-control-row">
-              <button class="ctl btn btn-ghost btn-xs" data-cmd="mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute M1 Siren</button>
+            <div class="room-live-pills">
+              <span class="badge badge-off" data-n2-ring-pill>Alarm Clock: --</span>
+              <span class="badge badge-off" data-n2-dark-pill>Room Light: --</span>
+              <span class="badge badge-off" data-n2-away-pill>${bs.away ? 'Away Mode' : 'At Home'}</span>
             </div>
-            <p class="room-live-note">ESP-NOW Slave → Master M1 · Audio &amp; alarm config on Node 2 Web (port 80)</p>
+            <div class="room-control-row">
+              <button class="btn btn-ghost btn-xs" data-bed-cmd="home" data-bed-val="1" data-bed-home-btn type="button">${iconHtml('home', 'ico-sm')}At Home</button>
+              <button class="btn btn-ghost btn-xs" data-bed-cmd="away" data-bed-val="1" data-bed-away-btn type="button">${iconHtml('shield', 'ico-sm')}Away Mode</button>
+              <button class="btn btn-ghost btn-xs" data-bed-cmd="l1" data-bed-val="${bs.led1 ? '0' : '1'}" data-n2-led1-btn type="button">${iconHtml('bulb', 'ico-sm')}Chandelier: ${bs.led1 ? 'ON' : 'OFF'}</button>
+              <button class="btn btn-ghost btn-xs" data-bed-cmd="stop" data-bed-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Stop Alarm</button>
+            </div>
+            <div class="living-extra-row" style="justify-content:space-between">
+              <span class="range-row" style="min-width:170px"><span>Chandelier</span><input type="range" data-n2-br-slider min="0" max="100" step="5" value="${bs.led1Br}" /><output data-n2-br-out>${bs.led1Br}%</output></span>
+              <div style="display:flex;align-items:center;gap:6px">
+                <span style="font-size:11.5px;font-weight:700;color:var(--muted)">Nightlight:</span>
+                <div class="bed-seg3" data-n2-l2-seg>
+                  <button data-bed-cmd="l2" data-bed-val="0" class="${bs.led2Mode === 0 ? 'is-active' : ''}" type="button">Auto</button>
+                  <button data-bed-cmd="l2" data-bed-val="1" class="${bs.led2Mode === 1 ? 'is-active' : ''}" type="button">On</button>
+                  <button data-bed-cmd="l2" data-bed-val="2" class="${bs.led2Mode === 2 ? 'is-active' : ''}" type="button">Off</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bed-pane" data-bed-pane="music" ${app.bedTab === 'music' ? '' : 'hidden'}>
+            <div class="bed-music-box">
+              <div class="bed-music-top">
+                <div class="bed-vinyl ${ba.playing || ba.streaming ? 'is-playing' : ''}" data-bed-vinyl></div>
+                <div class="bed-track-meta">
+                  <b data-bed-track-name>${esc(ba.fileName)}</b>
+                  <small data-bed-audio-status>${esc(ba.status)}</small>
+                </div>
+              </div>
+              <div class="bed-progress-wrap">
+                <span data-bed-cur>${fmtSec(ba.cur)}</span>
+                <div class="bed-progress" data-bed-seek><i data-bed-prog-bar style="width:${ba.dur > 0 ? Math.round(ba.cur / ba.dur * 100) : 0}%"></i></div>
+                <span data-bed-dur>${fmtSec(ba.dur)}</span>
+              </div>
+              <div class="room-control-row">
+                <label class="btn btn-primary btn-xs bed-file-label">${iconHtml('plus', 'ico-sm')}Choose Audio<input type="file" accept="audio/*" data-bed-file /></label>
+                <button class="btn btn-mint btn-xs" data-bed-play type="button">${iconHtml(ba.playing || ba.streaming ? 'pause' : 'play', 'ico-sm')}${ba.playing || ba.streaming ? 'Pause' : 'Play'}</button>
+                <button class="btn btn-ghost btn-xs" data-bed-stop type="button">Stop</button>
+                <button class="btn btn-ghost btn-xs" data-bed-download type="button">${iconHtml('download', 'ico-sm')}Download WAV</button>
+              </div>
+              <div class="living-extra-row">
+                <span class="range-row"><span>${iconHtml('speaker', 'ico-sm')} Speaker Vol</span><input type="range" data-n2-vol-slider min="0" max="100" step="5" value="${bs.volume}" /><output data-n2-vol-out>${bs.volume}%</output></span>
+              </div>
+              <div class="bed-target-row">
+                <select data-bed-target aria-label="Audio output target">
+                  <option value="browser" ${ba.target === 'browser' ? 'selected' : ''}>Browser Preview</option>
+                  <option value="lan" ${ba.target === 'lan' ? 'selected' : ''}>Bedroom Speaker (LAN)</option>
+                </select>
+                <input type="text" data-bed-url value="${esc(bs.node2Url)}" placeholder="http://phongngu.local" ${ba.target === 'lan' ? '' : 'hidden'} />
+              </div>
+            </div>
+          </div>
+
+          <div class="bed-pane" data-bed-pane="alarm" ${app.bedTab === 'alarm' ? '' : 'hidden'}>
+            <div class="bed-form-grid">
+              <div class="bed-alarm-row">
+                <label class="chk"><input type="checkbox" data-bs-ae ${bs.alarmEn ? 'checked' : ''} /> Enable Alarm Clock</label>
+                <input type="time" data-bs-time value="${ah}" style="padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:#fff" />
+              </div>
+              <label class="field"><span>Nightlight From (Hour)</span><input type="number" min="0" max="23" data-bs-nf value="${bs.nightFrom}" /></label>
+              <label class="field"><span>Nightlight To (Hour)</span><input type="number" min="0" max="23" data-bs-nt value="${bs.nightTo}" /></label>
+              <label class="field"><span>Temp Min (°C)</span><input type="number" step="0.5" data-bs-tn value="${bs.tempMin}" /></label>
+              <label class="field"><span>Temp Max (°C)</span><input type="number" step="0.5" data-bs-tx value="${bs.tempMax}" /></label>
+              <label class="field"><span>Humidity Min (%)</span><input type="number" step="1" data-bs-hn value="${bs.humMin}" /></label>
+              <label class="field"><span>Humidity Max (%)</span><input type="number" step="1" data-bs-hx value="${bs.humMax}" /></label>
+            </div>
+            <div class="room-control-row" style="justify-content:space-between">
+              <label class="chk"><input type="checkbox" data-bs-push ${ba.target === 'lan' ? 'checked' : ''} /> Sync to Bedroom Speaker (LAN)</label>
+              <button class="btn btn-primary btn-xs" data-bs-save type="button">${iconHtml('check', 'ico-sm')}Save Settings</button>
+            </div>
+            <div class="bed-status-note" data-bs-status></div>
           </div>`;
         break;
+      }
 
       case 'door-lock':
         body.innerHTML = `
-          <div class="node-head"><h4>${iconHtml('door', 'ico-sm')}Front Door Lock (Node 4)</h4><span class="badge badge-off" data-n4-badge>—</span></div>
+          <div class="node-head"><h4>${iconHtml('door', 'ico-sm')}Front Door Smart Lock</h4><span class="badge badge-off" data-n4-badge>—</span></div>
           <div class="door-lock-stage" data-door-stage>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
               <strong data-n4-status-txt style="font-size:17px;color:var(--text-strong)">LOCKED</strong>
@@ -722,10 +822,10 @@
           </div>
           <div class="live-only-ctl">
             <div class="room-control-row" style="margin-top:10px">
-              <button class="ctl btn btn-mint btn-xs" data-cmd="door" data-val="open" type="button">${iconHtml('bell', 'ico-sm')}Welcome Chime (M1)</button>
-              <button class="ctl btn btn-ghost btn-xs" data-cmd="mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute M1 Siren</button>
+              <button class="ctl btn btn-mint btn-xs" data-cmd="door" data-val="open" type="button">${iconHtml('bell', 'ico-sm')}Welcome Chime</button>
+              <button class="ctl btn btn-ghost btn-xs" data-cmd="mute" data-val="1" type="button">${iconHtml('bellOff', 'ico-sm')}Mute Siren</button>
             </div>
-            <p class="room-live-note">ESP-NOW Slave → Master M1 · PIN/RFID/AS608 on Door Keypad · Auto 90° Escape</p>
+            <p class="room-live-note">PIN, RFID &amp; Fingerprint keypad on the door · Auto-opens to 90° during kitchen emergencies.</p>
           </div>`;
         break;
 
@@ -765,8 +865,8 @@
               <div class="tft-bezel"><canvas data-tft-canvas width="320" height="240"></canvas></div>
               <div class="tft-remote">
                 <div class="tft-status-line">
-                  <span>3.2" ILI9341 Remote (MQTT)</span>
-                  <code data-tft-state-lbl>P1 · Menu</code>
+                  <span>Living Room Display Remote</span>
+                  <code data-tft-state-lbl>P1 · Home</code>
                 </div>
                 <div class="tft-fw-warn" data-tft-fw-warn hidden></div>
                 <div class="tft-page-row">
@@ -925,10 +1025,34 @@
     $$('[data-n2-dark]').forEach((el) => { el.textContent = on2 ? (s.n2_dark ? '· Dark' : '· Bright') : ''; });
     $$('[data-n2-ring-pill]').forEach((b) => setBadge(b, !on2 ? 'Alarm Clock: --' : (s.n2_ring ? 'Alarm Clock: RINGING!' : 'Alarm Clock: Quiet'), !on2 ? 'off' : (s.n2_ring ? 'danger' : 'ok')));
     $$('[data-n2-dark-pill]').forEach((b) => setBadge(b, !on2 ? 'Room Light: --' : (s.n2_dark ? 'Room Light: Dark' : 'Room Light: Bright'), !on2 ? 'off' : (s.n2_dark ? 'warn' : 'ok')));
+    $$('[data-n2-away-pill]').forEach((b) => setBadge(b, app.bedSettings.away || s.n2_away ? 'Away Mode' : 'At Home', app.bedSettings.away || s.n2_away ? 'warn' : 'ok'));
     $$('[data-n2-alert]').forEach((el) => { el.textContent = on2 ? (s.n2_ring ? 'ALARM!' : (BED_ALERT_NAMES[s.n2_alert] || 'Normal')) : '--'; });
     $$('[data-n2-alert-box]').forEach((el) => el.classList.toggle('alert', on2 && (!!s.n2_alert || !!s.n2_ring)));
-    $$('[data-n2-led1-btn]').forEach((el) => el.classList.toggle('btn-amber', on2 && !!s.n2_led1));
-    $$('[data-n2-led2-btn]').forEach((el) => el.classList.toggle('btn-violet', on2 && !!s.n2_led2));
+    const l1On = on2 ? (s.n2_led1 != null ? !!s.n2_led1 : !!app.bedSettings.led1) : !!app.bedSettings.led1;
+    const l2Mode = s.n2_led2Mode != null ? Number(s.n2_led2Mode) : Number(app.bedSettings.led2Mode || 0);
+    $$('[data-n2-led1-btn]').forEach((el) => {
+      el.classList.toggle('btn-amber', l1On);
+      el.dataset.bedVal = l1On ? '0' : '1';
+      el.innerHTML = `${iconHtml('bulb', 'ico-sm')}Chandelier: ${l1On ? 'ON' : 'OFF'}`;
+    });
+    $$('[data-n2-l2-seg] button').forEach((el) => { el.classList.toggle('is-active', Number(el.dataset.bedVal) === l2Mode); });
+    $$('[data-bed-home-btn]').forEach((el) => el.classList.toggle('btn-mint', !(app.bedSettings.away || s.n2_away)));
+    $$('[data-bed-away-btn]').forEach((el) => el.classList.toggle('btn-amber', !!(app.bedSettings.away || s.n2_away)));
+    if (!app.sliderBusy && isNum(s.n2_led1Br)) {
+      $$('[data-n2-br-slider]').forEach((inp) => { inp.value = clamp(Number(s.n2_led1Br), 0, 100); });
+      $$('[data-n2-br-out]').forEach((o) => { o.textContent = `${clamp(Number(s.n2_led1Br), 0, 100)}%`; });
+    }
+    if (!app.sliderBusy && isNum(s.vol)) {
+      $$('[data-vol-slider]').forEach((inp) => { inp.value = clamp(Number(s.vol), 0, 100); });
+      $$('[data-vol-out]').forEach((o) => { o.textContent = `${clamp(Number(s.vol), 0, 100)}%`; });
+    }
+    $$('[data-night-btn]').forEach((b) => { b.classList.toggle('is-on', !!s.night); });
+    $$('[data-night-pill]').forEach((b) => setBadge(b, s.night ? 'Night Quiet ON' : 'Day Mode', s.night ? 'warn' : 'ok'));
+    $$('[data-weather-pill]').forEach((el) => {
+      const wt = has && isNum(s.out_temp) ? `${s.out_temp.toFixed(1)}°C` : '--°C';
+      const rain = has && s.out_rain ? ' · Rain' : ' · Clear';
+      el.innerHTML = `${iconHtml('sun', 'ico-sm')}Outside: ${wt}${has && isNum(s.out_temp) ? rain : ''}`;
+    });
 
     $$('[data-n4-badge]').forEach((b) => setBadge(b, !has ? '—' : on4 ? (s.n4_emergency ? 'EMERGENCY' : s.n4_alert ? 'WRONG KEY!' : s.n4_open ? 'OPEN' : 'LOCKED') : 'Offline', !has || !on4 ? 'off' : (s.n4_emergency || s.n4_alert ? 'danger' : s.n4_open ? 'ok' : 'ok')));
     $$('[data-door-stage]').forEach((el) => {
@@ -948,24 +1072,24 @@
       const selfRoom = box.dataset.peerGrid || 'all';
       const cards = [
         {
-          id: 'livingroom', cls: 'pc-living', icon: 'sofa', title: 'Living Room (Node 1)', role: 'MASTER', mac: '28:84:85:50:B3:48',
+          id: 'livingroom', cls: 'pc-living', icon: 'sofa', title: 'Living Room', role: 'HUB', mac: '28:84:85:50:B3:48',
           online: has, alert: has && (s.airLevel === 2 || s.vibAlarm),
-          text: has ? `Light ${fmtInt(s.light)}% · Air ${fmtInt(s.air)}% · Vib Lv${s.vibLevel} · ${s.ledCount}/10 LED · ${vt.tv ? TV_CHANNELS[vt.ch].tag : 'P' + (vt.page + 1)}` : 'Waiting Master M1...'
+          text: has ? `Light ${fmtInt(s.light)}% · Air ${fmtInt(s.air)}% · ${s.ledCount}/10 LED · ${vt.tv ? TV_CHANNELS[vt.ch].tag : 'P' + (vt.page + 1)}` : 'Waiting for Living Room...'
         },
         {
-          id: 'kitchen', cls: 'pc-kitchen', icon: 'kitchen', title: 'Kitchen (Node 3)', role: 'SLAVE', mac: '28:84:85:B5:F7:CC',
+          id: 'kitchen', cls: 'pc-kitchen', icon: 'kitchen', title: 'Kitchen', role: 'ROOM', mac: '28:84:85:B5:F7:CC',
           online: on3, alert: on3 && (s.n3_gasAlarm || s.n3_tempAlarm),
-          text: on3 ? `${fmt(s.n3_temp)}°C · ${fmt(s.n3_hum, 0)}% · Gas ${fmtInt(s.n3_gas)} · Fan ${s.n3_fan ? 'ON' : 'OFF'}` : 'Waiting Slave N3...'
+          text: on3 ? `${fmt(s.n3_temp)}°C · ${fmt(s.n3_hum, 0)}% · Gas ${fmtInt(s.n3_gas)} · Fan ${s.n3_fan ? 'ON' : 'OFF'}` : 'Waiting for Kitchen...'
         },
         {
-          id: 'bedroom', cls: 'pc-bed', icon: 'bed', title: 'Bedroom (Node 2)', role: 'SLAVE', mac: '9C:96:D5:E9:39:DC',
+          id: 'bedroom', cls: 'pc-bed', icon: 'bed', title: 'Bedroom', role: 'ROOM', mac: '9C:96:D5:E9:39:DC',
           online: on2, alert: on2 && (s.n2_alert > 0 || s.n2_ring),
-          text: on2 ? `${fmt(s.n2_temp)}°C · ${fmt(s.n2_hum, 0)}% · ${s.n2_dark ? 'Dark' : 'Bright'} · ${BED_ALERT_NAMES[s.n2_alert] || 'Normal'}` : 'Waiting Slave N2...'
+          text: on2 ? `${fmt(s.n2_temp)}°C · ${fmt(s.n2_hum, 0)}% · ${s.n2_dark ? 'Dark' : 'Bright'} · ${BED_ALERT_NAMES[s.n2_alert] || 'Normal'}` : 'Waiting for Bedroom...'
         },
         {
-          id: 'frontdoor', cls: 'pc-door', icon: 'door', title: 'Front Door (Node 4)', role: 'SLAVE', mac: '68:EE:8F:4F:87:50',
+          id: 'frontdoor', cls: 'pc-door', icon: 'door', title: 'Front Door', role: 'LOCK', mac: '68:EE:8F:4F:87:50',
           online: on4, alert: on4 && (s.n4_alert || s.n4_emergency),
-          text: on4 ? `${s.n4_emergency ? 'ESCAPE 90°' : s.n4_open ? 'OPEN (90°)' : 'LOCKED (0°)'} · ${s.n4_auth || 'IDLE'} · Fails ${s.n4_fails || 0}` : 'Waiting Slave N4...'
+          text: on4 ? `${s.n4_emergency ? 'ESCAPE 90°' : s.n4_open ? 'OPEN (90°)' : 'LOCKED (0°)'} · ${s.n4_auth || 'IDLE'} · Fails ${s.n4_fails || 0}` : 'Waiting for Front Door...'
         }
       ].filter((c) => selfRoom === 'all' || c.id !== selfRoom);
 
@@ -973,7 +1097,7 @@
         <div class="peer-card ${c.cls} ${c.alert ? 'is-alert' : ''}">
           <div class="peer-head">
             <b>${iconHtml(c.icon, 'ico-sm')}${esc(c.title)}</b>
-            <span class="peer-role ${c.role === 'MASTER' ? 'master' : ''}">${c.role}</span>
+            <span class="peer-role ${c.role === 'HUB' ? 'master' : ''}">${c.role}</span>
           </div>
           <div class="peer-metrics">${esc(c.text)}</div>
           <div class="peer-mac">${esc(c.mac)} · ${c.online ? 'ONLINE' : 'OFFLINE'}</div>
@@ -1473,10 +1597,17 @@
       return out;
     }
     if (!s.led) return out;
-    for (let i = 0; i < clamp(s.ledCount, 0, 10); i++) {
-      if (s.ledMode === '10-COLOR') out[i] = RAINBOW[i];
+    const count = clamp(s.ledCount, 0, 10);
+    for (let i = 0; i < count; i++) {
+      if (s.ledMode === 'RAINBOW') out[i] = RAINBOW[(i + Math.floor(now / 180)) % RAINBOW.length];
       else if (s.ledMode === '3S RGB') out[i] = CYCLE[Math.floor(now / 3000) % CYCLE.length];
       else if (s.ledMode === 'UV') out[i] = '#A855F7';
+      else if (s.ledMode === 'CUSTOM') out[i] = ($('[data-color-picker]')?.value || '#38BDF8');
+      else if (s.ledMode === 'STATUS') out[i] = s.airLevel === 2 ? '#EF4444' : s.airLevel === 1 ? '#F59E0B' : '#10B981';
+      else if (s.ledMode === 'CANDLE') { const fl = 0.65 + 0.35 * Math.sin(now * 0.015 + i * 1.9); out[i] = fl > 0.8 ? '#FDE047' : '#F97316'; }
+      else if (s.ledMode === 'CHASE') { const head = Math.floor(now / 110) % 10; out[i] = (i === head || i === (head + 9) % 10) ? '#22D3EE' : '#0F172A'; }
+      else if (s.ledMode === 'SUNRISE') out[i] = i < 4 ? '#F97316' : i < 8 ? '#FACC15' : '#FEF08A';
+      else if (s.ledMode === 'POMODORO') out[i] = i < 8 ? '#F43F5E' : '#334155';
       else out[i] = '#FFFFFF';
     }
     return out;
@@ -1512,19 +1643,9 @@
     });
     $$('[data-tft-state-lbl]').forEach((el) => {
       const chInfo = TV_CHANNELS[vt.ch] || TV_CHANNELS[0];
-      if (app.conn === 'live' && app.hasState && !app.state.tftSynced) {
-        el.textContent = 'Live (Old FW)';
-      } else {
-        el.textContent = vt.tv ? `TV · ${chInfo.tag}` : `${TFT_PAGE_NAMES[vt.page] || 'P1'} · Menu`;
-      }
+      el.textContent = vt.tv ? `TV · ${chInfo.tag}` : `${TFT_PAGE_NAMES[vt.page] || 'P1'} · Home`;
     });
-    const showFwWarn = app.conn === 'live' && app.hasState && !app.state.tftSynced;
-    $$('[data-tft-fw-warn]').forEach((el) => {
-      el.hidden = !showFwWarn;
-      if (showFwWarn) {
-        el.textContent = 'ESP32 board is running older firmware (no page/tv telemetry). Re-flash updated phongkhach.ino (v9.3) to sync & remotely control the physical 3.2" TFT.';
-      }
-    });
+    $$('[data-tft-fw-warn]').forEach((el) => { el.hidden = true; });
   }
 
   function vPress(i) {
@@ -1560,7 +1681,7 @@
       box(74, 110, 48, 42, 6, '#1E3A8A');
       ctx.fillStyle = '#0EA5E9'; ctx.fillRect(36, 146, 130, 30);
       T(101, 154, 10, '#FFF', 'WORLD TV NEWS', 'center');
-      T(18, 48, 10, '#38BDF8', 'BREAKING: SMART HOME v9.3');
+      T(18, 48, 10, '#38BDF8', 'BREAKING: SMART HOME LIVE');
       T(18, 64, 9, '#CBD5E1', `Light ${fmtInt(s.light)}% | Air ${fmtInt(s.air)}%`);
     } else if (chIdx === 1) {
       // CH02 CARTOON: cheerful robot waving
@@ -1711,6 +1832,21 @@
         T(260, 92, 24, '#FDE047', '⚡', 'center');
       }
       T(160, 170, 10, '#FDE047', 'PIKACHU SHOW · PIKA-PIKA!', 'center');
+    } else if (chIdx === 12) {
+      // CH13 WEATHER: Ho Chi Minh City outdoor weather
+      box(10, 36, 300, 154, 6, '#0B2545', '#38BDF8');
+      circ(86, 102, 28, s.out_rain ? '#94A3B8' : '#FACC15');
+      if (s.out_rain) {
+        for (let i = 0; i < 10; i++) {
+          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.5;
+          const rx = 56 + i * 20, ry = 136 + ((now / 15 + i * 11) % 36);
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 9); ctx.stroke();
+        }
+      }
+      T(136, 62, 11, '#93C5FD', 'HO CHI MINH CITY');
+      T(136, 86, 28, '#FFF', isNum(s.out_temp) ? `${s.out_temp.toFixed(1)}°C` : '31.4°C');
+      T(136, 128, 12, s.out_rain ? '#38BDF8' : '#FDE047', s.out_rain ? 'RAIN EXPECTED' : 'CLEAR / SUNNY');
+      T(136, 154, 9, '#CBD5E1', `Indoor Light ${fmtInt(s.light)}% | Air ${fmtInt(s.air)}%`);
     } else {
       // CH12 SHOPPING
       box(10, 36, 300, 154, 6, '#2E0922', '#F472B6');
@@ -1740,8 +1876,8 @@
 
     ctx.fillStyle = '#0B1120'; ctx.fillRect(0, 0, 320, 240);
     if (!app.hasState) {
-      T(160, 90, 15, '#94A3B8', 'ESP32-S3 v9.3 MASTER M1', 'center');
-      T(160, 118, 11, '#64748B', 'Tap Connect to control TFT & 12-CH TV', 'center');
+      T(160, 90, 15, '#94A3B8', 'LIVING ROOM DISPLAY', 'center');
+      T(160, 118, 11, '#64748B', 'Tap Connect to view display & Smart TV', 'center');
       return;
     }
     const d = new Date(), hm = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`, full = `${hm}:${pad2(d.getSeconds())}`;
@@ -1751,7 +1887,7 @@
     if (vt.tv) {
       ctx.strokeStyle = '#334155'; rr(ctx, 2, 2, 316, 236, 8); ctx.stroke();
       ctx.fillStyle = '#0F172A'; ctx.fillRect(8, 8, 304, 24);
-      circ(18, 20, 4, '#EF4444'); T(28, 15, 10, '#FFF', `${ch.tag} (${pad2(vt.ch + 1)}/12)`);
+      circ(18, 20, 4, '#EF4444'); T(28, 15, 10, '#FFF', `${ch.tag} (${pad2(vt.ch + 1)}/13)`);
       T(308, 15, 10, '#38BDF8', full, 'right');
 
       if (s.alarm) {
@@ -1775,7 +1911,7 @@
       T(56 + vt.tickX, 201, 10, '#FFF', ticker);
       ctx.restore();
       ctx.fillStyle = '#EF4444'; ctx.fillRect(10, 196, 42, 20); T(31, 201, 10, '#FFF', 'LIVE', 'center');
-      T(160, 225, 9, '#94A3B8', 'SMART TV v9.3 · Remote Synced via MQTT', 'center');
+      T(160, 225, 9, '#94A3B8', 'SMART TV · Synced Live', 'center');
       return;
     }
 
@@ -1793,9 +1929,9 @@
       return;
     }
 
-    // 5-page v9.3 Master M1 menu
+    // 5-page Living Room display menu
     ctx.fillStyle = '#0F294A'; ctx.fillRect(0, 0, 320, 32);
-    T(10, 9, 13, '#FFF', 'LIVING M1 (MASTER)'); T(222, 9, 13, '#38BDF8', hm);
+    T(10, 9, 13, '#FFF', 'LIVING ROOM HUB'); T(222, 9, 13, '#38BDF8', hm);
     T(312, 11, 10, '#4ADE80', `${vt.page + 1}/5`, 'right');
 
     if (vt.page === 0) {
@@ -1806,7 +1942,7 @@
       T(257, 51, 10, '#FFF', s.mode === 'auto' ? 'AUTO' : 'MANUAL', 'center');
       box(212, 74, 90, 20, 4, '#0284C7');
       T(257, 79, 9, '#FDE047', `TV: CH${pad2(vt.ch + 1)}`, 'center');
-      T(12, 118, 9, '#38BDF8', '3 SLAVES LINK (MASTER: M1)');
+      T(12, 118, 9, '#38BDF8', 'CONNECTED ROOMS');
       const slaves = [
         ['KITCHEN', s.n3_on, s.n3_gasAlarm || s.n3_tempAlarm, '#FB923C', s.n3_on ? `${fmt(s.n3_temp)}C G:${fmtInt(s.n3_gas)}` : 'Node 3'],
         ['BEDROOM', s.n2_on, s.n2_alert || s.n2_ring, '#C084FC', s.n2_on ? `${fmt(s.n2_temp)}C ${fmtInt(s.n2_hum)}%` : 'Node 2'],
@@ -1878,10 +2014,8 @@
       T(18, 188, 10, '#CBD5E1', s.n4_on ? `Auth: ${s.n4_auth || 'IDLE'} | Fails: ${s.n4_fails || 0}` : 'Waiting Node 4...');
     }
     T(10, 224, 9, s.alarm ? '#EF4444' : '#4ADE80', s.alarm ? (s.muted ? 'ALARM(MUTE)' : 'ALARM!') : 'Normal');
-    const rightFoot = (app.conn === 'live' && !s.tftSynced)
-      ? 'LIVE SENSORS · Re-flash v9.3 for TFT remote'
-      : (vt.page === 0 ? '[OK: TV]' : vt.page === 1 ? '[OK: MODE]' : vt.page === 2 ? '[OK: LED]' : '[OK: HOME]');
-    T(310, 224, 9, (app.conn === 'live' && !s.tftSynced) ? '#FCD34D' : '#93C5FD', rightFoot, 'right');
+    const rightFoot = vt.page === 0 ? '[OK: TV]' : vt.page === 1 ? '[OK: MODE]' : vt.page === 2 ? '[OK: LED]' : '[OK: HOME]';
+    T(310, 224, 9, '#93C5FD', rightFoot, 'right');
   }
 
   // ============================ DRAG & DROP ============================
@@ -1961,11 +2095,6 @@
     $$('.auth-tab').forEach((b) => b.addEventListener('click', () => setAuthTab(b.dataset.authTab)));
     $('#go-register').addEventListener('click', () => setAuthTab('register'));
     $('#go-login').addEventListener('click', () => setAuthTab('login'));
-    $$('[data-demo-user]').forEach((btn) => btn.addEventListener('click', () => {
-      $('#l-user').value = btn.dataset.demoUser;
-      $('#l-pass').value = 'smarthome123';
-      toast(`Filled account "${btn.dataset.demoUser}" — click Sign In.`, 'info', 1800);
-    }));
     $('#form-login').addEventListener('submit', handleLogin);
     $('#form-register').addEventListener('submit', handleRegister);
     $('#btn-signout').addEventListener('click', signOut);
@@ -2036,6 +2165,34 @@
         await persistWidgets(); renderWidgets(); toast('Card removed.', 'info');
         return;
       }
+      const bTab = e.target.closest('[data-bed-tab]');
+      if (bTab) {
+        app.bedTab = bTab.dataset.bedTab;
+        const card = bTab.closest('.widget-body');
+        if (card) {
+          $$('[data-bed-tab]', card).forEach((t) => t.classList.toggle('is-active', t.dataset.bedTab === app.bedTab));
+          $$('[data-bed-pane]', card).forEach((p) => { p.hidden = p.dataset.bedPane !== app.bedTab; });
+        }
+        return;
+      }
+      const bCmd = e.target.closest('[data-bed-cmd]');
+      if (bCmd) {
+        sendBedroomCmd(bCmd.dataset.bedCmd, bCmd.dataset.bedVal);
+        return;
+      }
+      if (e.target.closest('[data-bed-play]')) { toggleBedroomAudio(); return; }
+      if (e.target.closest('[data-bed-stop]')) { stopBedroomAudio(); return; }
+      if (e.target.closest('[data-bed-download]')) { downloadBedroomAudio(); return; }
+      if (e.target.closest('[data-bs-save]')) { saveBedroomSettingsFromUI(e.target.closest('.widget-body')); return; }
+      const seekEl = e.target.closest('[data-bed-seek]');
+      if (seekEl && app.bedAudio.el && app.bedAudio.dur > 0) {
+        const r = seekEl.getBoundingClientRect();
+        const frac = clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1);
+        app.bedAudio.el.currentTime = frac * app.bedAudio.dur;
+        app.bedAudio.cur = app.bedAudio.el.currentTime;
+        updateBedroomAudioUI();
+        return;
+      }
       if (e.target.closest('#btn-alarm-mute')) { sendCmd('mute', '1'); return; }
       if (e.target.closest('[data-clear-log]') && app.home) { await api('DELETE', `/api/homes/${app.home.id}/logs`); app.eventLogs = []; renderLogs(); return; }
       const jp = e.target.closest('[data-json-pause]');
@@ -2049,13 +2206,34 @@
       if (e.target.matches('[data-bright-slider]')) {
         app.sliderBusy = true;
         $$('[data-bright-out]').forEach((o) => { o.textContent = e.target.value; });
+      } else if (e.target.matches('[data-vol-slider]')) {
+        app.sliderBusy = true;
+        $$('[data-vol-out]').forEach((o) => { o.textContent = `${e.target.value}%`; });
       } else if (e.target.matches('[data-n2-br-slider]')) {
-        $$('[data-n2-br-out]').forEach((o) => { o.textContent = e.target.value; });
+        app.sliderBusy = true;
+        $$('[data-n2-br-out]').forEach((o) => { o.textContent = `${e.target.value}%`; });
+      } else if (e.target.matches('[data-n2-vol-slider]')) {
+        $$('[data-n2-vol-out]').forEach((o) => { o.textContent = `${e.target.value}%`; });
+        if (app.bedAudio.el) app.bedAudio.el.volume = clamp(Number(e.target.value) / 100, 0, 1);
       }
     });
     document.addEventListener('change', (e) => {
       if (e.target.matches('[data-bright-slider]')) { app.sliderBusy = false; sendCmd('led_bright', e.target.value); }
-      else if (e.target.matches('[data-n2-br-slider]')) sendCmd('bed_led1_br', e.target.value);
+      else if (e.target.matches('[data-vol-slider]')) { app.sliderBusy = false; sendCmd('vol', e.target.value); }
+      else if (e.target.matches('[data-n2-br-slider]')) { app.sliderBusy = false; sendBedroomCmd('br', e.target.value); }
+      else if (e.target.matches('[data-n2-vol-slider]')) { sendBedroomCmd('vol', e.target.value); }
+      else if (e.target.matches('[data-bed-target]')) {
+        app.bedAudio.target = e.target.value;
+        $$('[data-bed-url]').forEach((inp) => { inp.hidden = e.target.value !== 'lan'; });
+        $$('[data-bs-push]').forEach((cb) => { cb.checked = e.target.value === 'lan'; });
+        app.bedAudio.status = e.target.value === 'lan' ? 'Ready to stream 44.1 kHz PCM to Bedroom Speaker' : 'Ready for browser preview';
+        updateBedroomAudioUI();
+      } else if (e.target.matches('[data-bed-url]')) {
+        app.bedSettings.node2Url = e.target.value.trim() || 'http://phongngu.local';
+      } else if (e.target.matches('[data-bed-file]')) {
+        const f = e.target.files && e.target.files[0];
+        if (f) handleBedroomFileSelect(f);
+      }
       else if (e.target.matches('[data-tv-ch-select]')) sendCmd('tv_ch', e.target.value);
       else if (e.target.matches('[data-color-picker]')) sendCmd('led_color', e.target.value.toUpperCase());
       else if (e.target.matches('[data-json-mac]')) {
@@ -2071,6 +2249,212 @@
         refreshWidgetValues();
       }
     });
+  }
+
+  // ============================ BEDROOM MUSIC, ALARM & LAN PROXY ============================
+  function fmtSec(sec) {
+    if (!isNum(sec) || sec < 0) return '0:00';
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return `${m}:${pad2(s)}`;
+  }
+
+  async function loadBedroomSettings() {
+    if (!app.home) return;
+    try {
+      const data = await api('GET', `/api/homes/${app.home.id}/bedroom/settings`);
+      if (data.settings) app.bedSettings = Object.assign({}, app.bedSettings, data.settings);
+    } catch (e) { /* keep defaults */ }
+  }
+
+  async function sendBedroomCmd(key, val) {
+    if (!app.home) return;
+    try {
+      const payload = { key, value: String(val) };
+      if (app.bedAudio.target === 'lan') payload.node2Url = app.bedSettings.node2Url;
+      const data = await api('POST', `/api/homes/${app.home.id}/bedroom/node2/cmd`, payload);
+      if (data.settings) app.bedSettings = Object.assign({}, app.bedSettings, data.settings);
+      if (data.node2Error) toast(data.node2Error, 'warn', 2600);
+      else toast(`Bedroom updated (${key})`, 'ok', 1400);
+      refreshWidgetValues();
+    } catch (ex) { toast(ex.message, 'danger'); }
+  }
+
+  async function saveBedroomSettingsFromUI(body) {
+    if (!body || !app.home) return;
+    const tVal = ($('[data-bs-time]', body)?.value || '07:00').split(':');
+    const push = !!($('[data-bs-push]', body)?.checked);
+    const note = $('[data-bs-status]', body);
+    const req = {
+      node2Url: ($('[data-bed-url]', body)?.value || app.bedSettings.node2Url || 'http://phongngu.local').trim(),
+      alarmEn: !!($('[data-bs-ae]', body)?.checked),
+      alarmH: clamp(parseInt(tVal[0], 10) || 0, 0, 23),
+      alarmM: clamp(parseInt(tVal[1], 10) || 0, 0, 59),
+      nightFrom: clamp(parseInt($('[data-bs-nf]', body)?.value, 10) || 22, 0, 23),
+      nightTo: clamp(parseInt($('[data-bs-nt]', body)?.value, 10) || 6, 0, 23),
+      tempMin: parseFloat($('[data-bs-tn]', body)?.value) || 18,
+      tempMax: parseFloat($('[data-bs-tx]', body)?.value) || 36,
+      humMin: parseFloat($('[data-bs-hn]', body)?.value) || 30,
+      humMax: parseFloat($('[data-bs-hx]', body)?.value) || 70,
+      volume: app.bedSettings.volume,
+      led1: !!app.bedSettings.led1,
+      led1Br: app.bedSettings.led1Br,
+      led2Mode: app.bedSettings.led2Mode,
+      away: !!app.bedSettings.away,
+      pushToNode2: push
+    };
+    try {
+      const data = await api('PUT', `/api/homes/${app.home.id}/bedroom/settings`, req);
+      app.bedSettings = Object.assign({}, app.bedSettings, data.settings);
+      if (note) {
+        note.textContent = push
+          ? (data.node2Synced ? 'Saved and synced to Bedroom speaker.' : (data.node2Error || 'Saved locally.'))
+          : 'Saved successfully.';
+      }
+      toast(data.node2Synced ? 'Saved & synced to Bedroom speaker!' : 'Bedroom settings saved!', data.node2Error ? 'warn' : 'ok');
+    } catch (ex) {
+      if (note) note.textContent = ex.message;
+      toast(ex.message, 'danger');
+    }
+  }
+
+  function updateBedroomAudioUI() {
+    const ba = app.bedAudio;
+    $$('[data-bed-track-name]').forEach((el) => { el.textContent = ba.fileName; });
+    $$('[data-bed-audio-status]').forEach((el) => { el.textContent = ba.status; });
+    $$('[data-bed-vinyl]').forEach((el) => { el.classList.toggle('is-playing', !!(ba.playing || ba.streaming)); });
+    $$('[data-bed-play]').forEach((el) => {
+      const active = ba.playing || ba.streaming;
+      el.innerHTML = `${iconHtml(active ? 'pause' : 'play', 'ico-sm')}${active ? 'Pause' : 'Play'}`;
+    });
+    $$('[data-bed-cur]').forEach((el) => { el.textContent = fmtSec(ba.cur); });
+    $$('[data-bed-dur]').forEach((el) => { el.textContent = fmtSec(ba.dur); });
+    $$('[data-bed-prog-bar]').forEach((el) => { el.style.width = `${ba.dur > 0 ? Math.min(100, (ba.cur / ba.dur) * 100) : 0}%`; });
+  }
+
+  function handleBedroomFileSelect(file) {
+    stopBedroomAudio();
+    const ba = app.bedAudio;
+    if (ba.url) { try { URL.revokeObjectURL(ba.url); } catch (e) { /* ignore */ } }
+    ba.file = file;
+    ba.fileName = file.name;
+    ba.pcmBuffer = null;
+    ba.url = URL.createObjectURL(file);
+    ba.el = new Audio(ba.url);
+    ba.el.volume = clamp((app.bedSettings.volume || 70) / 100, 0, 1);
+    ba.el.addEventListener('loadedmetadata', () => { ba.dur = ba.el.duration || 0; ba.status = 'Ready to play or download'; updateBedroomAudioUI(); });
+    ba.el.addEventListener('timeupdate', () => { ba.cur = ba.el.currentTime || 0; updateBedroomAudioUI(); });
+    ba.el.addEventListener('ended', () => { ba.playing = false; ba.cur = 0; ba.status = 'Finished'; updateBedroomAudioUI(); });
+    ba.status = 'Loading track...';
+    updateBedroomAudioUI();
+  }
+
+  async function decodeToMono44100Int16(file) {
+    const arr = await file.arrayBuffer();
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ac = new AudioCtx();
+    const decoded = await ac.decodeAudioData(arr);
+    await ac.close();
+    const targetLen = Math.ceil(decoded.duration * 44100);
+    const off = new OfflineAudioContext(1, targetLen, 44100);
+    const src = off.createBufferSource();
+    src.buffer = decoded;
+    src.connect(off.destination);
+    src.start(0);
+    const rendered = await off.startRendering();
+    const ch = rendered.getChannelData(0);
+    const pcm = new Int16Array(ch.length);
+    for (let i = 0; i < ch.length; i++) {
+      const v = clamp(ch[i], -1, 1);
+      pcm[i] = v < 0 ? v * 0x8000 : v * 0x7FFF;
+    }
+    return pcm;
+  }
+
+  function encodeWavFromInt16(pcm, sampleRate = 44100) {
+    const buf = new ArrayBuffer(44 + pcm.byteLength);
+    const view = new DataView(buf);
+    const ws = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+    ws(0, 'RIFF'); view.setUint32(4, 36 + pcm.byteLength, true); ws(8, 'WAVE');
+    ws(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    ws(36, 'data'); view.setUint32(40, pcm.byteLength, true);
+    new Uint8Array(buf, 44).set(new Uint8Array(pcm.buffer));
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  async function toggleBedroomAudio() {
+    const ba = app.bedAudio;
+    if (!ba.file) { toast('Choose an audio file first.', 'warn'); return; }
+    if (ba.target === 'lan') {
+      if (ba.streaming) { ba.abort = true; ba.streaming = false; ba.status = 'Stream paused'; updateBedroomAudioUI(); return; }
+      try {
+        ba.abort = false; ba.streaming = true; ba.status = 'Converting to 44.1 kHz PCM...'; updateBedroomAudioUI();
+        if (!ba.pcmBuffer) ba.pcmBuffer = await decodeToMono44100Int16(ba.file);
+        ba.dur = ba.pcmBuffer.length / 44100;
+        const bytes = new Uint8Array(ba.pcmBuffer.buffer);
+        const chunkBytes = 16384;
+        const urlParam = encodeURIComponent(app.bedSettings.node2Url || 'http://phongngu.local');
+        for (let off = 0; off < bytes.length && !ba.abort; off += chunkBytes) {
+          const slice = bytes.subarray(off, Math.min(off + chunkBytes, bytes.length));
+          const res = await fetch(`/api/homes/${app.home.id}/bedroom/node2/audio?node2Url=${urlParam}`, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/octet-stream' }, body: slice
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || `Speaker stream failed (${res.status})`);
+          }
+          ba.cur = off / 88200;
+          ba.status = `Streaming to speaker... ${Math.round((off / bytes.length) * 100)}%`;
+          updateBedroomAudioUI();
+        }
+        ba.streaming = false;
+        ba.status = ba.abort ? 'Stopped' : 'Stream finished';
+        updateBedroomAudioUI();
+      } catch (ex) {
+        ba.streaming = false;
+        ba.status = ex.message;
+        toast(ex.message, 'warn', 3500);
+        updateBedroomAudioUI();
+      }
+      return;
+    }
+
+    if (!ba.el) return;
+    if (ba.playing) { ba.el.pause(); ba.playing = false; ba.status = 'Paused'; }
+    else { await ba.el.play().catch(() => {}); ba.playing = true; ba.status = 'Playing in browser preview'; }
+    updateBedroomAudioUI();
+  }
+
+  function stopBedroomAudio() {
+    const ba = app.bedAudio;
+    ba.abort = true; ba.streaming = false;
+    if (ba.el) { ba.el.pause(); ba.el.currentTime = 0; }
+    ba.playing = false; ba.cur = 0;
+    if (ba.file) ba.status = 'Stopped';
+    updateBedroomAudioUI();
+  }
+
+  async function downloadBedroomAudio() {
+    const ba = app.bedAudio;
+    if (!ba.file) { toast('Choose an audio file first to export WAV.', 'warn'); return; }
+    try {
+      ba.status = 'Preparing 44.1 kHz WAV...'; updateBedroomAudioUI();
+      if (!ba.pcmBuffer) ba.pcmBuffer = await decodeToMono44100Int16(ba.file);
+      const blob = encodeWavFromInt16(ba.pcmBuffer, 44100);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const baseName = (ba.fileName || 'bedroom_track').replace(/\.[^/.]+$/, '');
+      a.download = `${baseName}_44k1_mono.wav`;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 600);
+      ba.status = 'WAV downloaded!'; updateBedroomAudioUI();
+      toast('Downloaded 44.1 kHz WAV file!', 'ok');
+    } catch (ex) {
+      ba.status = 'Download failed'; updateBedroomAudioUI();
+      toast(ex.message, 'danger');
+    }
   }
 
   function exportCsv() {

@@ -1,4 +1,4 @@
-"""Per-home Live MQTT bridge (paho-mqtt), hybrid v9.3 Master-Slave simulator, and WebSocket broadcaster."""
+"""Per-home Live MQTT bridge (paho-mqtt), full-home simulator, and WebSocket broadcaster."""
 
 from __future__ import annotations
 
@@ -14,7 +14,19 @@ from fastapi import WebSocket
 
 from .db import Database
 
-LED_NAMES = ["OFF", "WHITE", "UV", "3S RGB", "10-COLOR"]
+LED_NAMES = [
+    "OFF",
+    "WHITE",
+    "UV",
+    "CUSTOM",
+    "3S RGB",
+    "RAINBOW",
+    "STATUS",
+    "CANDLE",
+    "CHASE",
+    "SUNRISE",
+    "POMODORO",
+]
 EMPTY_BASE_STATE = {
     "light": None,
     "air": None,
@@ -27,13 +39,20 @@ EMPTY_BASE_STATE = {
     "ledCount": 0,
     "bright": 0,
     "mode": "auto",
+    "night": 0,
+    "vol": 70,
+    "out_temp": None,
+    "out_rain": 0,
+    "pomodoro": 0,
+    "sunriseEn": 0,
+    "sunriseTime": "06:30",
     "alarm": 0,
     "muted": 0,
     "page": 0,
     "tv": 0,
     "tvCh": 0,
     "tftSynced": 0,
-    # Node 2 - Bedroom
+    # Bedroom
     "n2_on": 0,
     "n2_ldr": None,
     "n2_temp": None,
@@ -42,10 +61,21 @@ EMPTY_BASE_STATE = {
     "n2_alert": 0,
     "n2_ring": 0,
     "n2_led1": 0,
-    "n2_led1Br": 128,
+    "n2_led1Br": 50,
     "n2_led2": 0,
+    "n2_led2Mode": 0,
+    "n2_away": 0,
+    "n2_vol": 70,
     "n2_alarmEn": 0,
-    # Node 3 - Kitchen Slave
+    "n2_alarmH": 7,
+    "n2_alarmM": 0,
+    "n2_nightFrom": 22,
+    "n2_nightTo": 6,
+    "n2_tempMax": 36.0,
+    "n2_tempMin": 18.0,
+    "n2_humMax": 70.0,
+    "n2_humMin": 30.0,
+    # Kitchen
     "n3_on": 0,
     "n3_pir": 0,
     "n3_lux": None,
@@ -60,7 +90,7 @@ EMPTY_BASE_STATE = {
     "n3_lightMode": "AUTO",
     "n3_gasTest": 0,
     "n3_muted": 0,
-    # Node 4 - Front Door Lock
+    # Front Door Lock
     "n4_on": 0,
     "n4_open": 0,
     "n4_alert": 0,
@@ -163,7 +193,7 @@ class HomeRuntime:
             self.board_online = True
             self._init_sim_state()
             self._sim_task = asyncio.create_task(self._sim_loop())
-            await self.log_async("ok", "Server-side v9.3 Star Simulation started (Living Room Master M1 + 3 Slaves).")
+            await self.log_async("ok", "Home Simulation started (Living Room Hub & 3 Connected Rooms).")
         elif mode == "live":
             home = self.db.get_home(self.home_id)
             raw_home = self.db.get_home_raw(self.home_id)
@@ -301,8 +331,18 @@ class HomeRuntime:
             if k in obj:
                 self.base_state[k] = obj[k]
         self.base_state["mode"] = "auto" if str(self.base_state.get("mode", "")).lower() == "auto" else "manual"
-        lm = self.base_state.get("ledMode")
+        lm = str(self.base_state.get("ledMode") or "OFF").upper()
+        if lm == "10-COLOR":
+            lm = "RAINBOW"
+        elif lm == "CYCLE":
+            lm = "3S RGB"
         self.base_state["ledMode"] = lm if lm in LED_NAMES else "OFF"
+        self.base_state["night"] = 1 if self.base_state.get("night") else 0
+        try:
+            self.base_state["vol"] = int(_clamp(int(self.base_state.get("vol") if self.base_state.get("vol") is not None else 70), 0, 100))
+        except (TypeError, ValueError):
+            self.base_state["vol"] = 70
+        self.base_state["out_rain"] = 1 if self.base_state.get("out_rain") else 0
         has_tft = ("page" in obj) or ("tv" in obj) or ("tvCh" in obj)
         self.base_state["tftSynced"] = 1 if has_tft else 0
         if has_tft:
@@ -312,7 +352,7 @@ class HomeRuntime:
                 self.base_state["page"] = 0
             self.base_state["tv"] = 1 if self.base_state.get("tv") else 0
             try:
-                self.base_state["tvCh"] = int(_clamp(int(self.base_state.get("tvCh") or 0), 0, 11))
+                self.base_state["tvCh"] = int(_clamp(int(self.base_state.get("tvCh") or 0), 0, 12))
             except (TypeError, ValueError):
                 self.base_state["tvCh"] = 0
         else:
@@ -460,12 +500,20 @@ class HomeRuntime:
 
     def _init_sim_state(self) -> None:
         now = time.monotonic()
+        bed = self.db.get_bedroom_settings(self.home_id)
         self._sim_v = {
             "start": now,
             "autoMode": True,
             "manualLedMode": 1,
             "manualBright": 200,
             "ledColor": "#FFFFFF",
+            "nightQuiet": False,
+            "volume": 70,
+            "pomodoro": 0,
+            "sunriseEn": 0,
+            "sunriseTime": "06:30",
+            "outTemp": 31.4,
+            "outRain": 0,
             "muted": False,
             "page": 0,
             "tvMode": False,
@@ -492,9 +540,23 @@ class HomeRuntime:
             "customSpikeUntil": 0.0,
             "customVals": {},
             "n2": {
-                "ldr": 2200.0, "temp": 26.2, "hum": 58.0,
+                "ldr": 1100.0, "temp": 26.2, "hum": 58.0,
                 "dark": 0, "envAlert": 0, "ring": 0,
-                "led1": 0, "led1Br": 128, "led2": 0, "alarmEn": 0,
+                "led1": 1 if bed["led1"] else 0,
+                "led1Br": int(bed["led1Br"]),
+                "led2": 0,
+                "led2Mode": int(bed["led2Mode"]),
+                "away": 1 if bed["away"] else 0,
+                "vol": int(bed["volume"]),
+                "alarmEn": 1 if bed["alarmEn"] else 0,
+                "alarmH": int(bed["alarmH"]),
+                "alarmM": int(bed["alarmM"]),
+                "nightFrom": int(bed["nightFrom"]),
+                "nightTo": int(bed["nightTo"]),
+                "tempMax": float(bed["tempMax"]),
+                "tempMin": float(bed["tempMin"]),
+                "humMax": float(bed["humMax"]),
+                "humMin": float(bed["humMin"]),
             },
             "n3": {
                 "pir": 0, "lux": 320.0, "temp": 30.2, "hum": 60.0, "gas": 420.0,
@@ -576,11 +638,32 @@ class HomeRuntime:
             v["n2"]["led1"] = 0 if (v["n2"]["led1"] and s == "toggle") else (1 if s in ("1", "on", "toggle") else 0)
         elif topic.endswith("/cmd/bed_led1_br"):
             try:
-                v["n2"]["led1Br"] = int(_clamp(int(s), 0, 255))
+                raw_br = int(s)
+                v["n2"]["led1Br"] = int(_clamp(round(raw_br * 100 / 255) if raw_br > 100 else raw_br, 0, 100))
             except ValueError:
                 pass
         elif topic.endswith("/cmd/bed_led2"):
-            v["n2"]["led2"] = 0 if (v["n2"]["led2"] and s == "toggle") else (1 if s in ("1", "on", "toggle") else 0)
+            v["n2"]["led2Mode"] = (v["n2"]["led2Mode"] + 1) % 3 if s == "cycle" else (1 if s in ("1", "on") else (2 if s in ("2", "off") else 0))
+            v["n2"]["led2"] = 1 if v["n2"]["led2Mode"] == 1 else (0 if v["n2"]["led2Mode"] == 2 else v["n2"]["dark"])
+        elif topic.endswith("/cmd/bed_led2_mode"):
+            if s == "cycle":
+                v["n2"]["led2Mode"] = (v["n2"]["led2Mode"] + 1) % 3
+            elif s in ("0", "auto"):
+                v["n2"]["led2Mode"] = 0
+            elif s in ("1", "on"):
+                v["n2"]["led2Mode"] = 1
+            elif s in ("2", "off"):
+                v["n2"]["led2Mode"] = 2
+            v["n2"]["led2"] = 1 if v["n2"]["led2Mode"] == 1 else (0 if v["n2"]["led2Mode"] == 2 else v["n2"]["dark"])
+        elif topic.endswith("/cmd/bed_away"):
+            v["n2"]["away"] = 1 if s in ("1", "on", "true", "away") else 0
+            if v["n2"]["away"]:
+                v["n2"]["led1"] = 0
+        elif topic.endswith("/cmd/bed_vol"):
+            try:
+                v["n2"]["vol"] = int(_clamp(int(s), 0, 100))
+            except ValueError:
+                pass
         elif topic.endswith("/cmd/bed_alarm"):
             if s == "ring":
                 v["n2"]["ring"] = 1
@@ -590,15 +673,54 @@ class HomeRuntime:
                 v["n2"]["alarmEn"] = 0 if v["n2"]["alarmEn"] else 1
         elif topic.endswith("/cmd/mode"):
             v["autoMode"] = s == "auto"
+        elif topic.endswith("/cmd/night"):
+            if s == "toggle":
+                v["nightQuiet"] = not v["nightQuiet"]
+            else:
+                v["nightQuiet"] = s in ("1", "on", "true")
+        elif topic.endswith("/cmd/vol"):
+            try:
+                v["volume"] = int(_clamp(int(s), 0, 100))
+            except ValueError:
+                pass
+        elif topic.endswith("/cmd/pomodoro"):
+            try:
+                v["pomodoro"] = int(_clamp(int(s), 0, 120))
+            except ValueError:
+                v["pomodoro"] = 25 if s in ("on", "start") else 0
+            if v["pomodoro"] > 0:
+                v["autoMode"] = False
+                v["manualLedMode"] = 10
+        elif topic.endswith("/cmd/sunrise"):
+            if s.startswith("1"):
+                v["sunriseEn"] = 1
+                parts = payload.strip().split(",")
+                if len(parts) > 1 and ":" in parts[1]:
+                    v["sunriseTime"] = parts[1][:5]
+            else:
+                v["sunriseEn"] = 0
         elif topic.endswith("/cmd/led"):
             v["autoMode"] = False
             if s == "toggle":
-                v["manualLedMode"] = (v["manualLedMode"] + 1) % 5
+                v["manualLedMode"] = (v["manualLedMode"] + 1) % len(LED_NAMES)
             else:
                 v["manualLedMode"] = 1 if s in ("on", "1") else 0
         elif topic.endswith("/cmd/led_mode"):
             v["autoMode"] = False
-            v["manualLedMode"] = {"off": 0, "1": 0, "white": 1, "2": 1, "uv": 2, "3": 2, "cycle": 3, "rgb": 3, "4": 3, "rainbow": 4, "5": 4}.get(s, 0)
+            mode_map = {
+                "off": 0, "0": 0,
+                "white": 1, "1": 1,
+                "uv": 2, "2": 2,
+                "custom": 3, "3": 3,
+                "cycle": 4, "rgb": 4, "3s rgb": 4, "4": 4,
+                "rainbow": 5, "10-color": 5, "5": 5,
+                "status": 6, "6": 6,
+                "candle": 7, "7": 7,
+                "chase": 8, "8": 8,
+                "sunrise": 9, "9": 9,
+                "pomodoro": 10, "10": 10,
+            }
+            v["manualLedMode"] = mode_map.get(s, 0)
         elif topic.endswith("/cmd/led_bright"):
             try:
                 v["manualBright"] = int(_clamp(int(s), 0, 255))
@@ -608,6 +730,8 @@ class HomeRuntime:
             hx = s.lstrip("#")
             if len(hx) == 6 and all(c in "0123456789abcdef" for c in hx):
                 v["ledColor"] = "#" + hx.upper()
+                v["autoMode"] = False
+                v["manualLedMode"] = 3
         elif topic.endswith("/cmd/speaker"):
             pass
         elif topic.endswith("/cmd/mute"):
@@ -621,7 +745,7 @@ class HomeRuntime:
                     if btn == 1:
                         v["tvMode"] = False
                     else:
-                        v["tvChannel"] = (v["tvChannel"] + (1 if btn == 2 else 11)) % 12
+                        v["tvChannel"] = (v["tvChannel"] + (1 if btn == 2 else 12)) % 13
                 elif btn == 1:
                     if v["page"] == 0:
                         v["tvMode"] = True
@@ -629,7 +753,7 @@ class HomeRuntime:
                         v["autoMode"] = not v["autoMode"]
                     elif v["page"] == 2:
                         v["autoMode"] = False
-                        v["manualLedMode"] = (v["manualLedMode"] + 1) % 5
+                        v["manualLedMode"] = (v["manualLedMode"] + 1) % len(LED_NAMES)
                     else:
                         v["page"] = 0
                 else:
@@ -652,25 +776,49 @@ class HomeRuntime:
         elif topic.endswith("/cmd/tv_ch"):
             v["tvMode"] = True
             if s in ("prev", "left", "-1"):
-                v["tvChannel"] = (v["tvChannel"] + 11) % 12
+                v["tvChannel"] = (v["tvChannel"] + 12) % 13
             elif s in ("next", "right"):
-                v["tvChannel"] = (v["tvChannel"] + 1) % 12
+                v["tvChannel"] = (v["tvChannel"] + 1) % 13
             elif s in ("random", "rand"):
-                nxt = random.randint(0, 11)
+                nxt = random.randint(0, 12)
                 if nxt == v["tvChannel"]:
-                    nxt = (nxt + 1) % 12
+                    nxt = (nxt + 1) % 13
                 v["tvChannel"] = nxt
             elif s.startswith("ch"):
                 try:
-                    v["tvChannel"] = int(_clamp(int(s[2:]) - 1, 0, 11))
+                    v["tvChannel"] = int(_clamp(int(s[2:]) - 1, 0, 12))
                 except ValueError:
                     pass
             else:
                 try:
-                    v["tvChannel"] = int(_clamp(int(s), 0, 11))
+                    v["tvChannel"] = int(_clamp(int(s), 0, 12))
                 except ValueError:
                     pass
         self._apply_sim_logic(now)
+
+    def sync_bedroom_settings(self, bed: dict) -> None:
+        v = self._sim_v
+        if not v:
+            return
+        n2 = v["n2"]
+        n2["alarmEn"] = 1 if bed.get("alarmEn") else 0
+        n2["alarmH"] = int(bed.get("alarmH", 7))
+        n2["alarmM"] = int(bed.get("alarmM", 0))
+        n2["nightFrom"] = int(bed.get("nightFrom", 22))
+        n2["nightTo"] = int(bed.get("nightTo", 6))
+        n2["tempMax"] = float(bed.get("tempMax", 36.0))
+        n2["tempMin"] = float(bed.get("tempMin", 18.0))
+        n2["humMax"] = float(bed.get("humMax", 70.0))
+        n2["humMin"] = float(bed.get("humMin", 30.0))
+        n2["vol"] = int(bed.get("volume", 70))
+        if "led1" in bed:
+            n2["led1"] = 1 if bed["led1"] else 0
+        if "led1Br" in bed:
+            n2["led1Br"] = int(_clamp(int(bed["led1Br"]), 0, 100))
+        if "led2Mode" in bed:
+            n2["led2Mode"] = int(_clamp(int(bed["led2Mode"]), 0, 2))
+        if "away" in bed:
+            n2["away"] = 1 if bed["away"] else 0
 
     def _apply_sim_logic(self, now: float) -> None:
         v = self._sim_v
@@ -755,14 +903,25 @@ class HomeRuntime:
             n4["servoAngle"] = 0
             v["remoteAlarm"] = False
 
-        n2["dark"] = 1 if n2["ldr"] < 1500 else 0
-        if n2["temp"] > 32.0:
+        # Bedroom LDR: higher ADC value means darker room (phongngu.ino: LDR_TOI=2000, LDR_SANG=700)
+        if n2["ldr"] > 2000:
+            n2["dark"] = 1
+        elif n2["ldr"] < 700:
+            n2["dark"] = 0
+        if n2["led2Mode"] == 1:
+            n2["led2"] = 1
+        elif n2["led2Mode"] == 2:
+            n2["led2"] = 0
+        else:
+            n2["led2"] = 1 if n2["dark"] else 0
+
+        if n2["temp"] > n2["tempMax"]:
             n2["envAlert"] = 1
-        elif n2["temp"] < 18.0:
+        elif n2["temp"] < n2["tempMin"]:
             n2["envAlert"] = 2
-        elif n2["hum"] > 70.0:
+        elif n2["hum"] > n2["humMax"]:
             n2["envAlert"] = 3
-        elif n2["hum"] < 30.0:
+        elif n2["hum"] < n2["humMin"]:
             n2["envAlert"] = 4
         else:
             n2["envAlert"] = 0
@@ -802,10 +961,12 @@ class HomeRuntime:
                 v["vibLevel"] = 0
 
         n2, n3, n4 = v["n2"], v["n3"], v["n4"]
-        target_n2t = 35.2 if sc.get("bedHot") else 26.2
+        target_n2t = 37.2 if sc.get("bedHot") else 26.2
         n2["temp"] += (target_n2t - n2["temp"]) * 0.14 + noise(0.1)
         n2["hum"] += (58.0 - n2["hum"]) * 0.05 + noise(0.4)
-        n2["ldr"] = _clamp(n2["ldr"] + noise(35) + (2200.0 - n2["ldr"]) * 0.06, 0, 4095)
+        target_ldr = 2650.0 if sc.get("light", 62.0) < 30 else 1100.0
+        n2["ldr"] = _clamp(n2["ldr"] + noise(35) + (target_ldr - n2["ldr"]) * 0.12, 0, 4095)
+        v["outTemp"] = round(31.4 + math.sin(now * 0.02) * 0.6, 1)
 
         target_n3t = 46.5 if sc.get("kitchenHot") else (31.5 if sc["gas"] else 30.2)
         n3["temp"] += (target_n3t - n3["temp"]) * 0.16 + noise(0.1)
@@ -835,6 +996,13 @@ class HomeRuntime:
             "ledCount": v["out"]["ledCount"],
             "bright": v["out"]["bright"],
             "mode": "auto" if v["autoMode"] else "manual",
+            "night": 1 if v["nightQuiet"] else 0,
+            "vol": v["volume"],
+            "out_temp": v["outTemp"],
+            "out_rain": v["outRain"],
+            "pomodoro": v["pomodoro"],
+            "sunriseEn": v["sunriseEn"],
+            "sunriseTime": v["sunriseTime"],
             "alarm": v["out"]["alarm"],
             "muted": 1 if v["muted"] else 0,
             "page": v["page"],
@@ -851,7 +1019,18 @@ class HomeRuntime:
             "n2_led1": v["n2"]["led1"],
             "n2_led1Br": v["n2"]["led1Br"],
             "n2_led2": v["n2"]["led2"],
+            "n2_led2Mode": v["n2"]["led2Mode"],
+            "n2_away": v["n2"]["away"],
+            "n2_vol": v["n2"]["vol"],
             "n2_alarmEn": v["n2"]["alarmEn"],
+            "n2_alarmH": v["n2"]["alarmH"],
+            "n2_alarmM": v["n2"]["alarmM"],
+            "n2_nightFrom": v["n2"]["nightFrom"],
+            "n2_nightTo": v["n2"]["nightTo"],
+            "n2_tempMax": v["n2"]["tempMax"],
+            "n2_tempMin": v["n2"]["tempMin"],
+            "n2_humMax": v["n2"]["humMax"],
+            "n2_humMin": v["n2"]["humMin"],
             "n3_on": 1,
             "n3_pir": v["n3"]["pir"],
             "n3_lux": round(v["n3"]["lux"], 1),

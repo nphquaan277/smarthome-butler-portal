@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Smart Home v9.3 · Full-House ESP-NOW Simulator &amp; 14-Test Suite</title>
+<title>Smart Home · Full-House Interactive Simulator &amp; Test Suite</title>
 <style>
   :root {
     --bg: #F3F7FC;
@@ -246,9 +246,9 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <div class="brand-badge">v9.3</div>
+      <div class="brand-badge">SH</div>
       <div>
-        <h1>Smart Home v9.3 · Full-House ESP-NOW Simulator &amp; Test Suite</h1>
+        <h1>Smart Home · Full-House Interactive Simulator &amp; Test Suite</h1>
         <p>Living Room Master (Node 1) &harr; Kitchen (Node 3) · Bedroom (Node 2) · Front Door Lock (Node 4)</p>
       </div>
     </div>
@@ -277,8 +277,8 @@
     <div class="card-body topo-grid">
       <div>
         <div class="topo-svg-wrap">
-          <svg viewBox="0 0 640 280" aria-label="ESP-NOW Star Topology v9.3">
-            <!-- Links to Living Room Master M1 -->
+          <svg viewBox="0 0 640 280" aria-label="Smart Home Room Topology">
+            <!-- Links to Living Room Hub -->
             <line id="link-n3" x1="150" y1="74" x2="320" y2="140" stroke="#EA580C" stroke-width="3.5" class="link-active" />
             <line id="link-n2" x1="490" y1="74" x2="320" y2="140" stroke="#7C3AED" stroke-width="3.5" class="link-active" />
             <line id="link-n4" x1="320" y1="226" x2="320" y2="140" stroke="#0891B2" stroke-width="3.5" class="link-active" />
@@ -325,7 +325,7 @@
           </svg>
         </div>
         <div class="node-toggles">
-          <button class="node-toggle" id="tog-n1" type="button"><i class="dot"></i>Living Master (M1): ON</button>
+          <button class="node-toggle" id="tog-n1" type="button"><i class="dot"></i>Living Hub: ON</button>
           <button class="node-toggle" id="tog-n3" type="button"><i class="dot"></i>Kitchen (N3): ON</button>
           <button class="node-toggle" id="tog-n2" type="button"><i class="dot"></i>Bedroom (N2): ON</button>
           <button class="node-toggle" id="tog-n4" type="button"><i class="dot"></i>Front Door (N4): ON</button>
@@ -335,14 +335,14 @@
 
       <div>
         <div class="pkt-tabs">
-          <button class="pkt-tab active" data-pkt="home" type="button">HomeStatePacket (59B)</button>
+          <button class="pkt-tab active" data-pkt="home" type="button">Whole-Home Packet</button>
           <button class="pkt-tab" data-pkt="n3" type="button">Node3Packet (22B)</button>
           <button class="pkt-tab" data-pkt="n2" type="button">Node2Packet (16B)</button>
           <button class="pkt-tab" data-pkt="n4" type="button">Node4Packet (5B)</button>
         </div>
         <pre id="pkt-json" class="pkt-pre"></pre>
         <div class="relay-summary">
-          <div class="relay-mini"><b>Master M1 aggregates:</b> Local N1 + N3 (22B) + N2 (16B) + N4 (5B) &rarr; broadcasts 59B</div>
+          <div class="relay-mini"><b>Living Hub aggregates:</b> Living + Kitchen + Bedroom + Front Door into one broadcast</div>
           <div class="relay-mini"><b>N3 receives missing 3 rooms:</b> M1 Living, N2 Bedroom, N4 Door</div>
           <div class="relay-mini"><b>N2 receives missing 3 rooms:</b> M1 Living, N3 Kitchen, N4 Door</div>
           <div class="relay-mini"><b>N4 receives missing 3 rooms:</b> M1 Living, N3 Kitchen, N2 Bedroom</div>
@@ -386,7 +386,7 @@
             </div>
           </div>
           <div class="ctrl-box">
-            <div class="ctrl-title">Thresholds (nhabep.ino v9.3)</div>
+            <div class="ctrl-title">Thresholds (Kitchen)</div>
             <div style="font-size:11.6px;color:var(--muted)">
               MQ-2: ON <code>&ge;1600</code> / OFF <code>&le;1400</code> &nbsp;|&nbsp;
               Fan Temp: ON <code>40°C</code> / OFF <code>37°C</code><br />
@@ -463,9 +463,9 @@
         </div>
         <div class="controls-col">
           <div class="ctrl-box">
-            <div class="ctrl-title">DHT22 Comfort &amp; Lighting (18–32°C · 30–70%)</div>
-            <label class="slider-row"><span>DHT22 Temp</span><input id="n2-temp" type="range" min="10" max="42" step="0.5" value="26" /><span class="slider-val" id="n2-temp-v">26.0°C</span></label>
-            <label class="slider-row"><span>DHT22 Hum</span><input id="n2-hum" type="range" min="15" max="95" value="58" /><span class="slider-val" id="n2-hum-v">58%</span></label>
+            <div class="ctrl-title">DHT11 Comfort &amp; Lighting (18–36°C · 30–70%)</div>
+            <label class="slider-row"><span>DHT11 Temp</span><input id="n2-temp" type="range" min="10" max="42" step="0.5" value="26" /><span class="slider-val" id="n2-temp-v">26.0°C</span></label>
+            <label class="slider-row"><span>DHT11 Hum</span><input id="n2-hum" type="range" min="15" max="95" value="58" /><span class="slider-val" id="n2-hum-v">58%</span></label>
             <label class="slider-row"><span>LDR Raw</span><input id="n2-ldr" type="range" min="0" max="4095" value="2200" /><span class="slider-val" id="n2-ldr-v">2200</span></label>
             <label class="slider-row"><span>Potentiometer</span><input id="n2-pot" type="range" min="0" max="4095" value="2800" /><span class="slider-val" id="n2-pot-v">2800</span></label>
             <label class="slider-row"><span>Sim Hour</span><input id="n2-hour" type="range" min="0" max="23" value="14" /><span class="slider-val" id="n2-hour-v">14:00</span></label>
@@ -671,7 +671,7 @@
     logs.length = 0;
     syncInputsFromState();
     for (let i = 0; i < 4; i++) stepSim(0.25);
-    logEvt('ok', 'Full-Home v9.3 simulation reset to calm baseline (Living Room Master M1).');
+    logEvt('ok', 'Full-Home simulation reset to calm baseline (Living Room Hub + 3 rooms).');
     renderAll();
   }
 
@@ -1459,8 +1459,8 @@
 
   const TESTS = [
     {
-      id: 'T01', name: 'ESP-NOW v9.3 Star Sync (3 Slaves -> M1 Master -> 59B Broadcast)',
-      desc: 'Verifies Master M1 receives N3(22B)/N2(16B)/N4(5B) and broadcasts 59B HomeStatePacket so every slave sees the 3 rooms it lacks.',
+      id: 'T01', name: '4-Room Star Sync (3 Rooms -> Living Hub -> Broadcast)',
+      desc: 'Verifies Living Room hub receives Kitchen/Bedroom/Door data and broadcasts updates so every room sees the other 3 rooms.',
       run(tr) {
         stepSim(0.5);
         assert(sim.n1.node3Online && sim.n1.node2Online && sim.n1.node4Online, 'Master M1 sees all 3 slaves ONLINE', tr);

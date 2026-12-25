@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -112,6 +117,77 @@ class ScenarioReq(BaseModel):
 class IngestReq(BaseModel):
     macId: str | None = None
     payload: dict[str, Any]
+
+
+class BedroomSettingsReq(BaseModel):
+    node2Url: str = Field(default="http://phongngu.local", max_length=120)
+    alarmEn: bool = False
+    alarmH: int = Field(default=7, ge=0, le=23)
+    alarmM: int = Field(default=0, ge=0, le=59)
+    nightFrom: int = Field(default=22, ge=0, le=23)
+    nightTo: int = Field(default=6, ge=0, le=23)
+    tempMax: float = Field(default=36.0, ge=10.0, le=60.0)
+    tempMin: float = Field(default=18.0, ge=0.0, le=50.0)
+    humMax: float = Field(default=70.0, ge=10.0, le=100.0)
+    humMin: float = Field(default=30.0, ge=0.0, le=95.0)
+    volume: int = Field(default=70, ge=0, le=100)
+    led1: bool = False
+    led1Br: int = Field(default=50, ge=0, le=100)
+    led2Mode: int = Field(default=0, ge=0, le=2)
+    away: bool = False
+    pushToNode2: bool = False
+
+
+class BedroomCmdReq(BaseModel):
+    key: str = Field(min_length=1, max_length=16)
+    value: str = Field(default="", max_length=32)
+    node2Url: str | None = None
+
+
+def _validate_node2_url(raw_url: str) -> str:
+    url = (raw_url or "http://phongngu.local").strip().rstrip("/")
+    if not url.startswith("http://"):
+        raise HTTPException(status_code=400, detail="Bedroom speaker URL must start with http://")
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if not host:
+        raise HTTPException(status_code=400, detail="Invalid Bedroom speaker address.")
+    port = parsed.port or 80
+    if port != 80 and not (8000 <= port <= 8999):
+        raise HTTPException(status_code=400, detail="Only port 80 or 8000-8999 is allowed for the Bedroom speaker.")
+    allowed_host = False
+    if host.endswith(".local") and re.match(r"^[a-z0-9-]+(\.[a-z0-9-]+)*\.local$", host):
+        allowed_host = True
+    else:
+        try:
+            ip = ipaddress.ip_address(host)
+            if ip.version == 4 and ip.is_private and not ip.is_link_local and not ip.is_loopback and not ip.is_multicast:
+                allowed_host = True
+        except ValueError:
+            allowed_host = False
+    if not allowed_host:
+        raise HTTPException(
+            status_code=400,
+            detail="Only local LAN addresses (192.168.x.x, 10.x.x.x, 172.16-31.x.x) or *.local mDNS names are permitted.",
+        )
+    return f"http://{host}" if port == 80 else f"http://{host}:{port}"
+
+
+def _http_get_sync(url: str, timeout: float = 3.0) -> tuple[int, str]:
+    req = urllib.request.Request(url, method="GET")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.status, resp.read(2048).decode("utf-8", errors="ignore")
+
+
+def _http_post_bytes_sync(url: str, payload: bytes, timeout: float = 4.0) -> int:
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        method="POST",
+        headers={"Content-Type": "application/octet-stream"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.status
 
 
 # ---------------- Helpers ----------------
@@ -382,6 +458,148 @@ def clear_logs(home_id: str, user: dict = Depends(current_user)):
     owned_home(home_id, user)
     db.clear_logs(home_id)
     return {"ok": True}
+
+
+# ---------------- Bedroom Speaker & Alarm API (Node 2) ----------------
+@app.get("/api/homes/{home_id}/bedroom/settings")
+def get_bedroom_settings_api(home_id: str, user: dict = Depends(current_user)):
+    owned_home(home_id, user)
+    return {"settings": db.get_bedroom_settings(home_id)}
+
+
+@app.put("/api/homes/{home_id}/bedroom/settings")
+async def save_bedroom_settings_api(home_id: str, body: BedroomSettingsReq, user: dict = Depends(current_user)):
+    owned_home(home_id, user)
+    if body.tempMin >= body.tempMax:
+        raise HTTPException(status_code=400, detail="Min temperature must be lower than max temperature.")
+    if body.humMin >= body.humMax:
+        raise HTTPException(status_code=400, detail="Min humidity must be lower than max humidity.")
+    clean_url = _validate_node2_url(body.node2Url)
+    saved = db.save_bedroom_settings(
+        home_id,
+        {
+            "node2Url": clean_url,
+            "alarmEn": body.alarmEn,
+            "alarmH": body.alarmH,
+            "alarmM": body.alarmM,
+            "nightFrom": body.nightFrom,
+            "nightTo": body.nightTo,
+            "tempMax": body.tempMax,
+            "tempMin": body.tempMin,
+            "humMax": body.humMax,
+            "humMin": body.humMin,
+            "volume": body.volume,
+            "led1": body.led1,
+            "led1Br": body.led1Br,
+            "led2Mode": body.led2Mode,
+            "away": body.away,
+        },
+    )
+    rt = runtime_mgr.get(home_id)
+    if rt.conn_mode == "sim":
+        rt.sync_bedroom_settings(saved)
+        await rt._sim_publish_once()
+
+    synced = False
+    err_msg = ""
+    if body.pushToNode2:
+        unix_now = int(time.time())
+        qs = urllib.parse.urlencode(
+            {
+                "ae": 1 if saved["alarmEn"] else 0,
+                "ah": saved["alarmH"],
+                "am": saved["alarmM"],
+                "nf": saved["nightFrom"],
+                "nt": saved["nightTo"],
+                "tx": saved["tempMax"],
+                "tn": saved["tempMin"],
+                "hx": saved["humMax"],
+                "hn": saved["humMin"],
+            }
+        )
+        try:
+            await asyncio.to_thread(_http_get_sync, f"{clean_url}/t?x={unix_now}", 2.5)
+            await asyncio.to_thread(_http_get_sync, f"{clean_url}/s?{qs}", 3.0)
+            synced = True
+            await rt.log_async("ok", f"Synced Bedroom alarm & comfort thresholds to {clean_url}.")
+        except Exception as exc:
+            err_msg = f"Could not reach Bedroom speaker at {clean_url} ({exc}). Settings were saved locally."
+            await rt.log_async("warn", err_msg)
+
+    return {"settings": saved, "node2Synced": synced, "node2Error": err_msg}
+
+
+@app.post("/api/homes/{home_id}/bedroom/node2/cmd")
+async def bedroom_node2_cmd(home_id: str, body: BedroomCmdReq, user: dict = Depends(current_user)):
+    owned_home(home_id, user)
+    allowed_keys = {"l1", "l2", "away", "home", "br", "vol", "stop"}
+    key = body.key.strip().lower()
+    if key not in allowed_keys:
+        raise HTTPException(status_code=400, detail="Unsupported Bedroom command key.")
+    val = body.value.strip()
+
+    saved = db.get_bedroom_settings(home_id)
+    updates: dict[str, Any] = {}
+    if key == "l1":
+        updates["led1"] = val in ("1", "on", "true") if val else (not saved["led1"])
+    elif key == "br":
+        try:
+            updates["led1Br"] = max(0, min(100, int(val)))
+        except ValueError:
+            pass
+    elif key == "l2":
+        try:
+            updates["led2Mode"] = max(0, min(2, int(val)))
+        except ValueError:
+            updates["led2Mode"] = (saved["led2Mode"] + 1) % 3
+    elif key == "vol":
+        try:
+            updates["volume"] = max(0, min(100, int(val)))
+        except ValueError:
+            pass
+    elif key == "away":
+        updates["away"] = True
+        updates["led1"] = False
+    elif key == "home":
+        updates["away"] = False
+    if updates:
+        saved = db.save_bedroom_settings(home_id, updates)
+
+    rt = runtime_mgr.get(home_id)
+    if rt.conn_mode == "sim":
+        rt.sync_bedroom_settings(saved)
+        if key == "stop" and rt._sim_v:
+            rt._sim_v["n2"]["ring"] = 0
+        await rt._sim_publish_once()
+
+    clean_url = _validate_node2_url(body.node2Url or saved["node2Url"])
+    forwarded = False
+    err_msg = ""
+    if body.node2Url is not None:
+        qs = urllib.parse.urlencode({"k": key, "v": val})
+        try:
+            await asyncio.to_thread(_http_get_sync, f"{clean_url}/c?{qs}", 2.5)
+            forwarded = True
+        except Exception as exc:
+            err_msg = f"Bedroom speaker unreachable at {clean_url} ({exc})."
+    return {"ok": True, "settings": saved, "forwarded": forwarded, "node2Error": err_msg}
+
+
+@app.post("/api/homes/{home_id}/bedroom/node2/audio")
+async def bedroom_node2_audio(home_id: str, request: Request, node2Url: str | None = None, user: dict = Depends(current_user)):
+    owned_home(home_id, user)
+    saved = db.get_bedroom_settings(home_id)
+    clean_url = _validate_node2_url(node2Url or saved["node2Url"])
+    pcm = await request.body()
+    if not pcm:
+        raise HTTPException(status_code=400, detail="Empty audio chunk.")
+    if len(pcm) > 512 * 1024:
+        raise HTTPException(status_code=413, detail="Audio chunk too large (max 512 KB per request).")
+    try:
+        status = await asyncio.to_thread(_http_post_bytes_sync, f"{clean_url}/a", pcm, 4.0)
+        return {"ok": 200 <= status < 300, "bytesSent": len(pcm), "status": status}
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Could not stream audio to Bedroom speaker ({clean_url}): {exc}") from exc
 
 
 # ---------------- WebSocket Live Stream ----------------

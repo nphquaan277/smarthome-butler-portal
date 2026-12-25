@@ -142,6 +142,27 @@ class Database:
             )
             """,
             "CREATE INDEX IF NOT EXISTS idx_log_home_ts ON event_logs (home_id, ts)",
+            """
+            CREATE TABLE IF NOT EXISTS bedroom_settings (
+                home_id TEXT PRIMARY KEY REFERENCES homes(id) ON DELETE CASCADE,
+                node2_url TEXT NOT NULL DEFAULT 'http://phongngu.local',
+                alarm_en INTEGER NOT NULL DEFAULT 0,
+                alarm_h INTEGER NOT NULL DEFAULT 7,
+                alarm_m INTEGER NOT NULL DEFAULT 0,
+                night_from INTEGER NOT NULL DEFAULT 22,
+                night_to INTEGER NOT NULL DEFAULT 6,
+                temp_max REAL NOT NULL DEFAULT 36.0,
+                temp_min REAL NOT NULL DEFAULT 18.0,
+                hum_max REAL NOT NULL DEFAULT 70.0,
+                hum_min REAL NOT NULL DEFAULT 30.0,
+                volume INTEGER NOT NULL DEFAULT 70,
+                led1 INTEGER NOT NULL DEFAULT 0,
+                led1_br INTEGER NOT NULL DEFAULT 50,
+                led2_mode INTEGER NOT NULL DEFAULT 0,
+                away INTEGER NOT NULL DEFAULT 0,
+                updated_at BIGINT NOT NULL
+            )
+            """,
         ]
         for s in stmts:
             self.execute(s)
@@ -221,12 +242,20 @@ class Database:
                 home_id = existing_home["id"]
                 cur_widgets = json.loads(existing_home.get("widgets_json") or "[]")
                 cur_types = {w.get("type") for w in cur_widgets}
+                cur_wstr = str(existing_home.get("widgets_json") or "")
+                cur_loc = str(existing_home.get("location") or "")
                 needs_preset_upgrade = (
                     not cur_widgets
                     or "espnow-peers" not in cur_types
                     or "bedroom-door" in cur_types
-                    or "v9.2" in str(existing_home.get("location") or "")
-                    or "Live 4-Node Mesh" not in str(existing_home.get("location") or "")
+                    or "v9." in cur_loc
+                    or "Live 4-Node Mesh" in cur_loc
+                    or "Master-Slave" in cur_wstr
+                    or "v9." in cur_wstr
+                    or "Node 2" in cur_wstr
+                    or "Node 3" in cur_wstr
+                    or "Node 4" in cur_wstr
+                    or "ILI9341" in cur_wstr
                 )
                 self.execute(
                     "UPDATE homes SET name = ?, location = ?, broker_host = ?, broker_port = ?, widgets_json = ? WHERE id = ?",
@@ -530,3 +559,110 @@ class Database:
 
     def clear_logs(self, home_id: str) -> None:
         self.execute("DELETE FROM event_logs WHERE home_id = ?", (home_id,))
+
+    # ---------------- Bedroom Settings (Node 2) ----------------
+    def get_bedroom_settings(self, home_id: str) -> dict:
+        row = self.execute("SELECT * FROM bedroom_settings WHERE home_id = ?", (home_id,), fetch="one")
+        if not row:
+            return {
+                "homeId": home_id,
+                "node2Url": "http://phongngu.local",
+                "alarmEn": False,
+                "alarmH": 7,
+                "alarmM": 0,
+                "nightFrom": 22,
+                "nightTo": 6,
+                "tempMax": 36.0,
+                "tempMin": 18.0,
+                "humMax": 70.0,
+                "humMin": 30.0,
+                "volume": 70,
+                "led1": False,
+                "led1Br": 50,
+                "led2Mode": 0,
+                "away": False,
+            }
+        return {
+            "homeId": row["home_id"],
+            "node2Url": row["node2_url"],
+            "alarmEn": bool(row["alarm_en"]),
+            "alarmH": int(row["alarm_h"]),
+            "alarmM": int(row["alarm_m"]),
+            "nightFrom": int(row["night_from"]),
+            "nightTo": int(row["night_to"]),
+            "tempMax": float(row["temp_max"]),
+            "tempMin": float(row["temp_min"]),
+            "humMax": float(row["hum_max"]),
+            "humMin": float(row["hum_min"]),
+            "volume": int(row["volume"]),
+            "led1": bool(row["led1"]),
+            "led1Br": int(row["led1_br"]),
+            "led2Mode": int(row["led2_mode"]),
+            "away": bool(row["away"]),
+        }
+
+    def save_bedroom_settings(self, home_id: str, data: dict) -> dict:
+        cur = self.get_bedroom_settings(home_id)
+        merged = {**cur, **{k: v for k, v in data.items() if v is not None}}
+        now = int(time.time() * 1000)
+        exists = self.execute("SELECT 1 AS ok FROM bedroom_settings WHERE home_id = ?", (home_id,), fetch="one")
+        if exists:
+            self.execute(
+                """
+                UPDATE bedroom_settings
+                   SET node2_url = ?, alarm_en = ?, alarm_h = ?, alarm_m = ?,
+                       night_from = ?, night_to = ?, temp_max = ?, temp_min = ?,
+                       hum_max = ?, hum_min = ?, volume = ?, led1 = ?, led1_br = ?,
+                       led2_mode = ?, away = ?, updated_at = ?
+                 WHERE home_id = ?
+                """,
+                (
+                    str(merged["node2Url"]).strip() or "http://phongngu.local",
+                    1 if merged["alarmEn"] else 0,
+                    int(merged["alarmH"]),
+                    int(merged["alarmM"]),
+                    int(merged["nightFrom"]),
+                    int(merged["nightTo"]),
+                    float(merged["tempMax"]),
+                    float(merged["tempMin"]),
+                    float(merged["humMax"]),
+                    float(merged["humMin"]),
+                    int(merged["volume"]),
+                    1 if merged["led1"] else 0,
+                    int(merged["led1Br"]),
+                    int(merged["led2Mode"]),
+                    1 if merged["away"] else 0,
+                    now,
+                    home_id,
+                ),
+            )
+        else:
+            self.execute(
+                """
+                INSERT INTO bedroom_settings (
+                    home_id, node2_url, alarm_en, alarm_h, alarm_m,
+                    night_from, night_to, temp_max, temp_min, hum_max, hum_min,
+                    volume, led1, led1_br, led2_mode, away, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    home_id,
+                    str(merged["node2Url"]).strip() or "http://phongngu.local",
+                    1 if merged["alarmEn"] else 0,
+                    int(merged["alarmH"]),
+                    int(merged["alarmM"]),
+                    int(merged["nightFrom"]),
+                    int(merged["nightTo"]),
+                    float(merged["tempMax"]),
+                    float(merged["tempMin"]),
+                    float(merged["humMax"]),
+                    float(merged["humMin"]),
+                    int(merged["volume"]),
+                    1 if merged["led1"] else 0,
+                    int(merged["led1Br"]),
+                    int(merged["led2Mode"]),
+                    1 if merged["away"] else 0,
+                    now,
+                ),
+            )
+        return self.get_bedroom_settings(home_id)
