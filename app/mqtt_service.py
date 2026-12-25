@@ -384,10 +384,27 @@ class HomeRuntime:
                 try:
                     cand = json.loads(payload)
                     if isinstance(cand, dict) and "light" in cand and "air" in cand:
+                        parsed_obj = cand
                         urgent = self._ingest_base_state(cand)
                         matched = True
                 except Exception:
                     pass
+            # Fallback: if direct Bedroom MQTT hasn't arrived in 15s, sync mac_bedroom from Master relay
+            if (
+                topic == "nhom01/smarthome/phongkhach/state"
+                and parsed_obj is not None
+                and "light" in parsed_obj
+                and (time.monotonic() - self._direct_bed_at) >= 15.0
+            ):
+                now_ms = int(time.time() * 1000)
+                for bm in h_now["macs"]:
+                    if str(bm.get("id") or "").endswith("mac_bedroom"):
+                        btel = self.telemetry_by_mac.setdefault(bm["id"], {"data": {}, "updatedAt": 0, "online": False, "packets": 0})
+                        btel["online"] = bool(parsed_obj.get("n2_on"))
+                        btel["data"] = {k: v for k, v in parsed_obj.items() if k.startswith("n2_")}
+                        btel["updatedAt"] = now_ms
+                        btel["packets"] += 1
+                        break
             if matched:
                 self._maybe_record_history(h_now)
                 self._maybe_broadcast_live(urgent=urgent)
