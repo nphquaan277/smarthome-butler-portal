@@ -497,9 +497,28 @@ async def save_bedroom_settings_api(home_id: str, body: BedroomSettingsReq, user
         },
     )
     rt = runtime_mgr.get(home_id)
+    mqtt_synced = False
     if rt.conn_mode == "sim":
         rt.sync_bedroom_settings(saved)
         await rt._sim_publish_once()
+    elif rt.conn_mode == "live" and rt.broker_up:
+        unix_now = int(time.time())
+        csv_cfg = ",".join(
+            [
+                "1" if saved["alarmEn"] else "0",
+                str(int(saved["alarmH"])),
+                str(int(saved["alarmM"])),
+                str(int(saved["nightFrom"])),
+                str(int(saved["nightTo"])),
+                str(int(round(saved["tempMax"]))),
+                str(int(round(saved["tempMin"]))),
+                str(int(round(saved["humMax"]))),
+                str(int(round(saved["humMin"]))),
+            ]
+        )
+        ok_t = rt.publish_bedroom_mqtt("time", str(unix_now))
+        ok_s = rt.publish_bedroom_mqtt("settings", csv_cfg)
+        mqtt_synced = bool(ok_t and ok_s)
 
     synced = False
     err_msg = ""
@@ -524,10 +543,15 @@ async def save_bedroom_settings_api(home_id: str, body: BedroomSettingsReq, user
             synced = True
             await rt.log_async("ok", f"Synced Bedroom alarm & comfort thresholds to {clean_url}.")
         except Exception as exc:
-            err_msg = f"Could not reach Bedroom speaker at {clean_url} ({exc}). Settings were saved locally."
+            err_msg = (
+                f"Cloud server cannot directly reach LAN address {clean_url}; "
+                "settings were saved & sent via MQTT instead."
+                if mqtt_synced
+                else f"Could not reach Bedroom speaker at {clean_url} ({exc}). Settings were saved locally."
+            )
             await rt.log_async("warn", err_msg)
 
-    return {"settings": saved, "node2Synced": synced, "node2Error": err_msg}
+    return {"settings": saved, "node2Synced": synced, "mqttSynced": mqtt_synced, "node2Error": err_msg}
 
 
 @app.post("/api/homes/{home_id}/bedroom/node2/cmd")
@@ -567,11 +591,14 @@ async def bedroom_node2_cmd(home_id: str, body: BedroomCmdReq, user: dict = Depe
         saved = db.save_bedroom_settings(home_id, updates)
 
     rt = runtime_mgr.get(home_id)
+    mqtt_published = False
     if rt.conn_mode == "sim":
         rt.sync_bedroom_settings(saved)
         if key == "stop" and rt._sim_v:
             rt._sim_v["n2"]["ring"] = 0
         await rt._sim_publish_once()
+    elif rt.conn_mode == "live" and rt.broker_up:
+        mqtt_published = rt.publish_bedroom_mqtt(key, val)
 
     clean_url = _validate_node2_url(body.node2Url or saved["node2Url"])
     forwarded = False
@@ -582,8 +609,15 @@ async def bedroom_node2_cmd(home_id: str, body: BedroomCmdReq, user: dict = Depe
             await asyncio.to_thread(_http_get_sync, f"{clean_url}/c?{qs}", 2.5)
             forwarded = True
         except Exception as exc:
-            err_msg = f"Bedroom speaker unreachable at {clean_url} ({exc})."
-    return {"ok": True, "settings": saved, "forwarded": forwarded, "node2Error": err_msg}
+            if not mqtt_published:
+                err_msg = f"Bedroom speaker unreachable at {clean_url} ({exc})."
+    return {
+        "ok": True,
+        "settings": saved,
+        "forwarded": forwarded,
+        "mqttPublished": mqtt_published,
+        "node2Error": err_msg,
+    }
 
 
 @app.post("/api/homes/{home_id}/bedroom/node2/audio")

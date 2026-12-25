@@ -125,6 +125,10 @@ class HomeRuntime:
         self._sim_task: asyncio.Task | None = None
         self._sim_v: dict[str, Any] | None = None
         self._last_db_sample = 0.0
+        self._ema: dict[str, float] = {}
+        self._last_ws_broadcast = 0.0
+        self._direct_bed_at = 0.0
+        self._last_online_ok_at = 0.0
 
     def status_payload(self) -> dict:
         return {
@@ -185,6 +189,10 @@ class HomeRuntime:
         self.telemetry_by_mac = {}
         self.has_state = False
         self.last_state_at = 0
+        self._ema = {}
+        self._last_ws_broadcast = 0.0
+        self._direct_bed_at = 0.0
+        self._last_online_ok_at = 0.0
         self.conn_mode = mode
         self.db.update_home_connection(self.home_id, mode)
 
@@ -219,7 +227,52 @@ class HomeRuntime:
                 if m.get("onlineTopic"):
                     self._mqtt_client.subscribe(m["onlineTopic"])
                     topics.add(m["onlineTopic"])
+            for extra in (
+                "nhom01/smarthome/phongkhach/state",
+                "nhom01/smarthome/phongkhach/online",
+                "nhom01/smarthome/phongngu/state",
+                "nhom01/smarthome/phongngu/online",
+            ):
+                self._mqtt_client.subscribe(extra)
+                topics.add(extra)
             self.sub_count = len(topics)
+
+    def publish_bedroom_mqtt(self, subtopic: str, value: str) -> bool:
+        if self.conn_mode != "live" or not self._mqtt_client or not self.broker_up:
+            return False
+        topic = f"nhom01/smarthome/phongngu/cmd/{subtopic}"
+        try:
+            self._mqtt_client.publish(topic, str(value))
+            self._log_and_broadcast("cmd", f"CMD [{topic}] -> {value}")
+            return True
+        except Exception:
+            return False
+
+    def _smooth_analog(self, key: str, raw_val: Any, alpha: float = 0.35, deadband: float = 1.5, decimals: int = 0) -> Any:
+        if raw_val is None or self.conn_mode != "live":
+            return raw_val
+        try:
+            x = float(raw_val)
+            if not math.isfinite(x):
+                return None
+        except (TypeError, ValueError):
+            return raw_val
+        if key not in self._ema:
+            self._ema[key] = x
+        else:
+            prev = self._ema[key]
+            nxt = prev + alpha * (x - prev)
+            if abs(nxt - prev) >= deadband or abs(x - prev) >= deadband * 3.0:
+                self._ema[key] = nxt
+        val = self._ema[key]
+        return round(val, decimals) if decimals > 0 else int(round(val))
+
+    def _maybe_broadcast_live(self, urgent: bool = False) -> None:
+        now = time.monotonic()
+        if not urgent and (now - self._last_ws_broadcast) < 0.55:
+            return
+        self._last_ws_broadcast = now
+        asyncio.run_coroutine_threadsafe(self.broadcast({"type": "snapshot", **self.status_payload()}), self.loop)
 
     def _start_mqtt(self, home: dict, raw_home: dict) -> None:
         cid = f"sh-cloud-{self.home_id[-6:]}-{random.randint(1000,9999)}"
@@ -242,6 +295,14 @@ class HomeRuntime:
                         if m.get("onlineTopic"):
                             cl.subscribe(m["onlineTopic"])
                             subs.add(m["onlineTopic"])
+                for extra in (
+                    "nhom01/smarthome/phongkhach/state",
+                    "nhom01/smarthome/phongkhach/online",
+                    "nhom01/smarthome/phongngu/state",
+                    "nhom01/smarthome/phongngu/online",
+                ):
+                    cl.subscribe(extra)
+                    subs.add(extra)
                 self.sub_count = len(subs)
                 self._log_and_broadcast("ok", f"MQTT connected to {home['brokerHost']}:{home['brokerPort']} ({len(subs)} topic(s)).")
                 asyncio.run_coroutine_threadsafe(self.broadcast({"type": "snapshot", **self.status_payload()}), self.loop)
@@ -260,21 +321,52 @@ class HomeRuntime:
             if not h_now:
                 return
             matched = False
+            urgent = False
             parsed_obj: dict[str, Any] | None = None
             base_ingested = False
+
+            if topic == "nhom01/smarthome/phongngu/online":
+                is_on = payload == "1"
+                if is_on:
+                    self._last_online_ok_at = time.monotonic()
+                    self.board_online = True
+                for m in h_now["macs"]:
+                    if str(m.get("id") or "").endswith("mac_bedroom"):
+                        tel = self.telemetry_by_mac.setdefault(m["id"], {"data": {}, "updatedAt": 0, "online": True, "packets": 0})
+                        tel["online"] = is_on
+                if not is_on and (time.monotonic() - self._direct_bed_at) > 3.0:
+                    self.base_state["n2_on"] = 0
+                matched = True
+                urgent = True
+            elif topic == "nhom01/smarthome/phongngu/state":
+                try:
+                    cand = json.loads(payload)
+                    if isinstance(cand, dict):
+                        urgent = self._ingest_bedroom_state(cand, h_now)
+                        matched = True
+                except Exception:
+                    pass
+
             for m in h_now["macs"]:
-                if m.get("onlineTopic") == topic:
+                if m.get("onlineTopic") == topic and topic != "nhom01/smarthome/phongngu/online":
                     tel = self.telemetry_by_mac.setdefault(m["id"], {"data": {}, "updatedAt": 0, "online": True, "packets": 0})
                     is_on = payload == "1"
-                    tel["online"] = is_on
-                    self.board_online = is_on
-                    if not is_on and topic == "nhom01/smarthome/phongkhach/online":
-                        for peer in h_now["macs"]:
-                            if peer.get("stateTopic") == "nhom01/smarthome/phongkhach/state":
-                                ptel = self.telemetry_by_mac.setdefault(peer["id"], {"data": {}, "updatedAt": 0, "online": False, "packets": 0})
-                                ptel["online"] = False
+                    if is_on:
+                        self._last_online_ok_at = time.monotonic()
+                        tel["online"] = True
+                        self.board_online = True
+                    elif (time.monotonic() - self._last_online_ok_at) > 3.0:
+                        tel["online"] = False
+                        if not self.base_state.get("n2_on"):
+                            self.board_online = False
+                        if topic == "nhom01/smarthome/phongkhach/online":
+                            for peer in h_now["macs"]:
+                                if peer.get("stateTopic") == "nhom01/smarthome/phongkhach/state":
+                                    ptel = self.telemetry_by_mac.setdefault(peer["id"], {"data": {}, "updatedAt": 0, "online": False, "packets": 0})
+                                    ptel["online"] = False
                     matched = True
-                if m.get("stateTopic") == topic:
+                    urgent = True
+                if m.get("stateTopic") == topic and topic != "nhom01/smarthome/phongngu/state":
                     if parsed_obj is None:
                         try:
                             cand = json.loads(payload)
@@ -284,13 +376,21 @@ class HomeRuntime:
                             parsed_obj = None
                     if parsed_obj is not None:
                         if not base_ingested and "light" in parsed_obj and "air" in parsed_obj:
-                            self._ingest_base_state(parsed_obj)
+                            urgent = self._ingest_base_state(parsed_obj) or urgent
                             base_ingested = True
                         self._ingest_mac_packet(m, parsed_obj)
                         matched = True
+            if not matched and topic == "nhom01/smarthome/phongkhach/state":
+                try:
+                    cand = json.loads(payload)
+                    if isinstance(cand, dict) and "light" in cand and "air" in cand:
+                        urgent = self._ingest_base_state(cand)
+                        matched = True
+                except Exception:
+                    pass
             if matched:
                 self._maybe_record_history(h_now)
-                asyncio.run_coroutine_threadsafe(self.broadcast({"type": "snapshot", **self.status_payload()}), self.loop)
+                self._maybe_broadcast_live(urgent=urgent)
 
         client.on_connect = on_connect
         client.on_disconnect = on_disconnect
@@ -305,18 +405,29 @@ class HomeRuntime:
         mid = str(mac_obj.get("id") or "")
         if mac_obj.get("stateTopic") == "nhom01/smarthome/phongkhach/state" and "light" in obj:
             if mid.endswith("mac_bedroom"):
-                tel["online"] = bool(obj.get("n2_on"))
-                room_data = {k: v for k, v in obj.items() if k.startswith("n2_")}
+                direct_fresh = (time.monotonic() - self._direct_bed_at) < 15.0
+                if not direct_fresh:
+                    tel["online"] = bool(obj.get("n2_on"))
+                    room_data = {k: v for k, v in obj.items() if k.startswith("n2_")}
+                    tel["data"] = room_data
+                else:
+                    return
             elif mid.endswith("mac_kitchen"):
                 tel["online"] = bool(obj.get("n3_on"))
                 room_data = {k: v for k, v in obj.items() if k.startswith("n3_")}
+                tel["data"] = room_data
             elif mid.endswith("mac_door"):
                 tel["online"] = bool(obj.get("n4_on"))
                 room_data = {k: v for k, v in obj.items() if k.startswith("n4_")}
+                tel["data"] = room_data
             else:
                 tel["online"] = True
                 room_data = {k: v for k, v in obj.items() if not k.startswith(("n2_", "n3_", "n4_"))}
-            tel["data"] = room_data
+                if "page" in room_data or "tv" in room_data:
+                    room_data["page"] = self.base_state.get("page")
+                    room_data["tv"] = self.base_state.get("tv")
+                    room_data["tvCh"] = self.base_state.get("tvCh")
+                tel["data"] = room_data
         else:
             tel["data"] = obj
             tel["online"] = True
@@ -325,11 +436,98 @@ class HomeRuntime:
         self.last_state_at = now_ms
         self.has_state = True
         self.board_online = True
+        self._last_online_ok_at = time.monotonic()
 
-    def _ingest_base_state(self, obj: dict) -> None:
+    def _ingest_bedroom_state(self, obj: dict, home: dict | None = None) -> bool:
+        now_ms = int(time.time() * 1000)
+        prev_ring = self.base_state.get("n2_ring")
+        prev_alert = self.base_state.get("n2_alert")
+        prev_l1 = self.base_state.get("n2_led1")
+        prev_l2m = self.base_state.get("n2_led2Mode")
+
+        mapping = {
+            "temp": "n2_temp", "n2_temp": "n2_temp",
+            "hum": "n2_hum", "n2_hum": "n2_hum",
+            "ldr": "n2_ldr", "n2_ldr": "n2_ldr",
+            "dark": "n2_dark", "n2_dark": "n2_dark",
+            "alert": "n2_alert", "n2_alert": "n2_alert",
+            "ring": "n2_ring", "n2_ring": "n2_ring",
+            "led1": "n2_led1", "n2_led1": "n2_led1",
+            "led1Br": "n2_led1Br", "n2_led1Br": "n2_led1Br",
+            "led2": "n2_led2", "n2_led2": "n2_led2",
+            "led2Mode": "n2_led2Mode", "n2_led2Mode": "n2_led2Mode",
+            "away": "n2_away", "n2_away": "n2_away",
+            "vol": "n2_vol", "n2_vol": "n2_vol",
+            "ae": "n2_alarmEn", "ah": "n2_alarmH", "am": "n2_alarmM",
+            "nf": "n2_nightFrom", "nt": "n2_nightTo",
+            "tx": "n2_tempMax", "tn": "n2_tempMin",
+            "hx": "n2_humMax", "hn": "n2_humMin",
+        }
+        self.base_state["n2_on"] = 1
+        room_data: dict[str, Any] = {"n2_on": 1}
+        for src, dst in mapping.items():
+            if src in obj:
+                val = obj[src]
+                if dst == "n2_ldr":
+                    val = self._smooth_analog("n2_ldr", val, alpha=0.35, deadband=25, decimals=0)
+                self.base_state[dst] = val
+                room_data[dst] = val
+
+        self._direct_bed_at = time.monotonic()
+        self._last_online_ok_at = self._direct_bed_at
+        self.has_state = True
+        self.board_online = True
+        self.last_state_at = now_ms
+
+        if home:
+            for m in home["macs"]:
+                if str(m.get("id") or "").endswith("mac_bedroom"):
+                    tel = self.telemetry_by_mac.setdefault(m["id"], {"data": {}, "updatedAt": 0, "online": True, "packets": 0})
+                    tel["online"] = True
+                    tel["data"] = room_data
+                    tel["updatedAt"] = now_ms
+                    tel["packets"] += 1
+
+        return (
+            prev_ring != self.base_state.get("n2_ring")
+            or prev_alert != self.base_state.get("n2_alert")
+            or prev_l1 != self.base_state.get("n2_led1")
+            or prev_l2m != self.base_state.get("n2_led2Mode")
+        )
+
+    def _ingest_base_state(self, obj: dict) -> bool:
+        prev_urgent_sig = (
+            self.base_state.get("alarm"),
+            self.base_state.get("muted"),
+            self.base_state.get("ledMode"),
+            self.base_state.get("mode"),
+            self.base_state.get("page"),
+            self.base_state.get("tv"),
+            self.base_state.get("tvCh"),
+            self.base_state.get("n3_gasAlarm"),
+            self.base_state.get("n3_tempAlarm"),
+            self.base_state.get("n4_open"),
+            self.base_state.get("n4_alert"),
+        )
+        direct_bed_fresh = (time.monotonic() - self._direct_bed_at) < 15.0
         for k in EMPTY_BASE_STATE:
-            if k in obj:
-                self.base_state[k] = obj[k]
+            if k not in obj:
+                continue
+            if direct_bed_fresh and k.startswith("n2_"):
+                continue
+            val = obj[k]
+            if k == "light":
+                val = self._smooth_analog("light", val, alpha=0.35, deadband=1.5, decimals=0)
+            elif k == "air":
+                val = self._smooth_analog("air", val, alpha=0.35, deadband=1.5, decimals=0)
+            elif k == "n2_ldr":
+                val = self._smooth_analog("n2_ldr", val, alpha=0.35, deadband=25, decimals=0)
+            elif k == "n3_gas":
+                val = self._smooth_analog("n3_gas", val, alpha=0.35, deadband=25, decimals=0)
+            elif k == "n3_lux":
+                val = self._smooth_analog("n3_lux", val, alpha=0.35, deadband=8, decimals=1)
+            self.base_state[k] = val
+
         self.base_state["mode"] = "auto" if str(self.base_state.get("mode", "")).lower() == "auto" else "manual"
         lm = str(self.base_state.get("ledMode") or "OFF").upper()
         if lm == "10-COLOR":
@@ -342,7 +540,12 @@ class HomeRuntime:
             self.base_state["vol"] = int(_clamp(int(self.base_state.get("vol") if self.base_state.get("vol") is not None else 70), 0, 100))
         except (TypeError, ValueError):
             self.base_state["vol"] = 70
-        self.base_state["out_rain"] = 1 if self.base_state.get("out_rain") else 0
+        raw_rain = obj.get("out_rain", self.base_state.get("out_rain"))
+        try:
+            rn = int(raw_rain)
+            self.base_state["out_rain"] = int(_clamp(rn, 0, 100)) if rn >= 0 else None
+        except (TypeError, ValueError):
+            self.base_state["out_rain"] = None
         has_tft = ("page" in obj) or ("tv" in obj) or ("tvCh" in obj)
         self.base_state["tftSynced"] = 1 if has_tft else 0
         if has_tft:
@@ -355,10 +558,6 @@ class HomeRuntime:
                 self.base_state["tvCh"] = int(_clamp(int(self.base_state.get("tvCh") or 0), 0, 12))
             except (TypeError, ValueError):
                 self.base_state["tvCh"] = 0
-        else:
-            self.base_state["page"] = 0
-            self.base_state["tv"] = 0
-            self.base_state["tvCh"] = 0
         if "n4_emergency" not in obj:
             self.base_state["n4_emergency"] = (
                 1
@@ -377,6 +576,22 @@ class HomeRuntime:
             self.base_state["n3_lightMode"] = ""
         self.has_state = True
         self.last_state_at = int(time.time() * 1000)
+        self._last_online_ok_at = time.monotonic()
+
+        new_urgent_sig = (
+            self.base_state.get("alarm"),
+            self.base_state.get("muted"),
+            self.base_state.get("ledMode"),
+            self.base_state.get("mode"),
+            self.base_state.get("page"),
+            self.base_state.get("tv"),
+            self.base_state.get("tvCh"),
+            self.base_state.get("n3_gasAlarm"),
+            self.base_state.get("n3_tempAlarm"),
+            self.base_state.get("n4_open"),
+            self.base_state.get("n4_alert"),
+        )
+        return new_urgent_sig != prev_urgent_sig
 
     def _maybe_record_history(self, home: dict) -> None:
         now = time.time()

@@ -39,9 +39,9 @@ DEFAULT_MACS = [
         "id": "mac_bedroom",
         "name": "Bedroom (DHT11, LDR, I2S Speaker)",
         "mac": "9C:96:D5:E9:39:DC",
-        "stateTopic": "nhom01/smarthome/phongkhach/state",
-        "onlineTopic": "",
-        "cmdTopic": "",
+        "stateTopic": "nhom01/smarthome/phongngu/state",
+        "onlineTopic": "nhom01/smarthome/phongngu/online",
+        "cmdTopic": "nhom01/smarthome/phongngu/cmd",
         "fields": [
             {"key": "n2_on", "label": "Bedroom Online", "unit": "", "type": "boolean", "warn": None, "danger": None},
             {"key": "n2_temp", "label": "Bedroom Temp", "unit": "°C", "type": "number", "warn": 32, "danger": 36},

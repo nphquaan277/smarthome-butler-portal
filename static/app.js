@@ -367,11 +367,11 @@
     app.hasState = !!rt.hasState;
     app.state = Object.assign({}, EMPTY_STATE, rt.baseState || {});
     app.telemetryByMac = rt.telemetryByMac || {};
-    if (app.hasState) {
+    if (app.hasState && (app.conn === 'sim' || app.state.tftSynced)) {
       vt.page = clamp(Number(app.state.page) || 0, 0, 4);
       vt.tv = !!app.state.tv;
       vt.ch = clamp(Number(app.state.tvCh) || 0, 0, TV_CHANNELS.length - 1);
-    } else {
+    } else if (!app.hasState) {
       vt.page = 0;
       vt.tv = false;
       vt.ch = 0;
@@ -768,6 +768,7 @@
                 <option value="lan" ${ba.target === 'lan' ? 'selected' : ''}>Bedroom Speaker (LAN)</option>
               </select>
               <input type="text" data-bed-url value="${esc(bs.node2Url)}" placeholder="http://phongngu.local" ${ba.target === 'lan' ? '' : 'hidden'} />
+              <a class="btn btn-ghost btn-xs" href="${esc(bs.node2Url)}" target="_blank" rel="noopener" data-bed-open-local title="Open local Bedroom speaker web on home Wi-Fi">Open Local</a>
             </div>
           </div>`;
         break;
@@ -1058,8 +1059,10 @@
     $$('[data-night-pill]').forEach((b) => setBadge(b, s.night ? 'Night Quiet ON' : 'Day Mode', s.night ? 'warn' : 'ok'));
     $$('[data-weather-pill]').forEach((el) => {
       const wt = has && isNum(s.out_temp) ? `${s.out_temp.toFixed(1)}°C` : '--°C';
-      const rain = has && s.out_rain ? ' · Rain' : ' · Clear';
-      el.innerHTML = `${iconHtml('sun', 'ico-sm')}Outside: ${wt}${has && isNum(s.out_temp) ? rain : ''}`;
+      const rainPct = has && isNum(s.out_rain) && s.out_rain >= 0 ? s.out_rain : null;
+      const rain = rainPct != null ? (rainPct > 0 ? ` · Rain ${rainPct}%` : ' · Clear') : '';
+      const txt = `${iconHtml('sun', 'ico-sm')}Outside: ${wt}${has && isNum(s.out_temp) ? rain : ''}`;
+      setHtmlIfChanged(el, txt);
     });
 
     $$('[data-n4-badge]').forEach((b) => setBadge(b, !has ? '—' : on4 ? (s.n4_emergency ? 'EMERGENCY' : s.n4_alert ? 'WRONG KEY!' : s.n4_open ? 'OPEN' : 'LOCKED') : 'Offline', !has || !on4 ? 'off' : (s.n4_emergency || s.n4_alert ? 'danger' : s.n4_open ? 'ok' : 'ok')));
@@ -1101,7 +1104,7 @@
         }
       ].filter((c) => selfRoom === 'all' || c.id !== selfRoom);
 
-      box.innerHTML = cards.map((c) => `
+      const peerHtml = cards.map((c) => `
         <div class="peer-card ${c.cls} ${c.alert ? 'is-alert' : ''}">
           <div class="peer-head">
             <b>${iconHtml(c.icon, 'ico-sm')}${esc(c.title)}</b>
@@ -1110,16 +1113,18 @@
           <div class="peer-metrics">${esc(c.text)}</div>
           <div class="peer-mac">${esc(c.mac)} · ${c.online ? 'ONLINE' : 'OFFLINE'}</div>
         </div>`).join('');
+      setHtmlIfChanged(box, peerHtml);
     });
 
     $$('[data-shield-list]').forEach((box) => {
       const items = [
-        ['Air Quality (M1)', !has ? 'Idle' : s.airLevel === 2 ? 'Danger' : s.airLevel === 1 ? 'Warning' : 'Fresh', !has ? 'off' : ['ok', 'warn', 'danger'][s.airLevel]],
-        ['Vibration (M1)', !has ? 'Idle' : s.vibLevel === 2 ? 'Alert' : s.vibLevel === 1 ? 'Light' : 'Calm', !has ? 'off' : ['ok', 'warn', 'danger'][s.vibLevel]],
-        ['Kitchen Gas/Temp (N3)', !on3 ? 'Offline' : (s.n3_gasAlarm ? 'Gas Alert' : s.n3_tempAlarm ? 'Overheat' : 'Safe'), !on3 ? 'off' : (s.n3_gasAlarm || s.n3_tempAlarm ? 'danger' : 'ok')],
-        ['Front Door Lock (N4)', !on4 ? 'Offline' : (s.n4_emergency ? 'Escape 90°' : s.n4_alert ? 'Wrong Key' : s.n4_open ? 'Open' : 'Locked'), !on4 ? 'off' : (s.n4_emergency || s.n4_alert ? 'danger' : s.n4_open ? 'warn' : 'ok')]
+        ['Air Quality', !has ? 'Idle' : s.airLevel === 2 ? 'Danger' : s.airLevel === 1 ? 'Warning' : 'Fresh', !has ? 'off' : ['ok', 'warn', 'danger'][s.airLevel]],
+        ['Vibration', !has ? 'Idle' : s.vibLevel === 2 ? 'Alert' : s.vibLevel === 1 ? 'Light' : 'Calm', !has ? 'off' : ['ok', 'warn', 'danger'][s.vibLevel]],
+        ['Kitchen Gas/Temp', !on3 ? 'Offline' : (s.n3_gasAlarm ? 'Gas Alert' : s.n3_tempAlarm ? 'Overheat' : 'Safe'), !on3 ? 'off' : (s.n3_gasAlarm || s.n3_tempAlarm ? 'danger' : 'ok')],
+        ['Front Door Lock', !on4 ? 'Offline' : (s.n4_emergency ? 'Escape 90°' : s.n4_alert ? 'Wrong Key' : s.n4_open ? 'Open' : 'Locked'), !on4 ? 'off' : (s.n4_emergency || s.n4_alert ? 'danger' : s.n4_open ? 'warn' : 'ok')]
       ];
-      box.innerHTML = items.map(([k, txt, cls]) => `<div class="shield-item"><span>${k}</span><span class="badge badge-${cls}">${txt}</span></div>`).join('');
+      const shHtml = items.map(([k, txt, cls]) => `<div class="shield-item"><span>${k}</span><span class="badge badge-${cls}">${txt}</span></div>`).join('');
+      setHtmlIfChanged(box, shHtml);
     });
 
     updateTftRemoteUI();
@@ -1136,9 +1141,20 @@
   }
 
   function setBadge(el, text, kind) { el.textContent = text; el.className = 'badge badge-' + kind; }
+  function setHtmlIfChanged(el, html) {
+    if (!el || el._lastHtml === html) return;
+    el._lastHtml = html;
+    el.innerHTML = html;
+  }
 
+  let _lastChartDrawAt = 0;
+  let _lastChartStateAt = -1;
   function updateAllChartsAndCustomWidgets() {
     if (!app.home) return;
+    const nowPerf = performance.now();
+    if (app.lastStateAt === _lastChartStateAt && (nowPerf - _lastChartDrawAt) < 850) return;
+    _lastChartStateAt = app.lastStateAt;
+    _lastChartDrawAt = nowPerf;
     const metrics = allNumericMetrics();
 
     app.home.widgets.forEach((w) => {
@@ -1240,7 +1256,7 @@
           obj = m ? { device: m.name, mac: m.mac, topic: m.stateTopic, online: tel ? !!tel.online : false, packets: tel ? tel.packets : 0, payload: tel ? tel.data : null } : { info: 'Select a device' };
         }
         const pre = $('[data-json-pre]', card);
-        if (pre) pre.innerHTML = syntaxHighlightJson(obj);
+        if (pre) setHtmlIfChanged(pre, syntaxHighlightJson(obj));
       }
     });
   }
@@ -1655,9 +1671,19 @@
     });
     $$('[data-tft-state-lbl]').forEach((el) => {
       const chInfo = TV_CHANNELS[vt.ch] || TV_CHANNELS[0];
-      el.textContent = vt.tv ? `TV · ${chInfo.tag}` : `${TFT_PAGE_NAMES[vt.page] || 'P1'} · Home`;
+      if (app.conn === 'live' && app.hasState && !app.state.tftSynced) {
+        el.textContent = 'Live · TFT Pending';
+      } else {
+        el.textContent = vt.tv ? `TV · ${chInfo.tag}` : `${TFT_PAGE_NAMES[vt.page] || 'P1'} · Home`;
+      }
     });
-    $$('[data-tft-fw-warn]').forEach((el) => { el.hidden = true; });
+    const showFwWarn = app.conn === 'live' && app.hasState && !app.state.tftSynced;
+    $$('[data-tft-fw-warn]').forEach((el) => {
+      el.hidden = !showFwWarn;
+      if (showFwWarn) {
+        el.textContent = 'Board Living Room chưa gửi trạng thái màn hình (page/tv/tvCh). Hãy nạp lại file phongkhach2.ino vừa cập nhật để đồng bộ 1:1 và điều khiển màn TFT thật từ Web.';
+      }
+    });
   }
 
   function vPress(i) {
@@ -1847,8 +1873,9 @@
     } else if (chIdx === 12) {
       // CH13 WEATHER: Ho Chi Minh City outdoor weather
       box(10, 36, 300, 154, 6, '#0B2545', '#38BDF8');
-      circ(86, 102, 28, s.out_rain ? '#94A3B8' : '#FACC15');
-      if (s.out_rain) {
+      const isRainy = isNum(s.out_rain) && s.out_rain > 25;
+      circ(86, 102, 28, isRainy ? '#94A3B8' : '#FACC15');
+      if (isRainy) {
         for (let i = 0; i < 10; i++) {
           ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.5;
           const rx = 56 + i * 20, ry = 136 + ((now / 15 + i * 11) % 36);
@@ -1857,7 +1884,7 @@
       }
       T(136, 62, 11, '#93C5FD', 'HO CHI MINH CITY');
       T(136, 86, 28, '#FFF', isNum(s.out_temp) ? `${s.out_temp.toFixed(1)}°C` : '31.4°C');
-      T(136, 128, 12, s.out_rain ? '#38BDF8' : '#FDE047', s.out_rain ? 'RAIN EXPECTED' : 'CLEAR / SUNNY');
+      T(136, 128, 12, isRainy ? '#38BDF8' : '#FDE047', isNum(s.out_rain) && s.out_rain >= 0 ? (isRainy ? `RAIN ${s.out_rain}%` : `CLEAR · ${s.out_rain}%`) : 'CLEAR / SUNNY');
       T(136, 154, 9, '#CBD5E1', `Indoor Light ${fmtInt(s.light)}% | Air ${fmtInt(s.air)}%`);
     } else {
       // CH12 SHOPPING
@@ -2243,6 +2270,7 @@
         updateBedroomAudioUI();
       } else if (e.target.matches('[data-bed-url]')) {
         app.bedSettings.node2Url = e.target.value.trim() || 'http://phongngu.local';
+        $$('[data-bed-open-local]').forEach((a) => { a.href = app.bedSettings.node2Url; });
       } else if (e.target.matches('[data-bed-file]')) {
         const f = e.target.files && e.target.files[0];
         if (f) handleBedroomFileSelect(f);
@@ -2287,6 +2315,7 @@
       const data = await api('POST', `/api/homes/${app.home.id}/bedroom/node2/cmd`, payload);
       if (data.settings) app.bedSettings = Object.assign({}, app.bedSettings, data.settings);
       if (data.node2Error) toast(data.node2Error, 'warn', 2600);
+      else if (data.mqttPublished) toast(`Sent to Bedroom via MQTT (${key})`, 'ok', 1500);
       else toast(`Bedroom updated (${key})`, 'ok', 1400);
       refreshWidgetValues();
     } catch (ex) { toast(ex.message, 'danger'); }
@@ -2320,11 +2349,16 @@
       const data = await api('PUT', `/api/homes/${app.home.id}/bedroom/settings`, req);
       app.bedSettings = Object.assign({}, app.bedSettings, data.settings);
       if (note) {
-        note.textContent = push
-          ? (data.node2Synced ? 'Saved and synced to Bedroom speaker.' : (data.node2Error || 'Saved locally.'))
-          : 'Saved successfully.';
+        note.textContent = data.node2Synced
+          ? 'Saved and synced to Bedroom speaker (LAN).'
+          : data.mqttSynced
+            ? (data.node2Error ? 'Saved and sent via MQTT (LAN unreachable from cloud).' : 'Saved and sent to Bedroom via MQTT.')
+            : (push ? (data.node2Error || 'Saved locally.') : 'Saved successfully.');
       }
-      toast(data.node2Synced ? 'Saved & synced to Bedroom speaker!' : 'Bedroom settings saved!', data.node2Error ? 'warn' : 'ok');
+      toast(
+        data.node2Synced ? 'Saved & synced to Bedroom speaker!' : data.mqttSynced ? 'Saved & sent to Bedroom via MQTT!' : 'Bedroom settings saved!',
+        (data.node2Error && !data.mqttSynced) ? 'warn' : 'ok'
+      );
     } catch (ex) {
       if (note) note.textContent = ex.message;
       toast(ex.message, 'danger');
@@ -2544,7 +2578,14 @@
     }
 
     requestAnimationFrame(ledLoop);
-    setInterval(drawTft, 100);
+    let _lastStaticTft = 0;
+    setInterval(() => {
+      const now = Date.now();
+      if (vt.tv || app.state.alarm || (now - _lastStaticTft) >= 500) {
+        _lastStaticTft = now;
+        drawTft();
+      }
+    }, 100);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
